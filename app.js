@@ -3,6 +3,10 @@
 // Display numbers, labels, endpoints and colors always come from the selected topology.
 function describeFlow(p,i,nodes,links){
  const {id,brochure:d}=p, [title,,cfg]=d.modes[i];
+ if(p.slug){
+   if(links.length!==Object.keys(cfg).length)throw Error('Unexpected case step count '+p.slug+' '+title);
+   return cfg;
+ }
  const alt=i===1,last=i===2, src=k=>nodes[k]?.name, detail=k=>nodes[k]?.sub;
  const ip=alt?'192.0.2.20':'192.0.2.10', box=last?'B':'A',web='WEB 0'+(i+1);
  const deny=alt&&id!=='nginx-dos', privateEdge=id==='xc-network'||id==='xc-waap'&&cfg.art==='areas';
@@ -283,6 +287,14 @@ function createArchitecture({rect,label,glyph}){
        (k==='screen'?path('M-27 -1H-17L-11 -13 -3 6 4 -5 9 0H26','none',c,2.5):glyph(0,-4,k==='pc'?'user':'monitor',28,c))+
        path('M-35 19H35L44 26H-44Z',shade,navy,1.8)+block(-11,20,22,3,steel);
    }
+   if(k==='bucket')return path('M-29 -20H29L21 24Q0 34 -21 24Z','#f2f7fc',navy,2)+
+     path('M-29 -20Q0 -35 29 -20Q0 -5 -29 -20Z',shade,navy,2)+
+     path('M-28 -12Q-28 17 0 18Q28 17 28 -12','none',c,1.6)+
+     block(-15,-6,30,19,white,2)+label(0,8,'S3',15,c,720);
+   if(k==='uag')return rect(-35,-25,70,50,white,navy,5,2)+block(-29,-19,58,24,c,3)+
+     label(0,-2,'UAG',15,white,740)+repeat(5,j=>block(-25+8*j,12,5,5,steel,1))+dot(24,14,3,c);
+   if(k==='desktop')return rect(-34,-27,68,46,white,navy,4,2)+block(-28,-21,56,32,shade)+
+     path('M-12 29H12M0 20V29','none',navy,3)+repeat(4,j=>block(-10+j%2*11,-15+Math.floor(j/2)*11,9,9,c,1));
    if(k==='mobile')return rect(-17,-30,34,60,white,navy,5,2)+block(-13,-23,26,44,'#e8f1fb')+glyph(0,-1,'app',22,c)+dot(0,25.5,1.9,navy);
    if(k==='srv'||k==='dns'||k==='rack')return path('M-23 -22L-11 -31H24V19L12 29H-23Z',white,navy,1.8)+
      path('M-22 -22L-11 -30H23L12 -22Z',shade)+path('M12 -22L23 -30V19L12 28Z',steel)+
@@ -334,7 +346,7 @@ function createArchitecture({rect,label,glyph}){
      const scale=small ? .62 : 1, max=small?101:188;
      const cover=!small&&n.x===500&&['ltm','pqc','xc-cdn','nginx-oss'].includes(id)?block(-18,-34,36,113,white):'';
      const short=t=>small?({
-       'BIG-IP Advanced WAF':'BIG-IP AWAF','BIG-IP A  ·  Active':'A · Active','BIG-IP B  ·  Active':'B · Active','BIG-IP B  ·  Standby':'B · Standby','BIG-IP LTM + WAF':'LTM + WAF',
+       'Connection Server':'연결 서버','BIG-IP Advanced WAF':'BIG-IP AWAF','BIG-IP A  ·  Active':'A · Active','BIG-IP B  ·  Active':'B · Active','BIG-IP B  ·  Standby':'B · Standby','BIG-IP LTM + WAF':'LTM + WAF',
        'WAF · API · Bot · DDoS':'XC WAAP','F5 Distributed Cloud':'F5 XC','WEB 01  ·  점검 실패':'WEB 01 장애',
        '검사 결과에 따라 처리':'검사 결과 적용','SSL Orchestrator':'BIG-IP SSLO','F5 DoS for NGINX':'NGINX DoS','F5 WAF for NGINX':'NGINX WAF',
        'DNS · GSLB · API':'DNS · API','Kubernetes · SaaS':'K8s · SaaS'
@@ -396,6 +408,78 @@ function createArchitecture({rect,label,glyph}){
    function equipmentPair(name,center,left,right){
      height=333;area(14,28,477,276,left,blue);area(509,28,477,276,right,rear);
      put('mid',500,148,center);zones+=block(484,252,32,37,white);note(500,278,name,gray,770);
+   }
+
+   // Workload examples run through the same edge numbering and mobile renderer.
+   function objectStorage(){
+     if(second){
+       height=425;
+       area(18,29,964,364,'외부 모니터  ·  풀 멤버별로 실행',control);
+       put('probe',142,151,['@LTM','BIG-IP LTM','EAV 모니터'],blue);
+       put('test',859,151,['bucket','점검 전용 버킷','노드별 임시 객체'],green);
+       const calls=['1 PUT  ·  임시 객체 생성','2 GET  ·  같은 객체 읽기','3 DELETE  ·  점검 객체 삭제'];
+       calls.forEach((t,n)=>{
+         const y=94+n*61;
+         wire('probe','test',t,control,[[209,151+(n-1)*21],[275,y],[756,y],[808,151+(n-1)*21]],[505,y-16,285],true);
+       });
+       put('result',142,310,['screen','풀 멤버 상태','정상 예시'],green);
+       wire('probe','result','4 상태 반영',green,[[142,230],[142,277]],[229,254,138],true);
+       zones+=block(332,271,566,1,'#c7d4e2');
+       note(615,309,'세 작업의 응답 코드와 시간 제한을 확인',ink,550);
+       note(615,340,'업무 객체와 분리된 점검용 키만 사용',gray,532);
+       return;
+     }
+     height=425;
+     area(17,27,443,369,'클라이언트  ·  HTTPS',blue);
+     area(489,27,493,369,'S3 호환 스토리지  ·  API 풀',rear);
+     put('client',102,176,['srv','백업 서버',third?'객체 다운로드':'객체 업로드'],blue);
+     put('vip',474,176,['@LTM','BIG-IP LTM','s3.example.com'],rear);
+     zones+=block(451,128,46,131,white);
+     put('a',862,98,['bucket','API 노드 A',third?'쓰기 점검 실패':'정상  ·  선택',third?'bad':''],green);
+     put('b',862,285,['bucket','API 노드 B',third?'정상  ·  선택':'정상'],green);
+     pair('client','vip',third?'1 GET 요청':'1 PUT 요청',third?'4 파일 수신':'4 업로드 완료');
+     pair('vip',third?'b':'a',third?'2 B로 조회':'2 A로 전송',third?'3 객체 반환':'3 저장 성공',rear);
+     if(third)line('vip','a','H 점검 실패',red,0,true);
+     note(228,315,third?'노드 A 제외 후 새 연결':'BIG-IP 21.0 프로파일 예시',blue,387);
+     note(228,343,third?'접속 주소는 그대로 유지':'s3-tcp  /  s3-default-clientssl',ink,385);
+   }
+   function horizon(){
+     if(third){
+       height=449;
+       area(15,29,615,176,'서비스 주소 조회',blue);
+       area(657,29,326,176,'주 센터',red);
+       area(328,247,655,183,'복구 센터  ·  새로 접속',green);
+       put('user',115,103,['pc','Horizon Client','재귀 DNS 이용'],blue);
+       put('gslb',503,103,['@DNS','BIG-IP DNS','단일 도메인'],blue);
+       put('main',827,103,['@LTM','주 센터 VIP','응답 후보에서 제외','bad'],red);
+       put('dr',503,333,['@LTM','복구 센터 VIP','신규 연결'],green);
+       put('uag',842,333,['uag','복구 센터 UAG','VDI 접속'],green);
+       pair('user','gslb','1 주소 질의','2 복구 센터 IP');
+       line('gslb','main','H 서비스 장애',red,0,true);
+       wire('user','dr','3 새 HTTPS 연결',blue,[[115,185],[115,333],[437,333]],[274,313,218]);
+       line('dr','uag','4 정상 UAG 선택',green);
+       return;
+     }
+     height=435;
+     area(180,28,519,389,'DMZ  ·  UAG 부하 분산',rear);
+     area(719,28,264,389,'내부 업무망',blue);
+     const active=second?'02':'01',other=second?'01':'02';
+     put('user',84,148,['pc','Horizon Client','외부 사용자'],blue);
+     put('front',319,148,['@LTM','BIG-IP LTM','외부 VIP'],rear);
+     put('gateway',594,148,['uag','UAG '+active,'선택한 게이트웨이'],green);
+     put('other',594,321,['uag','UAG '+other,second?'점검 실패':'다른 접속 가능',second?'bad':'off'],blue);
+     put('broker',859,91,['srv','Connection Server','권한 확인 · 할당'],blue);
+     put('desktop',859,321,['desktop','Horizon Agent','가상 데스크톱'],green);
+     // XML-API and Blast are separate connections that share an ingress appliance.
+     line('user','front','1 로그인',blue,-23);
+     line('front','gateway','2 UAG '+active,blue,-23);
+     wire('gateway','broker','3 할당 요청',blue,[[639,123],[691,91],[818,91]],[744,74,139]);
+     line('user','front','4 Blast',green,23);
+     line('front','gateway','5 동일 UAG',green,23);
+     wire('gateway','desktop','6 화면 연결',green,[[639,170],[682,193],[682,321],[813,321]],[750,303,136]);
+     if(second)wire('front','other','H 장애 감지',red,[[374,172],[538,301]],[504,246,137,38],true);
+     note(320,324,second?'UAG 02로 새 접속':'인증 연결  ·  XML-API',blue,248);
+     note(320,352,second?'두 연결 모두 02로 전달':'화면 연결  ·  Blast',green,252);
    }
 
    function ltm(){
@@ -960,7 +1044,9 @@ function createArchitecture({rect,label,glyph}){
      wire('n3','n0','4 '+names[3],c(0),[[212,265],[212,166]],[132,214,136],true);
      note(500,209,mode[0],tone,290);note(500,235,N[cfg.focus][2],gray,290);
    }
-   if(id==='ltm')ltm();
+   if(id==='case-s3')objectStorage();
+   else if(id==='case-omnissa')horizon();
+   else if(id==='ltm')ltm();
    else if(id==='sslo')sslo();
    else if(id==='dns')dns();
    else if(id==='local-api')localApi();
@@ -1135,6 +1221,19 @@ const Brochure = (()=>{
    'xc-lb':['HTTP LB 경로 설정','https://docs.f5.com/distributed-cloud/how-to/app-networking/http-load-balancer/'],
    'ai-guardrails':['검사 API','https://docs.aisecurity.f5.com/operations/post_scans.html']
  };
+ function references(p){
+   const data=p.brochure;
+   if(p.slug){
+     const scenario=examples.find(s=>s.slug===p.slug);
+     const products=scenario.steps.map(([id,text])=>`<div><a href="#product/${id}" target="_blank" rel="noopener">${esc(byId.get(id).name)} ${icon('outside')}</a><p>${esc(text)}</p></div>`).join('');
+     const external=p.refs.map(([title,url])=>`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(title)} ${icon('outside')}</a>`).join('');
+     return `<section class="case-roles"><h3>구성 제품과 역할</h3>${products}</section><div class="b-references">${external}</div>`;
+   }
+   return `<div class="b-references">${examples.filter(s=>s.steps.some(([id])=>p.id===id)).map(s=>`<a href="${guideURL(s.guide)}" target="_blank" rel="noopener">${esc(s.title)} ${icon('outside')}</a>`).join('')}${docs[p.id]?`<a href="${esc(docs[p.id][1])}" target="_blank" rel="noopener">${esc(docs[p.id][0])} ${icon('outside')}</a>`:''}<a href="${esc(p.guide)}" target="_blank" rel="noopener">${esc(({dns:'GSLB 센터 선택','xc-mobile-app-shield':'Mobile App Shield 개요'})[p.id]||data.manual)} ${icon('outside')}</a>${data.url?`<a href="${esc(data.url)}" target="_blank" rel="noopener">${esc(data.extra)} ${icon('outside')}</a>`:''}
+    ${p.id==='pqc'?`<a href="#compare/ltm,xc-lb,nginx-plus" rel="noopener" target="_blank">LTM · XC · NGINX 적용 조건 비교 ${icon('outside')}</a>`:''}
+    ${p.category==='xc'&&p.id!=='xc-overview'?`<a href="#product/xc-overview" rel="noopener" target="_blank">F5 XC 전체 소개 ${icon('outside')}</a>`:''}
+    ${p.id==='xc-overview'?`<a href="#product/xc-waap" rel="noopener" target="_blank">XC WAAP 상세 보기 ${icon('outside')}</a>`:''}</div>`;
+ }
  function body(p,print=false){
    const data=p.brochure;
    const [top,main,tail]=data.headline;
@@ -1155,10 +1254,7 @@ const Brochure = (()=>{
       <div><dt>${icon('target')}PoC 검증</dt><dd>${esc(p.verify)}</dd></div></dl>
     </section>
     ${print?'':pqcLinks(p)}
-    <div class="b-references">${docs[p.id]?`<a href="${esc(docs[p.id][1])}" target="_blank" rel="noopener">${esc(docs[p.id][0])} ${icon('outside')}</a>`:''}<a href="${esc(p.guide)}" target="_blank" rel="noopener">${esc(({dns:'GSLB 센터 선택','xc-mobile-app-shield':'Mobile App Shield 개요'})[p.id]||data.manual)} ${icon('outside')}</a>${data.url?`<a href="${esc(data.url)}" target="_blank" rel="noopener">${esc(data.extra)} ${icon('outside')}</a>`:''}
-    ${p.id==='pqc'?`<a href="#compare/ltm,xc-lb,nginx-plus" rel="noopener" target="_blank">LTM · XC · NGINX 적용 조건 비교 ${icon('outside')}</a>`:''}
-    ${p.category==='xc'&&p.id!=='xc-overview'?`<a href="#product/xc-overview" rel="noopener" target="_blank">F5 XC 전체 소개 ${icon('outside')}</a>`:''}
-    ${p.id==='xc-overview'?`<a href="#product/xc-waap" rel="noopener" target="_blank">XC WAAP 상세 보기 ${icon('outside')}</a>`:''}</div>
+    ${print?'':references(p)}
     <div class="b-bottom"><b>F5 Solution Hub</b><span>비공식 한국어 가이드 · 구성 예시</span></div>
    </div>`;
  }
@@ -1207,6 +1303,11 @@ const all = selector => Array.from(document.querySelectorAll(selector));
 const {items, scenarios,overview} = JSON.parse($('dataset').textContent);
 const byId = new Map(items.map(item => [item.id, item]));
 byId.set(overview.id,overview);
+// Use cases share the reader, but never occupy a saved product or comparison slot.
+const examples=scenarios.filter(s=>s.guide);
+const readers=new Map([...byId,...examples.map(s=>[s.guide.id,s.guide])]);
+const guideURL=(p,i=0)=>(p.slug?'#cases/'+p.slug:'#product/'+p.id)+(i?'/'+(i+1):'');
+const guideSelector='a[href^="#product/"],a[href^="#cases/"]';
 const pqcById=new Map(byId.get('pqc').brochure.related.map(([id,text,url])=>[id,{text,url}]));
 const families = {all:'전체',bigip:'BIG-IP',xc:'Distributed Cloud',nginx:'NGINX',ai:'AI 보안',platform:'플랫폼 · 관리'};
 const paths = {
@@ -1261,7 +1362,7 @@ function notify(msg){
   timer=setTimeout(()=>el.hidden=true,2300);
 }
 function resetToast(){document.body.append($('toast'));$('toast').hidden=true;$('toast').className=''}
-function source(p){return `<a class="btn primary" href="${esc(p.url)}" rel="noopener" target="_blank">공식 자료 ${icon('outside')}</a>`}
+function source(p){return `<a class="btn primary" href="${esc(p.url)}" rel="noopener" target="_blank">${p.slug?(p.slug==='s3'?'DevCentral 원문':'F5 가이드'):'공식 자료'} ${icon('outside')}</a>`}
 function saveBtn(p){return `<button class="save" data-save="${p.id}" aria-label="${esc(p.name)} 저장" aria-pressed="${saved.includes(p.id)}" title="저장함에 추가 또는 해제">${icon('bookmark')}</button>`}
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\s·._\-/]/g,'');
 const keywords=items.map(p=>norm([p.id,p.name,p.full,p.tagline,p.summary,...p.features,...p.tags,pqcById.has(p.id)?'PQC 양자내성암호 '+pqcById.get(p.id).text:'',...p.when,...p.details,...p.brochure.headline,p.brochure.mapTitle,...p.brochure.features.flatMap(a=>a.slice(1)),...p.brochure.modes.map(m=>m[0]),p.example,p.flowNote,families[p.category],p.category==='nginx'?'엔진엑스 ningx':''].join(' ')));
@@ -1288,7 +1389,15 @@ function updateCounts(){
 function catalog(){
  const favorites=page==='saved';
  const tokens=query.trim().split(/\s+/).map(norm).filter(Boolean);
- const results=items.filter((p,i)=>(!favorites||saved.includes(p.id))&&tokens.every(t=>keywords[i].includes(t)));
+ const related=!favorites && tokens.length && ['all','bigip'].includes(category)?examples.filter(s=>{
+   const index=norm([s.title,s.sector,...s.guide.tags,...s.steps.map(([id])=>byId.get(id).name)].join(' '));
+   return s.guide.tags.some(tag=>norm(tag)===norm(query)||tokens.includes(norm(tag)))&&tokens.every(t=>index.includes(t));
+ }):[];
+ const caseResults=$('case-results');
+ caseResults.hidden=!related.length;
+ caseResults.innerHTML=related.map(s=>`<a href="${guideURL(s.guide)}"><span>도입 시나리오</span><b>${esc(s.title)}</b>${icon('arrow')}</a>`).join('');
+ const relatedProducts=new Set(related.flatMap(s=>s.steps.map(([id])=>id)));
+ const results=items.filter((p,i)=>(!favorites||saved.includes(p.id))&&(relatedProducts.has(p.id)||tokens.every(t=>keywords[i].includes(t))));
  const oldScroll=$('filters').scrollLeft;
  $('filters').innerHTML=Object.entries(families).map(([id,label])=>{
    const count=results.filter(p=>id==='all'||p.category===id).length;
@@ -1327,12 +1436,12 @@ function openDetail(p,mode=0){
  dialog.dataset.cat=p.category;
  dialog.dataset.layout='guide';
  dialog.dataset.product=p.id;
- dialog.innerHTML=`<div class="d-top"><span class="family"><span class="dot"></span>${families[p.category]}</span>
+ dialog.innerHTML=`<div class="d-top"><span class="family"><span class="dot"></span>${p.slug?'도입 시나리오':families[p.category]}</span>
  <button class="d-print" data-action="print" aria-label="인쇄 또는 PDF 저장" title="인쇄 또는 PDF 저장">${icon('print')}<span>인쇄 / PDF</span></button>
- ${p===overview?'':saveBtn(p)}<button class="circle" data-action="close" aria-label="닫기" autofocus>${icon('x')}</button></div>
+ ${p===overview||p.slug?'':saveBtn(p)}<button class="circle" data-action="close" aria-label="닫기" autofocus>${icon('x')}</button></div>
  ${Brochure.body(p)}
  <div class="actions"><button class="btn" data-action="copy" aria-label="링크 복사">${icon('link')}<span>링크 복사</span></button>
- ${p===overview?'':`<button class="btn" data-compare="${p.id}">비교 추가</button>`}${source(p)}</div>`;
+ ${p===overview||p.slug?'':`<button class="btn" data-compare="${p.id}">비교 추가</button>`}${source(p)}</div>`;
  dialog.showModal();dialog.scrollTop=0;
  if(mode>0&&p.brochure.modes[mode])Brochure.setMode(p,mode);
  updateCounts();
@@ -1342,7 +1451,7 @@ function openDetail(p,mode=0){
 window.addEventListener('beforeprint',()=>{
  const dialog=$('detail');
  if(!dialog.open||$('print-sheet'))return;
- const p=byId.get(dialog.dataset.product);
+ const p=readers.get(dialog.dataset.product);
  const sheet=document.createElement('article');
  sheet.id='print-sheet';sheet.dataset.cat=p.category;sheet.dataset.product=p.id;
  sheet.innerHTML=Brochure.body(p,true).replace(' id="detail-title"','');
@@ -1351,9 +1460,26 @@ window.addEventListener('beforeprint',()=>{
 window.addEventListener('afterprint',()=>$('print-sheet')?.remove());
 function intro(title,desc){return `<div class="intro"><a class="back" href="#explore">${icon('back')} 솔루션 탐색</a><h1>${title}</h1><p>${desc}</p></div>`}
 function cases(){
- $('page').innerHTML=intro('도입 시나리오','업무별 요구사항에 맞춰 여러 솔루션을 조합한 가상 설계 예시입니다.')+`<div class="case-grid">${scenarios.map((s,i)=>`<article class="scenario"><div class="kicker">${esc(s.sector)}</div><h2>${esc(s.title)}</h2><p>${esc(s.goal)}</p>
- <ol>${s.steps.map(([id,step])=>`<li><a href="#product/${id}">${esc(byId.get(id).name)} ${icon('outside')}</a><p>${esc(step)}</p></li>`).join('')}</ol><p class="tip"><b>검토 포인트</b>${esc(s.note)}</p>
- <button class="btn" data-scenario="${i}">구성 솔루션 비교 ${icon('arrow')}</button></article>`).join('')}</div>`;
+ const cards=scenarios.map((s,i)=>{
+   const g=s.guide;
+   const compare=s.steps.length>1?`<button class="btn" data-scenario="${i}">구성 솔루션 비교 ${icon('arrow')}</button>`:'';
+   if(!g)return `<article class="scenario"><div class="kicker">${esc(s.sector)}</div><h2>${esc(s.title)}</h2><p>${esc(s.goal)}</p>
+     <ol>${s.steps.map(([id,step])=>`<li><a href="#product/${id}">${esc(byId.get(id).name)} ${icon('outside')}</a><p>${esc(step)}</p></li>`).join('')}</ol>
+     <p class="tip"><b>검토 포인트</b>${esc(s.note)}</p>${compare}</article>`;
+   const links=g.brochure.modes.map(([title],n)=>`<a href="${guideURL(g,n)}"><strong>${esc(title)}</strong><span>${esc(g.captions[n])}</span>${icon('arrow')}</a>`).join('');
+   return `<article class="scenario scenario-guide" data-case="${g.slug}">
+     <div class="kicker">${esc(s.sector)}</div>
+     <h2><a href="${guideURL(g)}">${esc(s.title)}</a></h2><p>${esc(s.goal)}</p>
+     <div class="case-paths">${links}</div>
+     <p class="tip"><b>검토 포인트</b>${esc(s.note)}</p>
+     <div class="case-buttons"><a class="btn dark" href="${guideURL(g)}">개념도 보기 ${icon('arrow')}</a>
+       ${compare||`<a class="btn" href="#product/${s.steps[0][0]}">${esc(byId.get(s.steps[0][0]).name)} 보기</a>`}
+     </div>
+    </article>`;
+ });
+ const order=scenarios.map((s,i)=>i).sort((a,b)=>Number(!!scenarios[b].guide)-Number(!!scenarios[a].guide));
+ $('page').innerHTML=intro('도입 시나리오','업무별로 적용할 수 있는 F5 구성 예시입니다. 각 사례에서 제품의 역할과 도입 전에 확인할 사항을 살펴보세요.')+
+   `<div class="case-grid">${order.map(i=>cards[i]).join('')}</div>`;
 }
 function compare(){
  const selected=chosen.map(id=>byId.get(id));
@@ -1396,6 +1522,13 @@ function route(){
  const [path,params,scenario] = location.hash.slice(1).split('/');
  if(path==='main'&&$('detail').open){resetToast();$('detail').close()}
  if(path==='main')return;
+ if(path==='cases'&&params){
+   const useCase=examples.find(s=>s.slug===params);
+   if(useCase){
+     if(!fromDialog)referrer='#cases';
+     openDetail(useCase.guide,Number(scenario)-1);return;
+   }
+ }
  if(path==='product'&&byId.has(params)){
    if(!$('products').children.length && page==='explore'){
      document.querySelector('[data-page="explore"]').setAttribute('aria-current','page');catalog();
@@ -1418,7 +1551,7 @@ function route(){
  updateCounts();
  if(!closing)window.scrollTo(0,0);
  if(closing && referrerEl){
-   const target=all('a[href^="#product/"]').find(el=>el.href===referrerEl.href && el.getClientRects().length);
+   const target=all(guideSelector).find(el=>el.href===referrerEl.href && el.getClientRects().length);
    target?.focus({preventScroll:true});
  }
 }
@@ -1445,13 +1578,13 @@ document.addEventListener('click',e=>{
    return;
  }
  const el=e.target.closest('a,button');if(!el)return;
- if(el.matches('a[href^="#product/"]')&&!el.target){referrer=location.hash||'#explore';referrerEl=el;fromDialog=true}
+ if(el.matches(guideSelector)&&!el.target){referrer=location.hash||'#explore';referrerEl=el;fromDialog=true}
  if(el.matches('a[href="#explore"]')&&page==='explore'&&!$('detail').open){e.preventDefault();search('');window.scrollTo(0,0)}
  const d=el.dataset;
  if(d.mode!==undefined){
-   const product=byId.get($('detail').dataset.product), i=Number(d.mode);
+   const product=readers.get($('detail').dataset.product), i=Number(d.mode);
    Brochure.setMode(product,i);
-   history.replaceState(null,'','#product/'+product.id+(i?'/'+(i+1):''));
+   history.replaceState(null,'',guideURL(product,i));
  }
  if(d.zoom!==undefined)Brochure.zoom(Number(d.zoom));
  if(d.filter){
@@ -1478,7 +1611,7 @@ document.addEventListener('click',e=>{
    case 'copy':copy(location.href);break;
    case 'share':copy(location.href.split('#')[0]+'#compare/'+chosen.join(','));break;
    case 'clear':chosen=[];write('compare',[]);syncCompareURL();compare();break;
-   case 'open-map':Brochure.openMap(byId.get($('detail').dataset.product));break;
+   case 'open-map':Brochure.openMap(readers.get($('detail').dataset.product));break;
    case 'close-map':$('map-viewer').close();break;
    case 'print':window.print();break;
  }
