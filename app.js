@@ -346,7 +346,7 @@ function createArchitecture({rect,label,glyph}){
      const scale=small ? .62 : 1, max=small?101:188;
      const cover=!small&&n.x===500&&['ltm','pqc','xc-cdn','nginx-oss'].includes(id)?block(-18,-34,36,113,white):'';
      const short=t=>small?({
-       'Client-Side Defense':'XC CSD','BIG-IP Next for K8s':'BIG-IP Next K8s','NGINX One Console':'NGINX One 관리',
+       'API Security Local Edition':'Local Edition','Client-Side Defense':'XC CSD','BIG-IP Next for K8s':'BIG-IP Next K8s','NGINX One Console':'NGINX One 관리',
        'Zero Trust Access':'접근 제어','Web App Scanning':'XC WAS','Secure Web Gateway':'SWG',
        'NGINX Gateway Fabric':'Gateway Fabric','NVIDIA BlueField-3':'BlueField-3','Mobile App Shield':'App Shield',
        'AI Security Platform':'AI 보안 플랫폼','Ingress Controller':'NGINX Ingress',
