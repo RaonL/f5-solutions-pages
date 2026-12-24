@@ -1729,6 +1729,7 @@ function cases(){
     <select id="case-picker" aria-label="시나리오 바로 열기"><option value="">19개 시나리오 바로 열기</option>${jumps}</select>
     <input type="search" id="case-filter" placeholder="산업·제품·업무 검색" aria-label="도입 사례 검색">
     <button class="btn" data-jump="case-review">공식 자료 대조 결과</button><button class="btn dark" data-jump="case-table">19개 비교표</button>
+    <a class="btn case-download" href="./F5_Adoption_Scenarios_20261224.pdf" download="F5_Adoption_Scenarios_20261224.pdf" aria-label="도입 시나리오 통합 PDF 다운로드, 26쪽">통합 PDF · 26쪽 ${icon('arrow')}</a>
    </div>
    <p id="case-empty" hidden>일치하는 사례가 없습니다. 다른 검색어를 입력해 주세요.</p>
    <div class="case-grid">${cards.join('')}</div>

@@ -348,6 +348,10 @@ td:last-child{border-right:none}tr:last-child>*{border-bottom:none}.compare-item
 .case-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:22px}
 .case-tools select,.case-tools input{border:1px solid #d7dfe7;border-radius:9px;min-width:0;background:white;font-size:15px;padding:11px 14px;flex:1 0 210px;max-width:100%}
 .case-tools .btn{font-size:14px}
+.case-tools .case-download{color:var(--red,#b61432);border-color:#e8c0ca;text-decoration:none;background:white}
+.case-tools .case-download svg{transform:rotate(90deg)}
+@media(max-width:700px){.case-tools .case-download{flex:1 0 100%}}
+@media print{.case-tools .case-download{display:none}}
 .review-count{font-size:13px;color:#8b451c;align-self:center;margin:15px 0 0 auto}
 .case-index{margin:22px 0;background:white;border:1px solid var(--line);border-radius:14px;padding:0 22px}
 .case-index summary{padding:18px 0;font-size:18px;font-weight:720;cursor:pointer}
