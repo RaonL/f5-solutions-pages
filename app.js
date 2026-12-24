@@ -346,6 +346,10 @@ function createArchitecture({rect,label,glyph}){
      const scale=small ? .62 : 1, max=small?101:188;
      const cover=!small&&n.x===500&&['ltm','pqc','xc-cdn','nginx-oss'].includes(id)?block(-18,-34,36,113,white):'';
      const short=t=>small?({
+       'Client-Side Defense':'XC CSD','BIG-IP Next for K8s':'BIG-IP Next K8s','NGINX One Console':'NGINX One 관리',
+       'Zero Trust Access':'접근 제어','Web App Scanning':'XC WAS','Secure Web Gateway':'SWG',
+       'NGINX Gateway Fabric':'Gateway Fabric','NVIDIA BlueField-3':'BlueField-3','Mobile App Shield':'App Shield',
+       'AI Security Platform':'AI 보안 플랫폼','Ingress Controller':'NGINX Ingress',
        'Connection Server':'연결 서버','BIG-IP Advanced WAF':'BIG-IP AWAF','BIG-IP A  ·  Active':'A · Active','BIG-IP B  ·  Active':'B · Active','BIG-IP B  ·  Standby':'B · Standby','BIG-IP LTM + WAF':'LTM + WAF',
        'WAF · API · Bot · DDoS':'XC WAAP','F5 Distributed Cloud':'F5 XC','WEB 01  ·  점검 실패':'WEB 01 장애',
        '검사 결과에 따라 처리':'검사 결과 적용','SSL Orchestrator':'BIG-IP SSLO','F5 DoS for NGINX':'NGINX DoS','F5 WAF for NGINX':'NGINX WAF',
@@ -411,6 +415,85 @@ function createArchitecture({rect,label,glyph}){
    }
 
    // Workload examples run through the same edge numbering and mobile renderer.
+   // Scenario data supplies the actual endpoints and captions. Every path
+   // goes through the same wire list used by the detail, zoom and print views.
+   function adoption(){
+     const [kind,dev,captions]=p.plans[i];
+     const step=n=>n+' '+captions[n-1];
+     function node(key,j,x,y,color){
+       const k=dev[j][0];
+       put(key,x,y,dev[j],k.startsWith('@NGINX')?green:k[0]==='@'?red:color);
+     }
+     if(kind==='merge'||kind==='double'||kind==='split'){
+       const fork=kind==='split';
+       height=373;
+       const side=fork?859:132;
+       const top=fork?'d0':'u0',bottom=fork?'d1':'u1';
+       area(fork?725:15,28,fork?258:240,330,mode[0],fork?green:blue);
+       node(top,fork?2:0,side,100,blue);
+       node(bottom,fork?3:1,side,263,dev[fork?3:1][3]==='bad'?red:green);
+       node('mid',fork?1:2,fork?424:561,181,control);
+       node('leaf',fork?0:3,fork?108:882,181,fork?blue:green);
+       if(fork){
+         line('leaf','mid',step(1),blue);
+         line('mid',top,step(2),green);
+         line('mid',bottom,step(3),dev[3][3]==='bad'?red:control);
+       }else{
+         line(top,'mid',step(1),dev[0][3]==='bad'?red:blue);
+         line(bottom,'mid',step(2),control);
+         if(kind==='double')pair('leaf','mid',step(3),step(4),green);
+         else line('mid','leaf',step(3),green);
+       }
+     }else if(kind==='parallel'){
+       height=342;
+       for(let j=0;j<2;j++){
+         const y=83+164*j,col=j?green:blue;
+         zones+=rect(24,y-61,952,148,white,j?'#b8d9cd':'#c3d6e9',8,1.2);
+         node('a'+j,2*j,186,y,col);
+         node('b'+j,2*j+1,812,y,col);
+         line('a'+j,'b'+j,step(j+1),dev[2*j][3]==='bad'?red:col);
+       }
+     }else if(kind==='pipe'||kind==='cycle'){
+       height=234;
+       const xs=[102,367,633,898],cols=[blue,control,green,green];
+       xs.forEach((x,j)=>node('x'+j,j,x,114,cols[j]));
+       for(let j=0;j<3;j++){
+         const l='x'+j,r='x'+(j+1);
+         if(j===2&&kind==='cycle')pair(l,r,step(3),step(4),green);
+         else line(l,r,step(j+1),cols[j]);
+       }
+     }else{
+       const side=dev.length===4,dual=kind==='loop';
+       height=side?393:231;
+       const y=side?86:104;
+       node('src',0,120,y,blue);node('mid',1,500,y,control);node('dst',2,880,y,green);
+       if(side){
+         area(292,245,416,134,kind==='skip'?'예외 경로':dual?'복호화 구간':kind==='policy'?'정책 기준':kind==='observe'?'브라우저 관측':'별도 점검',control,392);
+         node('aux',3,500,292,control);
+         if(kind!=='skip'){
+           const vertical=(num,x,up,tx,c)=>{
+             const pts=[[x,y+(dev[1][2]?84:65)],[x,253]];
+             wire(up?'aux':'mid',up?'mid':'aux',step(num),c,up?pts.reverse():pts,[tx,201,204],!dual);
+           };
+           if(dual){vertical(2,479,false,362,control);vertical(3,521,true,638,control)}
+           else vertical(kind==='policy'?1:kind==='feed'?3:2,500,kind==='policy',625,control);
+         }
+       }
+       if(kind==='round'){
+         pair('src','mid',step(1),step(4),blue);
+         pair('mid','dst',step(2),step(3),green);
+       }else if(kind==='return'||kind==='exchange'){
+         line('src','mid',step(1),blue,-16);
+         line('mid','src',step(2),dev[1][3]==='bad'?red:green,16);
+         if(kind==='exchange')wire('src','dst',step(3),control,[[120,66],[120,37],[880,37],[880,66]],[500,16,323],true);
+       }else{
+         line('src','mid',step(kind==='policy'?2:1),blue);
+         line('mid','dst',step(dual?4:kind==='policy'||kind==='observe'?3:2),green);
+       }
+     }
+     if(links.length!==captions.length)throw Error('Case plan mismatch '+p.slug);
+   }
+
    function objectStorage(){
      if(second){
        height=425;
@@ -1044,7 +1127,8 @@ function createArchitecture({rect,label,glyph}){
      wire('n3','n0','4 '+names[3],c(0),[[212,265],[212,166]],[132,214,136],true);
      note(500,209,mode[0],tone,290);note(500,235,N[cfg.focus][2],gray,290);
    }
-   if(id==='case-s3')objectStorage();
+   if(p.plans)adoption();
+   else if(id==='case-s3')objectStorage();
    else if(id==='case-omnissa')horizon();
    else if(id==='ltm')ltm();
    else if(id==='sslo')sslo();
@@ -1234,10 +1318,32 @@ const Brochure = (()=>{
     ${p.category==='xc'&&p.id!=='xc-overview'?`<a href="#product/xc-overview" rel="noopener" target="_blank">F5 XC 전체 소개 ${icon('outside')}</a>`:''}
     ${p.id==='xc-overview'?`<a href="#product/xc-waap" rel="noopener" target="_blank">XC WAAP 상세 보기 ${icon('outside')}</a>`:''}</div>`;
  }
+ function adoptionBody(p,s,i,print){
+   const roles=s.steps.map(([id,text,role])=>`<div>${id&&!print?`<a href="#product/${id}" target="_blank" rel="noopener">${esc(role)} ${icon('outside')}</a>`:`<b>${esc(role)}</b>`}<p>${esc(text)}</p></div>`).join('');
+   const refs=p.refs.map(([label,url])=>`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ${icon('outside')}</a>`).join('');
+   return `<div class="brochure adoption">
+     <header class="b-hero">
+       <div class="case-meta">${s.code}　${esc(s.sector)}　·　가상 설계 예시</div>
+       <h2 id="detail-title">${esc(s.title)}</h2><p class="b-deck">${esc(s.goal)}</p>
+     </header>
+     <section class="b-drawing"><h3>${esc(p.brochure.mapTitle)}</h3>${frame(p,i)}</section>
+     <section class="case-roles"><h3>솔루션별 역할</h3>${roles}</section>
+     <section class="case-reviews"><h3>검토 포인트</h3>
+       <p>${esc(s.note)}</p>${s.context?`<p>${esc(s.context)}</p>`:''}
+       ${s.flags.map(x=>`<p class="case-flag">${esc(x)}</p>`).join('')}
+     </section>
+     ${!print&&p.slug==='s3'?`<details class="case-index"><summary>S3 구성과 점검 방법</summary><p>${esc(p.brochure.intro)}</p>${p.brochure.features.map(([,t,v])=>`<p><b>${esc(t)}</b>　${esc(v)}</p>`).join('')}<p>${esc(p.brochure.design)}</p><p>${esc(p.verify)}</p></details>`:''}
+     ${print?'':`<div class="b-references">${refs}</div>`}
+     <div class="b-bottom"><b>F5 Solution Hub</b><span>가상 설계 예시 · 2026-12-24</span></div>
+   </div>`;
+ }
  function body(p,print=false){
    const data=p.brochure;
-   const [top,main,tail]=data.headline;
+
    const selected=print?Number($('detail').querySelector('.blueprint')?.dataset.modeId||0):0;
+   const scenario=p.slug&&examples.find(s=>p.slug===s.slug);
+   if(scenario?.code)return adoptionBody(p,scenario,selected,print);
+   const [top,main,tail]=data.headline;
    const tiles=(list)=>list.map(([k,title,text])=>`<li><svg viewBox="0 0 24 24" class="ic" aria-hidden="true">${glyph(12,12,k,23,'currentColor')}</svg><div><b>${esc(title)}</b><p>${esc(text)}</p></div></li>`).join('');
    return `<div class="brochure">
     <header class="b-hero">
@@ -1362,7 +1468,7 @@ function notify(msg){
   timer=setTimeout(()=>el.hidden=true,2300);
 }
 function resetToast(){document.body.append($('toast'));$('toast').hidden=true;$('toast').className=''}
-function source(p){return `<a class="btn primary" href="${esc(p.url)}" rel="noopener" target="_blank">${p.slug?(p.slug==='s3'?'DevCentral 원문':'F5 가이드'):'공식 자료'} ${icon('outside')}</a>`}
+function source(p){return `<a class="btn primary" href="${esc(p.url)}" rel="noopener" target="_blank">${p.slug?(p.slug==='s3'?'DevCentral 원문':'참고 원문'):'공식 자료'} ${icon('outside')}</a>`}
 function saveBtn(p){return `<button class="save" data-save="${p.id}" aria-label="${esc(p.name)} 저장" aria-pressed="${saved.includes(p.id)}" title="저장함에 추가 또는 해제">${icon('bookmark')}</button>`}
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\s·._\-/]/g,'');
 const keywords=items.map(p=>norm([p.id,p.name,p.full,p.tagline,p.summary,...p.features,...p.tags,pqcById.has(p.id)?'PQC 양자내성암호 '+pqcById.get(p.id).text:'',...p.when,...p.details,...p.brochure.headline,p.brochure.mapTitle,...p.brochure.features.flatMap(a=>a.slice(1)),...p.brochure.modes.map(m=>m[0]),p.example,p.flowNote,families[p.category],p.category==='nginx'?'엔진엑스 ningx':''].join(' ')));
@@ -1389,10 +1495,11 @@ function updateCounts(){
 function catalog(){
  const favorites=page==='saved';
  const tokens=query.trim().split(/\s+/).map(norm).filter(Boolean);
- const related=!favorites && tokens.length && ['all','bigip'].includes(category)?examples.filter(s=>{
-   const index=norm([s.title,s.sector,...s.guide.tags,...s.steps.map(([id])=>byId.get(id).name)].join(' '));
-   return s.guide.tags.some(tag=>norm(tag)===norm(query)||tokens.includes(norm(tag)))&&tokens.every(t=>index.includes(t));
- }):[];
+ const related=!favorites && tokens.length && examples.filter(s=>{
+   if(category!=='all'&&!s.steps.some(([id])=>byId.get(id)?.category===category))return false;
+   const index=norm([s.title,s.sector,...s.guide.tags,...s.steps.map(([id,,role])=>role||byId.get(id).name)].join(' '));
+   return tokens.every(t=>t==='s3'?s.slug==='s3':index.includes(t));
+ })||[];
  const caseResults=$('case-results');
  caseResults.hidden=!related.length;
  caseResults.innerHTML=related.map(s=>`<a href="${guideURL(s.guide)}"><span>도입 시나리오</span><b>${esc(s.title)}</b>${icon('arrow')}</a>`).join('');
@@ -1460,26 +1567,52 @@ window.addEventListener('beforeprint',()=>{
 window.addEventListener('afterprint',()=>$('print-sheet')?.remove());
 function intro(title,desc){return `<div class="intro"><a class="back" href="#explore">${icon('back')} 솔루션 탐색</a><h1>${title}</h1><p>${desc}</p></div>`}
 function cases(){
+ const main=scenarios.filter(s=>s.code);
+ const flagCases=main.filter(s=>s.flags.length);
  const cards=scenarios.map((s,i)=>{
    const g=s.guide;
-   const compare=s.steps.length>1?`<button class="btn" data-scenario="${i}">구성 솔루션 비교 ${icon('arrow')}</button>`:'';
-   if(!g)return `<article class="scenario"><div class="kicker">${esc(s.sector)}</div><h2>${esc(s.title)}</h2><p>${esc(s.goal)}</p>
-     <ol>${s.steps.map(([id,step])=>`<li><a href="#product/${id}">${esc(byId.get(id).name)} ${icon('outside')}</a><p>${esc(step)}</p></li>`).join('')}</ol>
-     <p class="tip"><b>검토 포인트</b>${esc(s.note)}</p>${compare}</article>`;
    const links=g.brochure.modes.map(([title],n)=>`<a href="${guideURL(g,n)}"><strong>${esc(title)}</strong><span>${esc(g.captions[n])}</span>${icon('arrow')}</a>`).join('');
-   return `<article class="scenario scenario-guide" data-case="${g.slug}">
-     <div class="kicker">${esc(s.sector)}</div>
+   const canCompare=s.steps.length>1&&s.steps.length<=3&&s.steps.every(([id])=>id);
+   const params=norm([s.code,s.sector,s.title,s.goal,...g.tags,...s.steps.map(([id,,name])=>name||byId.get(id).name)].join(' '));
+   return `<article class="scenario scenario-guide" data-case="${g.slug}" data-index="${esc(params)}">
+     <div class="kicker">${esc(s.code||'별도 사례')}　${esc(s.sector)}</div>
      <h2><a href="${guideURL(g)}">${esc(s.title)}</a></h2><p>${esc(s.goal)}</p>
      <div class="case-paths">${links}</div>
      <p class="tip"><b>검토 포인트</b>${esc(s.note)}</p>
      <div class="case-buttons"><a class="btn dark" href="${guideURL(g)}">개념도 보기 ${icon('arrow')}</a>
-       ${compare||`<a class="btn" href="#product/${s.steps[0][0]}">${esc(byId.get(s.steps[0][0]).name)} 보기</a>`}
+       ${canCompare?`<button class="btn" data-scenario="${i}">구성 솔루션 비교 ${icon('arrow')}</button>`:''}
+       ${s.flags?.length?`<span class="review-count">확인 필요 ${s.flags.length}건</span>`:''}
      </div>
     </article>`;
  });
- const order=scenarios.map((s,i)=>i).sort((a,b)=>Number(!!scenarios[b].guide)-Number(!!scenarios[a].guide));
- $('page').innerHTML=intro('도입 시나리오','업무별로 적용할 수 있는 F5 구성 예시입니다. 각 사례에서 제품의 역할과 도입 전에 확인할 사항을 살펴보세요.')+
-   `<div class="case-grid">${order.map(i=>cards[i]).join('')}</div>`;
+ const jumps=main.map(s=>`<option value="${s.slug}">${s.code}　${esc(s.title)}</option>`).join('');
+ const review=flagCases.map(s=>`<section><a href="${guideURL(s.guide)}">${s.code}　${esc(s.title)}</a>${s.flags.map(v=>`<p>${esc(v)}</p>`).join('')}</section>`).join('');
+ const rows=main.map(s=>`<tr><th scope="row"><a href="${guideURL(s.guide)}">${s.code}　${esc(s.title)}</a></th><td>${esc(s.sector.split(' · ')[0])}</td><td>${s.steps.filter(v=>v[2]!=='서버 구간').map(v=>esc(v[2])).join('<br>')}</td><td>${esc(s.trigger)}</td></tr>`).join('');
+ $('page').innerHTML=intro('F5 제품 도입 시나리오','업무별 요구사항에 맞춰 조합한 가상 설계 예시입니다.　기준일 2026-12-24')+
+   `<div class="case-tools">
+    <select id="case-picker" aria-label="시나리오 바로 열기"><option value="">19개 시나리오 바로 열기</option>${jumps}</select>
+    <input type="search" id="case-filter" placeholder="산업·제품·업무 검색" aria-label="도입 사례 검색">
+    <button class="btn" data-jump="case-review">확인 필요 항목</button><button class="btn dark" data-jump="case-table">19개 비교표</button>
+   </div>
+   <p id="case-empty" hidden>일치하는 사례가 없습니다. 다른 검색어를 입력해 주세요.</p>
+   <div class="case-grid">${cards.join('')}</div>
+   <details id="case-review" class="case-index"><summary>확인 필요 항목　${flagCases.reduce((n,s)=>n+s.flags.length,0)}건</summary>${review}</details>
+   <details id="case-table" class="case-index"><summary>도입 시나리오 비교표　19개</summary>
+     <div class="case-scroll" tabindex="0" role="region" aria-label="산업과 도입 계기별 솔루션 비교"><table><thead><tr><th>시나리오</th><th>산업·분야</th><th>솔루션</th><th>도입 계기</th></tr></thead><tbody>${rows}</tbody></table></div>
+   </details>`;
+ $('case-picker').onchange=e=>{if(e.target.value)location.hash='#cases/'+e.target.value};
+ $('case-filter').oninput=e=>{
+   const terms=e.target.value.trim().split(/\s+/).map(norm);
+   const list=all('[data-case]');
+   list.forEach(card=>card.hidden=!terms.every(term=>card.dataset.index.includes(term)));
+   $('case-empty').hidden=list.some(card=>!card.hidden);
+ };
+ all('[data-jump]').forEach(button=>button.onclick=()=>{
+   const section=$(button.dataset.jump);
+   section.open=true;
+   section.querySelector('summary').focus({preventScroll:true});
+   section.scrollIntoView({block:'start'});
+ });
 }
 function compare(){
  const selected=chosen.map(id=>byId.get(id));
