@@ -1,6 +1,6 @@
 'use strict';
 // Diagram coordinates use the same product data on phones, desktops and paper.
-function createArchitecture({rect,glyph,label,edge,badge,black,gray,white,line,green,blue,purple,red,mint,sky,lilac,rose}){
+function createArchitecture({equipment,rect,glyph,label,edge,badge,black,gray,white,line,green,blue,purple,red,mint,sky,lilac,rose}){
  const palette={
   bigip:['#ae1032','#fff2f4','#efb4c1'],xc:['#086a36','#eef9f1','#9ed4b2'],
   platform:['#193f93','#eff5ff','#aebfe9'],nginx:['#007446','#effbf6','#9fd9bf'],ai:['#4931a7','#f4f1ff','#c1b8ef']
@@ -61,29 +61,32 @@ function createArchitecture({rect,glyph,label,edge,badge,black,gray,white,line,g
    const {route,stop,focus,patch={}}=mode;
    const nodes=d.nodes.map((n,j)=>patch[j]||n);
    const [accent,tint,border]=palette[p.category];
-   const grayOut='#93a1b2',strokeOff='#d6dfe8',lost='#b91b34';
-   const arr=(points,on=true,bad=false,dashed=false,color=accent)=>edge(points,bad?lost:on?color:'#b4bfcd',bad||!on||dashed,true,on||bad?2.5:1.65);
+   const strokeOff='#d6dfe8',lost='#b91b34';
+   const arr=(points,on=true,bad=false,dashed=false,color=accent)=>edge(points,bad?lost:on?(color===accent?'#007b73':color):'#b4bfcd',bad||!on||dashed,on||bad,on||bad?2.8:1.45);
    const onA=['a','top','both'].includes(route), onB=['b','bottom','both'].includes(route);
    const incomingA=route!=='b',incomingB=route!=='a';
    const content=(w,h,s,description)=>[w,h,s,description];
    const alt=t=>t.map(k=>nodes[k][1]).join(' → ');
    function tile(idx,cx,cy,w,h,on=true,hot=false,side=false,theme=accent){
      const [k,name,sub]=nodes[idx],bad=stop===idx;
-     const c=bad?lost:!on?grayOut:hot?theme:black;
-     const bg=bad?rose:!on?'#f8fafc':hot?(theme===accent?tint:sky):white;
-     const borderColor=bad?'#dc7183':!on?strokeOff:hot?theme:border;
      const x=cx-w/2,y=cy-h/2;
-     const body=rect(x,y,w,h,bg,borderColor,14,bad||hot&&on?1.8:1.25);
-     const iconColor=bad?lost:on?theme:grayOut;
+     const tone=bad?lost:on?theme:'#8090a1',focus=hot&&on&&!bad;
+     const body=rect(x,y+3,w,h,'#e0e8ee','none',8)+rect(x,y,w,h,focus?'#18334f':bad?'#fff2f2':on?white:'#f2f5f8',bad?lost:focus?'#18334f':'#cbd6df',8,1.2);
+     const ink=bad?lost:focus?white:on?'#192f46':'#617386',detail=focus?'#cee3f2':gray;
+     const mark=bad?disk(x+w-10,y+9,11,lost)+glyph(x+w-10,y+9,'x',14,white):'';
+     const ax=side?x+32:cx,ay=side?cy:cy-h*.19;
+     const rack=['server','laptop','user'].includes(k)||k==='ltm'&&p.category==='bigip';
+     const symbol=rack?(focus?disk(ax,ay,side?21:h>=120?33:24,'#e1ebf4'):'')+equipment(k==='ltm'?'appliance':k,ax,ay,side?36:h>=120?53:39,tone,!on):
+       disk(ax,ay,side?20:h>=120?26:21,focus?'#315271':bad?rose:!on?'#e3e9ef':theme===accent?tint:sky)+
+       glyph(ax,ay,k,side?24:h>=120?31:25,focus?'#bdf1e6':tone);
+     const rule=focus?rect(x+8,y+9,4,h-18,'#5ddbc2','none',2):'';
      const font=small?15:17;
-     const caption=bad?lost:!on?'#6b798a':gray;
-     const mark=bad?disk(x+w-8,y+7,11,lost)+glyph(x+w-8,y+7,'x',14,white):'';
      if(side){
-       return body+glyph(x+30,cy,k,small?28:33,iconColor)+textAt(x+55,cy-3,name,font,c,710,w-66,'start')+
-         textAt(x+55,cy+18,sub,small?13:14,caption,510,w-66,'start')+mark;
+       const space=w-(d.layout==='process'?109:69);
+       return body+rule+symbol+textAt(x+59,cy-3,name,font,ink,710,space,'start')+
+         textAt(x+59,cy+18,sub,small?13:14,detail,510,space,'start')+mark;
      }
-     return body+glyph(cx,cy-(small?19:21),k,small?27:33,iconColor)+
-       textAt(cx,cy+(small?12:15),name,font,c,730,w-12)+textAt(cx,cy+(small?31:37),sub,small?13:14,caption,510,w-12)+mark;
+     return body+rule+symbol+textAt(cx,cy+h*.175,name,font,ink,730,w-18)+textAt(cx,cy+h*.365,sub,small?13:14,detail,510,w-16)+mark;
    }
    function branch(fan){
      const incoming=fan?[0,1].filter(i=>i?incomingB:incomingA).map(i=>nodes[i][1]).join(' · ')+' → '+nodes[2][1]:alt([0,1,2]);
@@ -105,6 +108,8 @@ function createArchitecture({rect,glyph,label,edge,badge,black,gray,white,line,g
          tile(3,88,mid+149,152,104,onA,true)+tile(4,264,mid+149,152,104,onB,true);
        return content(352,mid+216,s,desc);
      }
+     const endX=fan?676:696;
+     s+=rect(6,9,fan?285:410,310,'#f6f8fb','none',10)+rect(fan?308:425,9,fan?305:218,310,'#eaf1f6','none',10)+rect(endX,9,934-endX,310,'#f6f8fb','none',10);
      if(fan){
        s+=tile(0,133,83,230,104,incomingA,false)+tile(1,133,245,230,104,incomingB,false)+
          arr([[248,83],[306,83],[306,140],[353,140]],incomingA)+arr([[248,245],[306,245],[306,188],[353,188]],incomingB)+
@@ -132,8 +137,8 @@ function createArchitecture({rect,glyph,label,edge,badge,black,gray,white,line,g
          s+=rect(x-77,9,154,449,active?(l?sky:tint):'#f7f9fb',active?(l?'#bbcff2':border):strokeOff,14);
          s+=rect(x-70,18,140,28,ink,'none',12)+textAt(x,37,d.lanes[l],13,white,700,132);
        }else{
-         s+=rect(10,y-67,920,134,active?(l?sky:tint):'#f8fafc',active?(l?'#c1d5fa':border):line,18);
-         s+=glyph(86,y-17,l?'layers':'network',30,ink)+textAt(86,y+22,d.lanes[l],15,ink,700,132);
+         s+=rect(10,y-67,920,134,active?'#edf3f8':'#f6f8fa',line,10)+rect(10,y-67,148,134,active?'#1b354d':'#e5ebf0','none',9);
+         s+=glyph(86,y-17,l?'layers':'network',30,active?'#96e4d9':gray)+textAt(86,y+22,d.lanes[l],15,active?white:gray,700,132);
        }
        for(let j=0;j<3;j++){
          const idx=start+j, show=active&&through(j), cy=108+j*145, cx=262+j*271;
@@ -327,36 +332,85 @@ const Brochure = (()=>{
    const bypass=edge([[256,156],[207,183],[207,303],[733,303],[733,183],[684,158]],purple,true)+badge(470,303,288,'예외 경로   ·   복호화 및 체인 생략',purple,lilac,15);
    return client+service+top+outside+pipeline+dim(skip,loops)+bypass;
  }
- function ltm(mode,small){
-   const failed=mode===1, switched=mode===2;
-   const active=switched?'B':'A', other=switched?'A':'B';
-   const member=(x,y,w,i)=>{
-     const out=failed&&i===3;
-     return row(x,y,w,60,'server','WEB 0'+i,out?'점검 실패 · 제외':'정상 · 분산 대상',out?red:green,out?rose:white,out?'#ef9fad':'#b7deca');
-   };
-   if(small){
-     return row(10,9,332,53,'laptop','서비스 이용자','shop.example.com  ·  HTTPS')+edge([[100,62],[100,91]])+
-       rect(10,94,189,95,rose,'#e9abb7')+label(104,122,'LTM '+active+'  ·  Active',16,red,740)+label(104,146,'서비스 VIP',14)+label(104,170,'192.0.2.10:443',14,gray)+
-       edge([[199,145],[230,145]],blue,true,false)+label(215,133,'HA',12,blue)+
-       rect(230,94,112,95,switched?rose:sky,line)+glyph(286,117,'server',23,switched?red:blue)+label(286,148,'LTM '+other,14)+label(286,170,switched?'장비 장애':'Standby',14,switched?red:blue)+
-       edge([[104,189],[104,216]],black)+badge(104,233,170,'웹 서버 풀 · 상태 점검',white,black,13)+
-       edge([[104,246],[38,246],[38,438]],gray,false,false)+
-       [1,2,3].map(i=>edge([[38,282+(i-1)*78],[81,282+(i-1)*78]],failed&&i===3?red:green,failed&&i===3,!(failed&&i===3))+member(84,252+(i-1)*78,258,i)).join('');
+ // Small original equipment illustrations, drawn in local coordinates.
+ function equipment(k,x,y,w,c,off=false){
+   const ink=off?'#8392a0':'#172f49',body=off?'#b6c1ca':'#3b5875',light=off?'#b0bac4':'#79eacb';
+   const block=(x,y,w,h,f,r=1)=>rect(x,y,w,h,f,'none',r);
+   const path=(d,f)=>`<path d="${d}" fill="${f}"/>`;
+   const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+   let s='<ellipse cx="0" cy="22" rx="47" ry="5" fill="#102b44" opacity=".09"/>';
+   if(k==='appliance'){
+     s+=path('M-50-8 -37-24H37L50-8Z',body)+path('M-45-10 -36-22H36L45-10Z',ink)+
+       repeat(6,i=>block(-24+8*i,-20,4,8,body))+
+       block(-50,-9,100,28,ink,3)+block(-49,-8,98,3,body)+block(-49,-6,18,24,c,2)+
+       block(-27,-2,21,12,'#0c1b2e')+block(-25,0,17,8,off?body:'#427b98')+
+       repeat(4,i=>block(-2+9*i,-1,7,7,'#091a29')+block(-1+9*i,0,5,3,'#879cac')+block(-1+9*i,9,4,2,light))+
+       repeat(3,i=>block(38,-2+i*5,7,2,i===0?light:body))+
+       glyph(-40,6,'ltm',14,white);
+   }else if(k==='server'){
+     s='<ellipse cx="0" cy="43" rx="46" ry="7" fill="#12314e" opacity=".1"/>'+path('M-44-25 -25-40H42L25-25Z','#adc1d2')+path('M25-25 42-40V26L25 42Z',body)+
+     repeat(3,i=>block(-44,-25+i*23,69,21,ink,2)+block(-37,-18+i*23,5,6,c)+repeat(5,j=>block(-24+j*5,-18+i*23,2,7,'#577088'))+block(9,-17+i*23,9,4,light));
+   }else if(k==='user'||k==='laptop'){
+     s+=block(-39,-32,78,51,ink,4)+block(-35,-28,70,42,'#e9f3ff')+block(-35,-28,70,7,c)+repeat(3,i=>block(-31+i*5,-26,2.7,2.7,white))+glyph(0,-4,'user',30,ink)+path('M-39 18H39L50 26H-50Z','#96acbf')+block(-50,25,100,4,ink,2)+block(-12,21,24,3,'#dce6f0');
+   }else{
+     s=path('M-46-20 0-43 46-20V21L0 44 -46 21Z',ink)+path('M-46-20 0-43 46-20 0 4Z',body)+path('M0 4 46-20V21L0 44Z',c)+glyph(-19,8,k,26,white);
    }
-   const ha=rect(253,15,308,297,'#f8f9fc','#d5ddea',18)+label(407,41,'BIG-IP LTM  ·  이중화 구성',16,black,700)+
-     rect(273,56,268,106,rose,'#e892a4',13)+glyph(311,109,'ltm',39,red)+label(347,87,'LTM '+active+'  ·  Active',18,red,740,'start')+
-     label(347,114,'서비스 VIP',15,black,630,'start')+label(347,139,'192.0.2.10:443',16,gray,550,'start')+
-     edge([[309,162],[309,221]],blue,true,false)+glyph(309,191,'activity',26,blue)+label(420,197,switched?'VIP 인계 완료':'구성 동기화 · HA',15,blue,650)+
-     row(273,221,268,70,'server','LTM '+other+'  ·  '+(switched?'장비 장애':'Standby'),switched?'서비스 처리 중단':'장비 장애 시 VIP 인계',switched?red:blue,white,'#cbd6eb');
-   const users=node(83,109,137,113,'laptop','이용자','브라우저')+edge([[152,109],[270,109]])+label(210,96,'HTTPS',15)+label(210,132,'TCP 443',13,gray,500);
-   const pool=rect(701,15,227,297,'#f6fbf8','#c2e1d1',18)+label(814,42,'웹 서버 풀',16,green,710)+
-     edge([[541,109],[630,109]],black,false,false)+label(593,92,'신규 연결',14,black,610)+
-     [1,2,3].map(i=>{
-       const y=88+(i-1)*88,down=failed&&i===3;
-       return edge([[630,down?212:109],[630,y],[down?676:714,y]],down?red:green,down,!down)+
-        (down?glyph(690,y,'deny',23,red):'')+member(717,y-30,195,i);
-     }).join('')+badge(630,197,114,'상태 확인',blue,sky,14);
-   return ha+users+pool;
+   return `<g transform="translate(${x} ${y}) scale(${w/100})">${s}</g>`;
+ }
+ function ltm(mode,small){
+   const fail=mode===1,flip=mode===2,sel=[3,1,2][mode];
+   const navy='#142f4c',teal='#007b73',muted='#75879a',pale='#eaf1f7',alert='#b41c37';
+   const choice=(j)=>j===sel,down=j=>fail&&j===3;
+   const pin=(x,y,c)=>`<circle cx="${x}" cy="${y}" r="5" stroke="white" stroke-width="1.6" fill="${c}"/>`;
+   const lab=(x,y,t,c=navy,sz=14,w=620)=>label(x,y,t,sz,c,w,'start');
+   const zone=(x,w,no,t)=>rect(x,8,w,301,'#f4f7fa','#dce5ed',9,1)+lab(x+15,34,no,muted,13,650)+lab(x+44,34,t,navy,15,730);
+   const lineTo=(pts,on)=>edge(pts,on?teal:'#9cafbe',false,on,on?3.4:1.6);
+   const server=(j,x,y)=>{
+     const color=down(j)?alert:choice(j)?teal:muted;
+     return equipment('server',x,y,54,down(j)?alert:'#62d8b0',down(j))+
+       lab(x+38,y-3,'WEB 0'+j,down(j)?alert:navy,15,750)+lab(x+38,y+17,down(j)?'장애 · 제외':choice(j)?'연결 선택':'정상',color,13)+
+       (down(j)?glyph(x-32,y,'deny',20,alert):pin(x+112,y-9,color));
+   };
+   function box(n,x,y){
+     const active=n===Number(flip),bad=!n&&flip,c=bad?alert:active?teal:muted;
+     const status=bad?'장애':active?'Active':'Standby';
+     return equipment('appliance',x,y,small?96:126,active?red:bad?alert:'#597494',!active)+
+       label(x,y-(small?33:41),'LTM '+(n?'B':'A')+'  ·  '+status,small?14:16,c,740)+
+       label(x,y+(small?40:48),bad?'장비 장애':active?'VIP 보유':'절체 대기',13,c,600);
+   }
+   if(small){
+     const ax=flip?257:95;
+     let v=equipment('laptop',44,35,65,navy)+lab(90,25,'클라이언트  ·  HTTPS',navy,15)+lab(90,50,'VIP   192.0.2.10:443',teal,15);
+     v+=rect(6,92,340,144,'#f3f7fb',line,10)+lineTo([[176,62],[176,76],[ax,76],[ax,106]],true)+box(0,95,157)+box(1,257,157)+edge([[145,157],[207,157]],blue,true,false,1.6)+label(176,149,'HA',12,blue);
+     v+=label(176,221,'BIG-IP LTM',13,navy,720);
+     for(let j=1;j<=3;j++){
+       let y=278+(j-1)*71;
+       if(!choice(j)&&!down(j))v+=lineTo([[30,252],[30,y],[137,y]],false);
+       v+=server(j,173,y)+lab(216,y+33,'10.0.0.'+(10+j),gray,12);
+     }
+     const end=278+(sel-1)*71;
+     v+=lineTo([[ax,205],[ax,252],[30,252],[30,end],[137,end]],true);
+     return v;
+   }
+   const ay=flip?242:101;
+   let v=zone(5,271,'01','클라이언트')+zone(290,334,'02','BIG-IP LTM  /  HA 페어')+zone(638,297,'03','웹 서버 풀');
+   v+=equipment('laptop',69,163,81,navy)+label(69,218,'브라우저',15,navy,700)+
+     lab(147,143,'HTTPS',navy,15,740)+lab(147,182,'192.0.2.10:443',navy,15,700)+lab(147,204,'서비스 VIP',gray,13);
+   v+=lineTo([[118,160],[333,160],[333,ay],[388,ay]],true)+pin(333,160,teal);
+   v+=edge([[457,155],[457,184]],blue,true,false,1.7)+lab(470,171,flip?'그룹 인계 완료':'상태 확인 · 동기화',blue,13);
+   v+=box(0,457,101)+box(1,457,242);
+   v+=lab(545,ay-13,'새 연결',teal,14);
+   for(let j of [1,2,3]){
+     let y=83+83*(j-1);
+     if(!choice(j)&&!down(j))v+=lineTo([[668,ay],[668,y],[705,y]],false);
+   }
+   const end=83+83*(sel-1);
+   v+=lineTo([[524,ay],[668,ay],[668,end],[705,end]],true)+pin(668,ay,teal);
+   for(let j of [1,2,3]){
+     const y=83+83*(j-1);
+     v+=server(j,742,y)+lab(780,y+35,'10.0.0.'+(10+j),gray,12,520);
+   }
+   return v;
  }
  function guardrails(mode,small){
    const rejectIn=mode===1,rejectOut=mode===2,mask=mode===3;
@@ -394,8 +448,8 @@ const Brochure = (()=>{
    return policy+core+branch(284,true)+branch(656,false)+(mask?edge([[770,279],[842,279],[842,191]],purple):'');
  }
  const drawings={sslo,ltm,'ai-guardrails':guardrails};
- const height={sslo:450,ltm:480,'ai-guardrails':438};
- const renderDiagram=createArchitecture({rect,glyph,label,edge,badge,black,gray,white,line,green,blue,purple,red,mint,sky,lilac,rose});
+ const height={sslo:450,ltm:486,'ai-guardrails':438};
+ const renderDiagram=createArchitecture({equipment,rect,glyph,label,edge,badge,black,gray,white,line,green,blue,purple,red,mint,sky,lilac,rose});
  function visual(p,i){
    const data=p.brochure;
    return [false,true].map(small=>{
@@ -414,8 +468,9 @@ const Brochure = (()=>{
  }
  function frame(p,i,large=false){
    return `<div class="blueprint" data-mode-id="${i}">
-    <div class="blueprint-head">${modeBar(p,i)}${large?'':`<button class="show-map" data-action="open-map" aria-label="구성도 크게 보기"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">${glyph(12,12,'expand',22)}</svg>크게 보기</button>`}</div>
+    <div class="blueprint-head">${modeBar(p,i)}${large?'':`<button class="show-map" data-action="open-map" aria-label="개념도 크게 보기"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">${glyph(12,12,'expand',22)}</svg>크게 보기</button>`}</div>
     <div class="map-window"><div class="map-graphics">${visual(p,i)}</div></div>
+    ${p.id==='ltm'?'<div class="map-key"><span><i></i>신규 연결 예시</span><span><i></i>다른 정상 서버</span><span><i></i>장비 간 HA</span></div>':''}
     <div class="map-note" aria-live="polite">${note(p,i)}</div>
    </div>`;
  }
@@ -430,7 +485,7 @@ const Brochure = (()=>{
    }
    const info=pqcById.get(p.id);
    if(!info)return '';
-   return `<aside class="pqc-detail"><div><b>양자내성암호 · PQC</b><p>${esc(info.text)}</p></div><div>${ext('#product/pqc','PQC 구성도 보기')}${ext(info.url,'지원 조건 확인')}</div></aside>`;
+   return `<aside class="pqc-detail"><div><b>양자내성암호 · PQC</b><p>${esc(info.text)}</p></div><div>${ext('#product/pqc','PQC 개념도 보기')}${ext(info.url,'지원 조건 확인')}</div></aside>`;
  }
  function body(p,print=false){
    const data=p.brochure;
@@ -453,7 +508,7 @@ const Brochure = (()=>{
       <div><dt>${icon('target')}PoC 검증</dt><dd>${esc(p.verify)}</dd></div></dl>
     </section>
     ${print?'':pqcLinks(p)}
-    <div class="b-references"><a href="${esc(p.guide)}" target="_blank" rel="noopener">${esc(data.manual)} ${icon('outside')}</a>${data.url?`<a href="${esc(data.url)}" target="_blank" rel="noopener">${esc(data.extra)} ${icon('outside')}</a>`:''}
+    <div class="b-references"><a href="https://docs.f5.com/" target="_blank" rel="noopener">F5 공식 문서 ${icon('outside')}</a><a href="https://community.f5.com/c/articles/technical-articles/21" target="_blank" rel="noopener">DevCentral 기술 아티클 ${icon('outside')}</a><a href="${esc(p.guide)}" target="_blank" rel="noopener">${esc(data.manual)} ${icon('outside')}</a>${data.url?`<a href="${esc(data.url)}" target="_blank" rel="noopener">${esc(data.extra)} ${icon('outside')}</a>`:''}
     ${p.id==='pqc'?`<a href="#compare/ltm,xc-lb,nginx-plus" rel="noopener" target="_blank">LTM · XC · NGINX 적용 조건 비교 ${icon('outside')}</a>`:''}
     ${p.category==='xc'&&p.id!=='xc-overview'?`<a href="#product/xc-overview" rel="noopener" target="_blank">F5 XC 전체 소개 ${icon('outside')}</a>`:''}
     ${p.id==='xc-overview'?`<a href="#product/xc-waap" rel="noopener" target="_blank">XC WAAP 상세 보기 ${icon('outside')}</a>`:''}</div>
@@ -463,9 +518,9 @@ const Brochure = (()=>{
  function openMap(p){
    const panel=$('map-viewer');
    panel.dataset.product=p.id;panel.dataset.cat=p.category;
-   panel.innerHTML=`<div class="map-bar"><h2 id="map-title">${esc(p.name)} <span>구성도</span></h2>
+   panel.innerHTML=`<div class="map-bar"><h2 id="map-title">${esc(p.name)} <span>개념도</span></h2>
      <div class="map-zoom"><button data-zoom="-1" aria-label="축소">−</button><button data-zoom="0" aria-label="기본 배율">100%</button><button data-zoom="1" aria-label="확대">+</button></div>
-     <button data-action="close-map" class="circle" aria-label="구성도 닫기" autofocus>${icon('x')}</button></div>
+     <button data-action="close-map" class="circle" aria-label="개념도 닫기" autofocus>${icon('x')}</button></div>
      ${frame(p,Number($('detail').querySelector('.blueprint').dataset.modeId),true)}`;
    panel.showModal();
    zoom(0);
@@ -560,7 +615,7 @@ function card(p){
   <div class="card-top">${symbol(p)}<span class="family">${families[p.category]}</span>${saveBtn(p)}</div>
   <div><h3><a href="#product/${p.id}">${esc(p.name)}</a></h3></div>
   <p>${esc(p.summary)}</p>
-  <div class="card-foot"><button class="check" aria-label="${esc(p.name)} 비교" data-compare="${p.id}" aria-pressed="${chosen.includes(p.id)}">비교</button><span class="detail-link">구성도 체험 ${icon('arrow')}</span></div>
+  <div class="card-foot"><button class="check" aria-label="${esc(p.name)} 비교" data-compare="${p.id}" aria-pressed="${chosen.includes(p.id)}">비교</button><span class="detail-link">개념도 ${icon('arrow')}</span></div>
  </article>`
 }
 function updateCounts(){
@@ -666,7 +721,7 @@ function compare(){
  const rows=[
   ['솔루션',p=>`<div data-cat="${p.category}"><span class="family">${families[p.category]}</span><div class="compare-item"><a href="#product/${p.id}">${esc(p.name)}</a><button class="circle" aria-label="${esc(p.name)} 제외" data-compare="${p.id}">${icon('x')}</button></div></div>`],
   ['도입 목적',p=>esc(p.tagline)],['주요 역할',p=>esc(p.summary)],['적용 상황',p=>list(p.when)],
-  ['구성 예시',p=>`<div class="mini-flow" data-cat="${p.category}">${diagram(p)}</div>`],
+  ['개념도',p=>`<div class="mini-flow" data-cat="${p.category}">${diagram(p)}</div>`],
   ['핵심 기능',p=>list(p.features)],['적용 사례',p=>esc(p.example)],
   ...(pqc?[['양자내성암호',p=>esc(p.id==='pqc'?p.flowNote:pqcById.get(p.id)?.text||'이 가이드에 별도 설명이 없습니다.')]]:[]),
   ['설계 시 확인',p=>esc(p.check)],
