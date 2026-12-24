@@ -346,7 +346,7 @@ function createArchitecture({rect,label,glyph}){
      const scale=small ? .62 : 1, max=small?101:188;
      const cover=!small&&n.x===500&&['ltm','pqc','xc-cdn','nginx-oss'].includes(id)?block(-18,-34,36,113,white):'';
      const short=t=>small?({
-       'API Security Local Edition':'Local Edition','Client-Side Defense':'XC CSD','BIG-IP Next for K8s':'BIG-IP Next K8s','NGINX One Console':'NGINX One 관리',
+       'platform-migrate':'UCS 이관','API Security Local Edition':'Local Edition','Client-Side Defense':'XC CSD','BIG-IP Next for K8s':'BIG-IP Next K8s','NGINX One Console':'NGINX One 관리',
        'Zero Trust Access':'접근 제어','Web App Scanning':'XC WAS','Secure Web Gateway':'SWG',
        'NGINX Gateway Fabric':'Gateway Fabric','NVIDIA BlueField-3':'BlueField-3','Mobile App Shield':'App Shield',
        'AI Security Platform':'AI 보안 플랫폼','Ingress Controller':'NGINX Ingress',
@@ -1332,6 +1332,7 @@ const Brochure = (()=>{
        <p>${esc(s.note)}</p>${s.context?`<p>${esc(s.context)}</p>`:''}
        ${s.flags.map(x=>`<p class="case-flag">${esc(x)}</p>`).join('')}
      </section>
+     ${!print&&s.reviews?.length?`<section class="confirmed"><h3>공식 자료 대조 결과</h3>${findings(s)}</section>`:''}
      ${!print&&p.slug==='s3'?`<details class="case-index"><summary>S3 구성과 점검 방법</summary><p>${esc(p.brochure.intro)}</p>${p.brochure.features.map(([,t,v])=>`<p><b>${esc(t)}</b>　${esc(v)}</p>`).join('')}<p>${esc(p.brochure.design)}</p><p>${esc(p.verify)}</p></details>`:''}
      ${print?'':`<div class="b-references">${refs}</div>`}
      <div class="b-bottom"><b>F5 Solution Hub</b><span>가상 설계 예시 · 2026-12-24</span></div>
@@ -1403,10 +1404,128 @@ const Brochure = (()=>{
  return {body,openMap,zoom,setMode,visual};
 })();
 
+// The model data is shared by the cards, table, deep links and print layout.
+function equipment(params='',ids=''){
+ const {models,groups,notes,sheet,tenant,date}=hardware;
+ const chosenIds=params==='compare'?ids.split(','):[];
+ const active=models.filter(m=>chosenIds.includes(m.model)).slice(0,4);
+ const chosen=new Set(active.map(m=>m.model));
+ const presets=models.find(m=>m.model.toLowerCase()===params.toLowerCase());
+ const links=`<a href="${esc(sheet)}" target="_blank" rel="noopener">rSeries 데이터시트 ${icon('outside')}</a><a href="${esc(tenant)}" target="_blank" rel="noopener">F5OS-A 테넌트 기준 ${icon('outside')}</a>`;
+ const opener=`<div class="intro hw-intro"><a class="back" href="#explore">${icon('back')} 솔루션 탐색</a><h1>장비 간단 스펙</h1>
+  <p>BIG-IP rSeries ${models.length}개 모델의 처리량, 연결 성능과 SSL/TLS 성능을 비교하세요.</p><div class="hw-sources">${links}</div></div>`;
+ const metrics=[
+   ['트래픽 처리',[
+    ['L4 / L7 처리량',m=>m.l4+' / '+m.l7+' Gbps'],
+    ['L4 신규 연결/초',m=>m.cps],['L4 동시 연결',m=>m.concurrent],
+    ['L4 HTTP 요청/초',m=>m.http],['L7 요청/초',m=>m.rps]]],
+   ['SSL/TLS 하드웨어 가속',[
+    ['RSA 2K',m=>m.rsa+'K TPS'],['ECDHE · ECDSA P-256',m=>m.ecdsa+'K TPS'],
+    ['ECDHE P-256 · RSA 2K',m=>m.p256+'K TPS'],['대용량 암호화',m=>m.bulk+' Gbps']]],
+   ['FIPS 140-3 전용 성능',[
+    ['RSA 2K',m=>m.fips?m.fips[0]+'K TPS':'—'],
+    ['ECDHE · ECDSA P-256',m=>m.fips?m.fips[1]+'K TPS':'—'],
+    ['ECDHE P-256 · RSA 2K',m=>m.fips?m.fips[2]+'K TPS':'—']]]
+ ];
+ const count=m=>m.model==='r2800'?'1 또는 2개':m.tenants+'개';
+ const src=m=>`<a class="hw-pdf" target="_blank" rel="noopener" href="${esc(sheet)}#page=${m.page}">사양표 ${m.page}쪽 ${icon('outside')}</a>`;
+ const art=m=>`<div class="hw-art"><div class="hw-img hw-img${m.group}" aria-hidden="true"></div></div>`;
+ const definitions=`<div class="hw-foot"><b>사양 읽는 법</b><p>처리량은 L4와 L7 순서입니다. 신규 연결은 초당 연결 수(CPS), 동시 연결은 유지할 수 있는 연결 수입니다. K는 천, M은 백만을 뜻합니다.</p>
+ <p>F5의 로컬 트래픽 관리 기준 수치입니다. 보안 정책, 트래픽 구성, 테넌트별 자원 배분에 따라 실제 성능이 달라질 수 있습니다. DF 모델의 FIPS 전용 성능은 일반 SSL/TLS 성능과 구분해서 확인하세요.</p><small>자료 기준일 ${date}　·　F5 rSeries Appliance 및 F5OS-A Tenant Management</small></div>`;
+ function rows(items){
+  return items.map(([k,fn])=>`<tr><th scope="row">${k}</th>${active.map(m=>`<td>${fn(m)}</td>`).join('')}</tr>`).join('');
+ }
+ function specBlock(m,n){
+  const [heading,items]=metrics[n];
+  return `<h4>${heading}</h4><dl>${items.map(([k,fn])=>`<div><dt>${k}</dt><dd>${fn(m)}</dd></div>`).join('')}</dl>`;
+ }
+ const card=m=>`<article class="hw-model" data-model="${m.model}">
+ <h3><a href="#hardware/${m.model}">BIG-IP ${m.model}</a></h3>${art(m)}
+ <div class="hw-tenants"><span>최대 테넌트</span><b>${count(m)}</b></div>
+ ${specBlock(m,0)}${specBlock(m,1)}
+ ${m.fips?`<details><summary>FIPS 성능 보기</summary>${specBlock(m,2)}</details>`:''}
+ ${notes[m.model]?`<p class="hw-note">${esc(notes[m.model])}</p>`:''}
+ <div class="hw-card-action"><label><input type="checkbox" data-add="${m.model}" aria-label="${m.model} 비교 선택"> 비교 선택</label>${src(m)}</div>
+ </article>`;
+ if(active.length>=2){
+  $('page').innerHTML=`<section class="hardware">${opener}
+   <div class="hw-actions"><a href="#hardware" id="hw-back" class="btn">${icon('back')} 모델 다시 선택</a>
+   <button class="btn" data-action="copy">${icon('link')} 링크 복사</button><button class="btn dark" data-action="print">인쇄 / PDF</button></div>
+   <div class="hw-table" role="region" aria-label="선택한 장비 사양 비교" tabindex="0">
+   <table style="--qty:${active.length}"><thead><tr><th scope="col">BIG-IP rSeries</th>${active.map(m=>`<th scope="col">${art(m)}${m.model}</th>`).join('')}</tr></thead>
+   <tbody>${rows([['최대 테넌트',count]])}${metrics.filter((_,j)=>j<2||active.some(m=>m.fips)).map(([name,list])=>`<tr class="hw-divider"><th colspan="${active.length+1}">${name}</th></tr>${rows(list)}`).join('')}
+   ${rows([['F5 데이터시트',src]])}</tbody></table></div>
+   ${active.filter(m=>notes[m.model]).map(m=>`<p class="hw-note"><b>${m.model}</b>　${esc(notes[m.model])}</p>`).join('')}
+   ${definitions}</section>`;
+  $('hw-back').href='#hardware/pick/'+active.map(m=>m.model).join(',');
+  return;
+ }
+ if(params==='pick')models.forEach(m=>{if(ids.split(',').includes(m.model)&&chosen.size<4)chosen.add(m.model)});
+ $('page').innerHTML=`<section class="hardware">${opener}
+   <div class="hw-panel">
+     <div class="hw-controls">
+       <input type="search" id="hw-search" placeholder="모델명 검색   예) r10600, DF" aria-label="장비 모델명 검색" maxlength="45">
+       <select id="hw-group" aria-label="사용 환경"><option value="">전체 환경</option>${groups.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}</select>
+       <button class="btn" id="hw-reset">전체 보기</button><span aria-live="polite" id="hw-count"></span>
+       <button class="btn dark" id="hw-go" disabled></button>
+     </div>
+     <div id="hw-picked" aria-live="polite"></div>
+   </div>
+   <p id="hw-none" hidden>일치하는 장비가 없습니다. 모델명이나 환경을 변경해 주세요.</p>
+   ${groups.map((name,n)=>`<section class="hw-group" data-hw-group="${n}"><h2>${name}<span></span></h2><div class="hw-grid">${models.filter(m=>m.group===n).map(card).join('')}</div></section>`).join('')}
+   ${definitions}</section>`;
+ const q=$('hw-search'),filter=$('hw-group'),show=$('hw-go');
+ function update(){
+   const tokens=norm(q.value.trim().replace(/^big[- ]?ip */i,''));
+   let count=0;
+   for(const block of all('[data-hw-group]')){
+     const group=block.dataset.hwGroup;
+     let visible=0;
+     for(const tile of block.querySelectorAll('[data-model]')){
+       const model=tile.dataset.model;
+       tile.hidden=(filter.value!==''&&filter.value!==group)||!norm(model).includes(tokens);
+       if(!tile.hidden)visible++;
+       const box=tile.querySelector('input');
+       box.checked=chosen.has(model);
+       box.disabled=!box.checked&&chosen.size>=4;
+       tile.classList.toggle('selected',box.checked);
+     }
+     block.hidden=!visible;
+     block.querySelector('h2 span').textContent=visible+'개 모델';
+     count+=visible;
+   }
+   $('hw-count').textContent=count+'개 모델';
+   $('hw-none').hidden=count>0;
+   show.textContent='장비 비교 ('+chosen.size+'/4)';
+   show.disabled=chosen.size<2;
+   $('hw-picked').innerHTML=[...chosen].map(v=>`<button data-drop="${v}" aria-label="${v} 선택 해제">${v} ×</button>`).join('')+(chosen.size>0?`<button id="hw-clear">선택 초기화</button>`:'');
+ }
+ function normalURL(){
+   if(presets||params==='pick')history.replaceState(null,'','#hardware');
+ }
+ q.value=presets?.model||'';
+ q.oninput=filter.onchange=()=>{normalURL();update()};
+ $('hw-reset').onclick=()=>{q.value='';filter.value='';normalURL();update();q.focus()};
+ show.onclick=()=>{if(chosen.size>=2)location.hash='hardware/compare/'+[...chosen].join(',')};
+ $('hw-picked').onclick=e=>{
+  if(e.target.dataset.drop)chosen.delete(e.target.dataset.drop);
+  else if(e.target.id==='hw-clear')chosen.clear();
+  else return;
+  normalURL();update();
+ };
+ for(const box of all('[data-add]'))box.onchange=()=>{
+   if(box.checked&&chosen.size<4)chosen.add(box.dataset.add);
+   else chosen.delete(box.dataset.add);
+   update();
+ };
+ update();
+}
+
+
 'use strict';
 const $ = id => document.getElementById(id);
 const all = selector => Array.from(document.querySelectorAll(selector));
-const {items, scenarios,overview} = JSON.parse($('dataset').textContent);
+const {items, scenarios,overview,hardware} = JSON.parse($('dataset').textContent);
 const byId = new Map(items.map(item => [item.id, item]));
 byId.set(overview.id,overview);
 // Use cases share the reader, but never occupy a saved product or comparison slot.
@@ -1489,7 +1608,7 @@ function updateCounts(){
    b.setAttribute('aria-pressed',selected);
    if(b.classList.contains('btn'))b.innerHTML=icon(selected?'check':'plus')+(selected?'비교 해제':'비교 추가')
  });
- $('tray').hidden=!chosen.length||page==='compare'||page==='cases';
+ $('tray').hidden=!chosen.length||page==='compare'||page==='cases'||page==='hardware';
  $('tray').innerHTML=`<div class="tray-info"><strong>비교 선택 ${chosen.length} / 3</strong>${chosen.map(id=>`<button data-compare="${id}" aria-label="${esc(byId.get(id).name)} 비교 해제">${esc(byId.get(id).name)} ${icon('x')}</button>`).join('')}</div><a class="btn primary" href="#compare">비교하기 ${icon('arrow')}</a>`
 }
 function catalog(){
@@ -1501,8 +1620,10 @@ function catalog(){
    return tokens.every(t=>t==='s3'?s.slug==='s3':index.includes(t));
  })||[];
  const caseResults=$('case-results');
- caseResults.hidden=!related.length;
- caseResults.innerHTML=related.map(s=>`<a href="${guideURL(s.guide)}"><span>도입 시나리오</span><b>${esc(s.title)}</b>${icon('arrow')}</a>`).join('');
+ const device=tokens.length===1&&hardware.models.find(m=>norm(m.model)===tokens[0]||norm(m.model)===('r'+tokens[0]));
+ const isHw=device||['rseries','장비스펙','장비간단스펙'].includes(norm(query));
+ caseResults.hidden=!related.length&&!isHw;
+ caseResults.innerHTML=(isHw?`<a href="#hardware${device?'/'+device.model:''}"><span>장비 간단 스펙</span><b>${device?'BIG-IP '+device.model:'rSeries 모델 비교'}</b>${icon('arrow')}</a>`:'')+related.map(s=>`<a href="${guideURL(s.guide)}"><span>도입 시나리오</span><b>${esc(s.title)}</b>${icon('arrow')}</a>`).join('');
  const relatedProducts=new Set(related.flatMap(s=>s.steps.map(([id])=>id)));
  const results=items.filter((p,i)=>(!favorites||saved.includes(p.id))&&(relatedProducts.has(p.id)||tokens.every(t=>keywords[i].includes(t))));
  const oldScroll=$('filters').scrollLeft;
@@ -1566,9 +1687,24 @@ window.addEventListener('beforeprint',()=>{
 });
 window.addEventListener('afterprint',()=>$('print-sheet')?.remove());
 function intro(title,desc){return `<div class="intro"><a class="back" href="#explore">${icon('back')} 솔루션 탐색</a><h1>${title}</h1><p>${desc}</p></div>`}
+// Summaries and scenario details use the same reviewed claims and edition-specific sources.
+function findings(s,includeNotes=false){
+ let todo=0;
+ return (s.reviews||[]).map(({name,status,body,refs,groups})=>{
+   const flag=status==='확인'?'':s.flags[todo++];
+   const dates=groups?`<div class="life-grid"><div><span>iSeries 모델</span><span>SW 지원 종료</span><span>기술지원 종료</span></div>${groups.map(([sw,tech,names])=>`<div><span>${esc(names)}</span><span>${sw}</span><span>${tech}</span></div>`).join('')}</div>`:'';
+   return `<div class="review-record"><h4><span class="status ${flag?'conditional':''}">${esc(status)}</span>${esc(name)}</h4><p>${esc(body)}</p>${dates}
+    ${includeNotes&&flag?`<p class="case-flag">${esc(flag)}</p>`:''}
+    <div class="review-sources">${refs.map(([label,url])=>`<a target="_blank" rel="noopener" href="${esc(url)}">${esc(label)} ${icon('outside')}</a>`).join('')}</div>
+   </div>`;
+ }).join('');
+}
+
 function cases(){
  const main=scenarios.filter(s=>s.code);
- const flagCases=main.filter(s=>s.flags.length);
+ const reviewed=main.filter(s=>s.reviews?.length);
+ const checks=reviewed.flatMap(s=>s.reviews);
+ const statuses=['확인','조건부','일정 미확정'].map(state=>state+' '+checks.filter(entry=>entry.status===state).length+'건').join(' · ');
  const cards=scenarios.map((s,i)=>{
    const g=s.guide;
    const links=g.brochure.modes.map(([title],n)=>`<a href="${guideURL(g,n)}"><strong>${esc(title)}</strong><span>${esc(g.captions[n])}</span>${icon('arrow')}</a>`).join('');
@@ -1586,17 +1722,17 @@ function cases(){
     </article>`;
  });
  const jumps=main.map(s=>`<option value="${s.slug}">${s.code}　${esc(s.title)}</option>`).join('');
- const review=flagCases.map(s=>`<section><a href="${guideURL(s.guide)}">${s.code}　${esc(s.title)}</a>${s.flags.map(v=>`<p>${esc(v)}</p>`).join('')}</section>`).join('');
+ const review=reviewed.map(s=>`<section><a href="${guideURL(s.guide)}">${s.code}　${esc(s.title)}</a>${findings(s,true)}</section>`).join('');
  const rows=main.map(s=>`<tr><th scope="row"><a href="${guideURL(s.guide)}">${s.code}　${esc(s.title)}</a></th><td>${esc(s.sector.split(' · ')[0])}</td><td>${s.steps.filter(v=>v[2]!=='서버 구간').map(v=>esc(v[2])).join('<br>')}</td><td>${esc(s.trigger)}</td></tr>`).join('');
  $('page').innerHTML=intro('F5 제품 도입 시나리오','업무별 요구사항에 맞춰 조합한 가상 설계 예시입니다.　기준일 2026-12-24')+
    `<div class="case-tools">
     <select id="case-picker" aria-label="시나리오 바로 열기"><option value="">19개 시나리오 바로 열기</option>${jumps}</select>
     <input type="search" id="case-filter" placeholder="산업·제품·업무 검색" aria-label="도입 사례 검색">
-    <button class="btn" data-jump="case-review">확인 필요 항목</button><button class="btn dark" data-jump="case-table">19개 비교표</button>
+    <button class="btn" data-jump="case-review">공식 자료 대조 결과</button><button class="btn dark" data-jump="case-table">19개 비교표</button>
    </div>
    <p id="case-empty" hidden>일치하는 사례가 없습니다. 다른 검색어를 입력해 주세요.</p>
    <div class="case-grid">${cards.join('')}</div>
-   <details id="case-review" class="case-index"><summary>확인 필요 항목　${flagCases.reduce((n,s)=>n+s.flags.length,0)}건</summary>${review}</details>
+   <details id="case-review" class="case-index"><summary>공식 자료 대조 결과　${checks.length}건</summary><p>${statuses}　·　2026-12-24 기준</p>${review}</details>
    <details id="case-table" class="case-index"><summary>도입 시나리오 비교표　19개</summary>
      <div class="case-scroll" tabindex="0" role="region" aria-label="산업과 도입 계기별 솔루션 비교"><table><thead><tr><th>시나리오</th><th>산업·분야</th><th>솔루션</th><th>도입 계기</th></tr></thead><tbody>${rows}</tbody></table></div>
    </details>`;
@@ -1670,17 +1806,17 @@ function route(){
  }
  const closing=$('detail').open;
  if(closing){resetToast();$('detail').close();fromDialog=false}
- page=['cases','saved','compare'].includes(path)?path:'explore';
+ page=['cases','saved','compare','hardware'].includes(path)?path:'explore';
  if(page==='compare'&&params&&!closing){
    chosen=validIds(params.split(',')).slice(0,3);write('compare',chosen);
  }
  if(page==='compare')syncCompareURL();
- document.title=({explore:'F5 솔루션 가이드',cases:'도입 시나리오',saved:'저장함',compare:'솔루션 비교'})[page]+' | F5 Solution Hub';
+ document.title=({explore:'F5 솔루션 가이드',cases:'도입 시나리오',hardware:'장비 간단 스펙',saved:'저장함',compare:'솔루션 비교'})[page]+' | F5 Solution Hub';
  const browsing=page==='explore'||page==='saved';
  $('hero').hidden=page!=='explore';$('catalog').hidden=!browsing;$('page').hidden=browsing;
  all('[data-page]').forEach(el=>el.dataset.page===page?el.setAttribute('aria-current','page'):el.removeAttribute('aria-current'));
  if(!closing){category='all';limit=12;query='';$('q').value='';$('filters').scrollLeft=0}
- if(browsing)catalog();else if(page==='cases')cases();else compare();
+ if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else compare();
  updateCounts();
  if(!closing)window.scrollTo(0,0);
  if(closing && referrerEl){
