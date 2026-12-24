@@ -342,7 +342,7 @@ dialog[data-layout=guide]{width:min(1060px,95%);max-height:95dvh}
 .brochure h3{font-size:19px;font-weight:720;margin-bottom:14px}
 .brochure section{margin-top:27px}
 .brochure .b-drawing{position:relative;margin-top:37px}
-.b-drawing h3,.b-audience h3{display:table;position:relative;margin:0 auto -16px;z-index:1;border-radius:22px;background:linear-gradient(115deg,var(--tone),var(--strong));font-size:15px;line-height:1.4;padding:6px 22px;color:white;letter-spacing:-.018em;font-weight:630}
+.b-drawing>h3,.b-audience h3{display:table;position:relative;margin:0 auto -16px;z-index:1;border-radius:22px;background:linear-gradient(115deg,var(--tone),var(--strong));font-size:15px;line-height:1.4;padding:6px 22px;color:white;letter-spacing:-.018em;font-weight:630}
 .blueprint{background:white;border:1px solid var(--stroke);border-radius:19px;padding:23px 19px 0}
 .blueprint-head,.map-buttons,.map-bar,.map-zoom,.map-note,.b-bottom,.b-references{display:flex;align-items:center}
 .blueprint-head{gap:10px;justify-content:space-between}
@@ -361,10 +361,6 @@ dialog[data-layout=guide]{width:min(1060px,95%);max-height:95dvh}
 .brochure :is(ul,ol){list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0;padding:0}
 .brochure li b{display:block;font-size:16px;letter-spacing:-.028em;font-weight:680}
 .brochure li p{font-size:14px;letter-spacing:-.018em;line-height:1.6;margin-top:5px}
-.b-sequence li{position:relative;border-top:2px solid var(--stroke);padding:12px 8px 0 0}
-.b-sequence li span{color:var(--tone);font-weight:710;font-size:14px;letter-spacing:.015em;margin-right:8px}
-.b-sequence li b{display:inline}
-.b-sequence li:not(:last-child):after{content:'';width:6px;height:6px;border:solid var(--tone);border-width:2px 2px 0 0;transform:rotate(45deg);position:absolute;top:-5px;right:1px}
 .brochure .b-audience{margin-top:34px}
 .b-audience h3{margin-left:20px}
 .b-audience ul{border:1px solid var(--stroke);border-radius:16px;padding:29px 22px 20px;grid-template-columns:1fr 1fr;gap:22px}
@@ -416,7 +412,7 @@ dialog[data-layout=guide]{width:min(1060px,95%);max-height:95dvh}
  .b-headline{margin:19px 0 9px;font-size:clamp(23px,5.65vw,30px);line-height:1.28}
  .b-deck{font-size:14px}
  .blueprint{padding:23px 9px 0;border-radius:14px}
- .b-drawing h3,.b-audience h3{font-size:14px;padding-inline:16px}
+ .b-drawing>h3,.b-audience h3{font-size:14px;padding-inline:16px}
  .blueprint-head{align-items:flex-start;gap:5px}
  .map-buttons{gap:4px}
  .map-buttons button,.show-map{font-size:12px;padding:6px 8px;min-height:34px;gap:4px}
@@ -461,7 +457,7 @@ dialog[data-layout=guide]{width:min(1060px,95%);max-height:95dvh}
  #print-sheet .b-deck{font-size:9pt;line-height:1.42}
  #print-sheet .brochure section{margin-top:11px}
  #print-sheet .brochure h3{font-size:10pt;margin:0 0 5px}
- #print-sheet .b-drawing h3,#print-sheet .b-audience h3{margin:0 auto -11px;padding:4px 16px;font-size:8.8pt}
+ #print-sheet .b-drawing>h3,#print-sheet .b-audience h3{margin:0 auto -11px;padding:4px 16px;font-size:8.8pt}
  #print-sheet .blueprint{padding:11px 10px 0}
  #print-sheet .map-window{margin:0}
  #print-sheet .map-graphics{max-width:660px}
@@ -554,8 +550,8 @@ dialog[data-layout=guide]{width:min(1060px,95%);max-height:95dvh}
 /* Architecture plate */
 @media screen {
  .brochure .b-drawing{margin-top:24px}
- .b-drawing h3{display:flex;align-items:center;gap:12px;border-radius:0;background:none;padding:0;color:#172e47;margin:0 0 12px;font-size:19px;text-align:left;line-height:1.4}
- .b-drawing h3:before{content:"개념도";font-size:13px;font-weight:710;color:var(--tone);padding-right:12px;border-right:1px solid #c9d6e0;flex:none}
+ .b-drawing>h3{display:flex;align-items:center;gap:12px;border-radius:0;background:none;padding:0;color:#172e47;margin:0 0 12px;font-size:19px;text-align:left;line-height:1.4}
+ .b-drawing>h3:before{content:"개념도";font-size:13px;font-weight:710;color:var(--tone);padding-right:12px;border-right:1px solid #c9d6e0;flex:none}
  .blueprint{border:1px solid #cbd8e3;border-radius:12px;padding:0;overflow:hidden}
  .blueprint-head{background:#f5f8fb;border-bottom:1px solid #dde5ef;padding:10px 15px}
  .map-buttons{gap:5px}
@@ -571,8 +567,8 @@ dialog[data-layout=guide]{width:min(1060px,95%);max-height:95dvh}
  .b-references a{color:#1b547e}
 }
 @media screen and (max-width:720px){
- .b-drawing h3{font-size:16px;gap:8px}
- .b-drawing h3:before{padding-right:8px}
+ .b-drawing>h3{font-size:16px;gap:8px}
+ .b-drawing>h3:before{padding-right:8px}
  .blueprint-head{padding:9px}
  .map-graphics{padding:6px 2px}
  .map-note{padding:12px 14px}
@@ -595,4 +591,61 @@ dialog[data-layout=guide]{width:min(1060px,95%);max-height:95dvh}
 }
 @media print{
  #print-sheet .map-wide{max-height:206px}
+}
+
+/* Directional keys are shared with the corresponding SVG markers. */
+.blueprint .b-sequence{margin:0;padding:20px 19px 12px;background:white;border-top:1px solid #dfe6ec}
+.blueprint .b-sequence h3{display:flex;align-items:baseline;flex-wrap:wrap;gap:12px;font-size:17px;font-weight:730;margin:0 0 10px}
+.b-sequence h3 em{color:var(--tone);font:inherit;font-size:14px}
+.step-key{font-size:13px;color:#556579;margin:-2px 0 10px}
+.blueprint .b-sequence ol{list-style:none;margin:0;padding:0;display:block}
+.blueprint .b-sequence li{border-top:1px solid #e5ebf0;padding:0}
+.blueprint [data-step]{display:grid;width:100%;text-align:left;grid-template-columns:32px minmax(195px,32%) 1fr;align-items:center;gap:11px;line-height:1.5;padding:10px 6px;overflow-wrap:anywhere;color:#21364c;border-radius:5px}
+.blueprint [data-step]:hover{background:#f5f8fb}
+.blueprint [data-step][aria-pressed=true]{background:color-mix(in srgb,var(--step) 7%,white);box-shadow:inset 3px 0 var(--step)}
+.blueprint [data-step] .step-num{display:grid;place-items:center;font-size:13px;font-weight:710;letter-spacing:0;color:white;width:27px;height:27px;border-radius:50%;background:var(--step)}
+.blueprint .step-body b{font-size:14px;display:block;font-weight:690;line-height:1.4}
+.step-body small{display:block;font-size:12.5px;font-weight:510;line-height:1.5;color:#566779;margin-top:2px}
+.step-desc{font-size:14px;line-height:1.6;font-weight:460}
+.blueprint [data-flow]{cursor:pointer}
+.blueprint [data-flow] polyline{pointer-events:stroke}
+.blueprint [data-flow]:hover polyline,.blueprint [data-flow].chosen polyline{stroke-width:4}
+.blueprint [data-flow].chosen [data-marker] rect{stroke:#688099;stroke-width:1.4}
+.blueprint.has-focus [data-flow]:not(.chosen){opacity:.28}
+@media screen and (min-width:1000px){
+ #map-viewer .blueprint{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,26vw,455px);grid-template-rows:auto minmax(0,1fr) auto;column-gap:22px;padding:0 2% 14px}
+ #map-viewer .blueprint-head{grid-column:1/-1}
+ #map-viewer .b-sequence{grid-column:2;grid-row:2/4;overflow:auto;border:1px solid #dfe6ec;border-radius:10px;padding:15px}
+ #map-viewer .map-window{grid-column:1;grid-row:2;min-width:0}
+ #map-viewer .map-note{grid-column:1;grid-row:3;margin-bottom:0}
+}
+@media screen and (max-width:999px){
+ #map-viewer .b-sequence{max-height:28dvh;overflow:auto;flex:none;padding:10px}
+ #map-viewer .map-note{max-height:18dvh;overflow:auto;flex:none}
+ #map-viewer .blueprint{padding-top:0}
+}
+#map-viewer [data-step]{grid-template-columns:30px 1fr;gap:3px 7px;align-items:start}
+#map-viewer .step-desc{grid-column:2}
+@media screen and (max-width:720px){
+ .blueprint .b-sequence{padding:14px 10px 6px}
+ .blueprint [data-step]{grid-template-columns:30px 1fr;align-items:start;gap:4px 7px}
+ .step-desc{grid-column:2;font-size:13px}
+}
+@media screen and (max-height:520px){
+ #map-viewer .blueprint{display:block;overflow:auto}
+ #map-viewer .b-sequence{max-height:none;overflow:visible}
+}
+@media print{
+ #print-sheet .blueprint{border:none;padding:10px 0 0}
+ #print-sheet .map-note{margin:2px 0;padding:5px 8px}
+ #print-sheet .b-sequence{padding:0;margin:5px 0 0;border:none}
+ #print-sheet .b-sequence h3{font-size:9pt;margin:0 0 3px}
+ #print-sheet .b-sequence h3 em,#print-sheet .b-sequence .step-key{font-size:8pt;margin:0}
+ #print-sheet .b-sequence li{padding:0}
+ #print-sheet .b-sequence [data-step]{display:grid;grid-template-columns:20px 145px 1fr;gap:4px;padding:1px 0;line-height:1.2}
+ #print-sheet .b-sequence .step-num{font-size:7pt;line-height:1;width:17px;height:17px;background:none;color:var(--step)}
+ #print-sheet .step-body small{display:none}
+ #print-sheet .step-body b,#print-sheet .b-sequence .step-desc{font-size:8pt;line-height:1.3}
+ #print-sheet .brochure .b-audience{margin-top:9px}
+ #print-sheet .map-wide{max-height:190px}
 }

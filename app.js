@@ -1,4 +1,236 @@
 'use strict';
+// Text is keyed by the logical edge (raw), not the SVG drawing order.
+// Display numbers, labels, endpoints and colors always come from the selected topology.
+function describeFlow(p,i,nodes,links){
+ const {id,brochure:d}=p, [title,,cfg]=d.modes[i];
+ const alt=i===1,last=i===2, src=k=>nodes[k]?.name, detail=k=>nodes[k]?.sub;
+ const ip=alt?'192.0.2.20':'192.0.2.10', box=last?'B':'A',web='WEB 0'+(i+1);
+ const deny=alt&&id!=='nginx-dos', privateEdge=id==='xc-network'||id==='xc-waap'&&cfg.art==='areas';
+ const describe=(...values)=>Object.fromEntries(values.map((v,j)=>[j+1,v]));
+ const role=(A,B,C,D)=>({A,B,C,D});
+ const content={
+   ltm:{...describe(
+     '브라우저가 VIP 192.0.2.10:443에 접속합니다. 현재 연결은 장비 '+box+'가 받습니다.',
+     box+'가 '+web+'과 별도 TLS 연결을 맺고 출발지를 10.0.0.5로 바꿉니다.',
+     web+'이 SNAT 주소로 응답하면 장비 '+box+'가 서버 쪽 연결에서 응답을 받습니다.',
+     box+'가 브라우저와 맺은 TLS 연결로 응답을 보냅니다. 브라우저에는 VIP가 보입니다.'),
+     A:last?'A 장애로 B가 VIP를 포함한 트래픽 그룹을 인계받습니다.':'A와 B가 서로의 상태를 확인합니다. B는 대기 상태를 유지합니다.',
+     B:'WEB 01이 상태 점검에 실패합니다. A는 해당 서버를 새 연결 대상에서 제외합니다.'},
+   dns:{...describe('클라이언트가 재귀 DNS에 www.example.com의 주소를 묻습니다.',
+     '유효한 캐시가 없어 재귀 DNS가 상위 권한 서버에 질의합니다.',
+     '상위 권한 서버가 별칭의 대상인 www.gslb.example.com을 알려 줍니다.',
+     '재귀 DNS가 위임된 영역의 BIG-IP DNS에 Wide IP를 질의합니다.',
+     'BIG-IP DNS가 '+(alt?'주 센터를 제외하고 복구':'우선순위가 높은 주')+' 센터 주소 '+ip+'을 응답합니다.',
+     '재귀 DNS가 '+ip+'을 반환합니다. 이후 HTTPS 연결은 해당 VIP로 직접 향합니다.'),
+     A:alt?'주 센터 VIP가 응답 후보에서 빠집니다.':'주 센터 VIP가 사용 가능한지 확인합니다.',
+     B:'복구 센터 VIP의 상태 정보를 확인합니다.'},
+   sslo:alt?describe('사내 단말이 복호화 예외에 해당하는 사이트에 접속합니다.',
+     'SSLO가 IPS와 DLP를 거치지 않고 암호화된 요청을 전달합니다.',
+     '웹 서버가 클라이언트와 맺은 TLS 연결로 응답합니다.',
+     'SSLO가 응답을 복호화하지 않고 단말로 전달합니다.'):
+     describe('SSLO가 정책에 따라 연결을 복호화하고 검사 체인을 선택합니다.',
+       'SSLO가 평문 요청을 첫 번째 서비스인 IPS에 보냅니다.',
+       'IPS가 검사를 통과한 트래픽을 SSLO에 돌려줍니다.',
+       'SSLO가 다음 서비스인 DLP에 검사할 내용을 보냅니다.',
+       'DLP가 정보 유출 정책을 확인한 뒤 허용한 요청을 돌려줍니다.',
+       'SSLO가 외부 서버와 맺은 TLS 연결로 요청을 보냅니다.',
+       '외부 웹 서버가 암호화된 응답을 SSLO에 보냅니다.',
+       '이 예시에서는 응답도 검사한 뒤 단말 쪽 TLS 연결로 돌려줍니다.'),
+   'local-api':{...describe(alt?'앱이 차단 규칙에 해당하는 API를 호출합니다.':'모바일 앱이 BIG-IP의 HTTPS 주소로 API를 호출합니다.',
+     alt?'BIG-IP WAF가 차단 응답을 반환합니다. API 서버에는 요청이 도달하지 않습니다.':'BIG-IP가 허용한 호출을 API 서버에 전달합니다.',
+     '서버가 API 처리 결과를 BIG-IP에 보냅니다.','BIG-IP가 앱에 응답합니다. 수집기는 업무 요청 경로 밖에 있습니다.'),
+     ...role('BIG-IP가 TLS로 보호한 HTTP 메타데이터를 수집기에 전송합니다.',
+       'Local Edition이 경로와 메서드를 구분해 인벤토리에 반영합니다.',
+       alt?'담당자가 인벤토리에서 차단할 API를 선택합니다.':'담당자가 관리 화면에서 발견된 API를 조회합니다.',
+       alt?'Local Edition이 BIG-IP 관리 API에 정책 반영을 요청합니다. 반영 후 새 요청부터 차단합니다.':'관리 화면에서 수집 결과와 실제 API 목록을 대조합니다.')},
+   'ai-guardrails':describe('상담 앱이 이용자의 질문을 받습니다.','앱이 모델을 호출하기 전에 입력을 검사합니다.',
+     alt?'입력 정책 위반을 반환합니다. 모델과 출력 검사는 호출하지 않습니다.':'입력 검사를 통과해 모델 호출을 진행합니다.',
+     alt?'앱이 이용자에게 입력 거부 결과를 알립니다.':'앱이 검사를 통과한 질문을 모델에 보냅니다.',
+     '모델이 생성한 답변을 앱에 돌려줍니다.','앱이 답변을 표시하기 전에 출력 검사를 요청합니다.',
+     last?'검사 결과가 차단이므로 답변 원문을 보류합니다.':i===3?'정책 대상 정보만 가린 답변을 앱에 반환합니다.':'출력 검사를 통과한 답변을 앱에 반환합니다.',
+     last?'앱이 원문 대신 차단 안내를 보여 줍니다.':i===3?'앱이 민감 정보를 가린 답변만 표시합니다.':'앱이 최종 답변을 상담 화면에 표시합니다.'),
+   pqc:describe('브라우저가 지원하는 TLS 키 교환 그룹을 제안합니다.',
+     i===3?'공통 그룹이 없어 앞단 연결이 실패합니다. 원본에는 요청을 보내지 않습니다.':'Client SSL 프로파일과 단말이 허용한 '+(cfg.client==='hybrid'?'하이브리드 그룹':'기존 그룹')+'을 선택합니다.',
+     'BIG-IP가 Server SSL 프로파일에 따라 별도 TLS 연결을 요청합니다.',
+     '업무 서버와 '+(cfg.server==='hybrid'?'하이브리드':'기존')+' 방식으로 협상합니다. 앞단과 세션 키가 다릅니다.'),
+   'xc-cdn':describe('브라우저가 엣지에 이미지 파일을 요청합니다.',
+     !i?'유효한 사본이 있어 원본에 접속하지 않고 이미지를 반환합니다.':alt?'Hard Purge로 사본이 삭제되어 원본에서 파일을 다시 요청합니다.':'Soft Purge로 사본이 만료되어 원본의 수정 시각을 확인합니다.',
+     alt?'원본이 이미지 본문을 보내면 정책에 따라 캐시에 저장합니다.':'원본이 헤더를 반환합니다. 수정 시각이 같아 기존 사본을 재사용합니다.',
+     alt?'새로 받은 이미지를 브라우저에 보냅니다.':'재검증한 이미지를 브라우저에 보냅니다.'),
+   'nginx-oss':describe('브라우저가 NGINX에 정적 파일을 요청합니다.',alt?'캐시가 유효해 저장된 파일을 바로 보냅니다.':'캐시에 사본이 없어 원본 서버에 파일을 요청합니다.',
+     '파일을 수신하고 캐시 정책을 만족하면 저장합니다.','브라우저에 요청한 파일을 보냅니다.'),
+   'xc-ddos':describe(alt?'보호 대상 대역의 트래픽을 F5 정제 경로로 전환합니다.':'인터넷 트래픽이 기존 통신망으로 유입됩니다.',
+     alt?'공격 트래픽을 걸러낸 뒤 정상 패킷을 GRE 터널로 고객망에 돌려줍니다.':'고객망이 기존 회선으로 트래픽을 받습니다. 정제 경로는 대기합니다.'),
+   dhd:describe(alt?'고객 회선에 도달하기 전에 클라우드 정제 경로로 유입시킵니다.':'외부 요청이 기존 인터넷 회선을 통해 들어옵니다.',
+     alt?'클라우드에서 정제한 트래픽을 현장 DHD가 다시 검사합니다.':'인라인 DHD가 트래픽을 검사하고 허용한 요청을 서버에 전달합니다.'),
+   'ai-red-team':describe(last?'수정한 권한을 대상으로 같은 조건의 평가를 다시 요청합니다.':'업무 규칙과 범위를 정해 시험용 AI를 평가합니다.',
+     '모의 대화와 도구 호출 결과를 수집합니다.',alt?'권한을 벗어난 호출을 찾아 담당자에게 전달합니다.':'업무 규칙을 위반한 사례와 재현 조건을 전달합니다.',
+     '정책을 수정한 뒤 같은 기준으로 위반 건수를 비교합니다.'),
+   'xc-managed':describe('관제팀이 주문 차단 시각과 탐지 규칙을 고객에게 전달합니다.',
+     alt?'고객이 정상 주문을 확인하고 예외 범위를 승인합니다.':'고객이 업무 영향을 확인한 뒤 변경 범위를 승인합니다.',
+     '운영팀이 승인받은 정책을 적용하고 변경 내역을 공유합니다.',
+     last?'정상 주문 성공 여부와 동일 규칙의 차단 건수를 대조합니다.':'적용 결과를 관제팀과 함께 검토해 다음 점검에 반영합니다.'),
+   'xc-web-app-scanning':describe(!i?'자산 대장과 소유자를 대조해 점검이 승인된 범위만 선택합니다.':'승인한 웹 앱과 API의 점검 범위를 확인합니다.',
+     '스캐너가 점검 결과를 보고서로 정리합니다.',alt?'담당 팀에 우선순위와 영향 범위를 함께 전달합니다.':'보고서에서 조치가 필요한 항목을 담당 팀에 보냅니다.',
+     last?'같은 조건으로 재점검하고 미해결 항목을 남깁니다.':'수정한 자산을 다시 확인할 목록에 넣습니다.'),
+   'ai-remediate':describe(last?'사용자 정의 위반 사례가 없어 규칙 생성을 시작하지 않습니다.':'사용자 정의 위반 사례를 규칙 생성에 사용합니다.',
+     '후보 규칙이 정상 상담과 위반 사례를 구분하는지 시험합니다.',alt?'정상 요청까지 차단해 담당자가 배포를 보류합니다.':'담당자가 오탐과 미탐을 검토하고 적용할 프로젝트를 승인합니다.',
+     '승인한 규칙을 해당 프로젝트의 AI Guardrails에 반영합니다.'),
+   'nginx-local':describe('담당자가 로컬 콘솔에 변경안을 등록합니다.',alt?'구문 오류가 있어 게시를 보류합니다. 기존 설정은 유지됩니다.':'구문과 적용할 서버 그룹을 확인합니다.',
+     '검토한 설정을 대상 서버의 에이전트에 게시합니다.','각 에이전트가 설정을 적용하고 결과를 확인합니다.'),
+   as3:describe(alt?'필수 속성이 누락돼 선언을 제출하기 전에 중단합니다.':'JSON 선언에 필요한 속성과 자료형을 검사합니다.',
+     'dry-run으로 서비스 구성을 미리 검증합니다.','검증한 선언을 BIG-IP에 적용합니다.',
+     last?'VIP 응답에 실패해 풀 멤버와 서버망 경로를 점검합니다.':'VIP에 접속해 배포한 서비스가 응답하는지 확인합니다.'),
+   velos:describe(alt?'빈 슬롯이 없어 증설을 중단합니다.':'섀시에 추가할 블레이드와 가용 슬롯을 확인합니다.',
+     '장착한 블레이드의 슬롯을 업무 파티션에 배정합니다.',last?'가용 메모리가 부족해 테넌트 배포를 보류합니다.':'파티션 자원을 테넌트에 할당합니다.',
+     '배포 후 VIP 응답과 부하 처리 상태를 확인합니다.'),
+   'xc-mobile-app-shield':describe(!i?'빌드한 앱에 보호 코드를 적용합니다.':'보호할 모바일 앱의 빌드 파일을 준비합니다.',
+     '보호 처리를 마친 앱에 서명하고 배포합니다.',last?'단말 검사에서 종료 조건을 감지해 앱을 중단합니다.':'설치한 앱이 단말 환경과 무결성을 검사합니다.',
+     alt?'검사를 통과한 단말에서 앱을 실행합니다. 업무 권한은 별도로 확인합니다.':'단말 검사를 통과하면 업무 화면으로 이동합니다.')
+ };
+ if(privateEdge)return {
+   1:'외부 사용자의 HTTPS 요청을 지역 엣지(RE)의 공개 VIP에서 받습니다.',
+   '2a':'RE가 직접 접근할 수 있는 공개 원본을 선택합니다.',
+   '3a':'공개 원본이 요청 처리 결과를 RE로 반환합니다.',
+   '2b':'RE가 미리 연결된 터널을 통해 고객 엣지(CE)로 요청을 전달합니다.',
+   '3b':'CE가 내부 주소로 앱에 연결합니다. 응답도 CE와 RE를 거쳐 돌아갑니다.',
+   4:'RE가 선택한 원본의 응답을 클라이언트에 반환합니다.',
+   T:'CE가 RE로 보안 터널을 수립합니다. 사설 앱을 게시하기 위한 사전 연결입니다.'
+ };
+ if(cfg.art==='areas')return Object.fromEntries(d.portfolio.areas.map(([,name,,text],j)=>[String.fromCharCode(65+j),name.replace(/^0\d +/,'')+' · '+text]));
+ if(cfg.art==='compare')return {
+   A1:'기존 운영팀이 '+src('side00')+' 영역을 따로 확인합니다.',
+   A2:'다른 관리 도구에서 '+src('side02')+' 영역을 확인합니다.',
+   B1:d.portfolio.after.note+' · '+src('side10'),
+   B2:src('side12')+' 영역에도 같은 운영 기준을 적용합니다.'
+ };
+ if(content[id])return content[id];
+
+ // Each rule has its own decision and observation points. The deny path ends at 2.
+ const rules={
+   awaf:['주문 입력값이 설정한 길이를 초과합니다.','투명 모드에서는 위반을 기록하고 주문을 전달합니다.','BIG-IP가 길이 위반을 차단해 주문 서버를 호출하지 않습니다.','주문 입력값의 허용 길이','초과한 매개변수와 길이','정상 주문의 오탐 여부'],
+   afm:[alt?'외부 단말이 관리용 VIP의 서비스 포트에 접속합니다.':'관리망 단말이 허용된 포트로 연결을 시작합니다.','출발지 대역과 포트가 일치해 관리 서버로 연결합니다.','거부 규칙이 연결을 막습니다. 관리 서버에는 도달하지 않습니다.','관리망 주소와 서비스 포트','출발지와 일치 규칙','연결 허용 또는 거부 사유'],
+   swg:['사내 단말이 외부 웹사이트에 접속합니다.','업무용으로 승인된 범주여서 외부 사이트에 연결합니다.','제한 범주에 해당해 외부 전송을 중단합니다.','웹사이트 범주와 예외 목록','SSLO의 SWG 정책','사용자별 접근 범위'],
+   'xc-api-security':['주문 호출의 형식이 연결한 OpenAPI 명세와 다릅니다.','Report 모드가 불일치를 기록하고 주문 서버로 전달합니다.','Block 모드에서 요청을 거부합니다. 주문 서버에는 전달하지 않습니다.','엔드포인트별 명세와 검증 모드','스키마 위반 내역','실제 구현과 명세의 차이'],
+   'xc-waf':['요청이 XC 웹 방화벽의 탐지 규칙에 일치합니다.','Monitoring 모드에서 탐지 내용을 남기고 원본으로 전달합니다.','Blocking 모드의 차단 규칙이 일치해 XC가 응답합니다.','HTTP LB의 웹 방화벽 정책','탐지한 규칙과 요청 정보','실제 조치와 오탐 여부'],
+   'xc-bot-defense':['보호 대상 로그인 경로에서 브라우저 신호를 분석합니다.','Flag 설정에 따라 자동화 판정을 표시하고 요청은 전달합니다.','Block 설정으로 자동화 요청을 회원 서비스 앞에서 차단합니다.','보호 경로와 자동화 조치','봇 판정과 실제 조치','Flag와 Block의 차이'],
+   'nginx-waf':['NGINX가 API 요청을 웹 방화벽 규칙과 대조합니다.','탐지 모드가 위반을 남기고 API 서버를 호출합니다.','NGINX가 정책에 따라 차단 응답을 직접 반환합니다.','API 경로의 위반 처리 방식','HTTP 위반과 일치 규칙','차단 전환 시 영향 범위'],
+   'nginx-dos':[alt?'요청 패턴이 달라지고 백엔드 응답도 느려집니다.':'행사로 요청이 늘었지만 이용 패턴과 서버 상태는 정상입니다.',alt?'완화 대상 요청을 제한하며 정상 요청은 계속 전달합니다.':'정상적인 증가로 판단해 서비스를 계속 제공합니다.','','동작 기반 완화 정책','요청 패턴과 백엔드 상태',alt?'완화 후 서버 회복 여부':'평상시와 행사 중 부하 차이'],
+   'workforce-ai':['직원의 소속 그룹과 외부 AI 이용 권한을 대조합니다.',last?'연락처를 가린 질문만 승인된 AI에 보냅니다.':'승인된 서비스에 허용된 질문을 원문 그대로 보냅니다.','승인 목록에 없는 서비스여서 외부로 질문을 보내지 않습니다.','그룹별 이용 범위','질문 보호 정책','허용 서비스와 가림 대상']
+ };
+ if(id==='afm'||id==='xc-api-security'||id==='xc-bot-defense'){
+   const [one,two,blocked]=rules[id];
+   const [A,B,C]={
+     afm:['허용할 출발지와 서비스 포트를 규칙에 지정합니다.','가상 서버에서 접근 제어 정책을 적용합니다.','로깅을 켠 규칙에서 출발지와 허용·거부 결과를 확인합니다.'],
+     'xc-api-security':['엔드포인트와 일치하는 OpenAPI 명세를 연결합니다.',alt?'위반 요청을 차단하도록 설정합니다.':'위반을 기록하고 통과시키도록 설정합니다.','명세와 다른 필드 및 적용한 조치를 확인합니다.'],
+     'xc-bot-defense':['로그인 경로를 보호 대상으로 지정합니다.',alt?'자동화로 판정한 요청에 Block을 적용합니다.':'자동화로 판정한 요청에 Flag를 적용합니다.','봇 판정 결과와 실제 요청 처리 내역을 대조합니다.']
+   }[id];
+   return {1:one,2:deny?blocked:two,3:src('origin')+'에서 처리 결과를 돌려줍니다.',4:'허용된 연결로 응답을 반환합니다.',A,B,C};
+ }
+ if(rules[id]){
+   const [input,allowed,blocked,rule,log,review]=rules[id],manage=['swg','workforce-ai'].includes(id);
+   return {1:input,2:deny?blocked:allowed,
+     3:src('origin')+'에서 처리한 결과를 '+src('mid')+'에 반환합니다.',
+     4:src('mid')+'에서 '+src('client')+' 쪽으로 응답을 돌려줍니다.',
+     A:rule+' 설정을 반영합니다.',
+     B:manage?log+' 적용 조건을 연결합니다.':log+' 등을 수집해 분석합니다.',
+     C:review+' 등을 확인합니다.',D:'서버의 응답 상태와 트래픽 변화를 함께 살펴봅니다.'};
+ }
+ const branch={
+   'nginx-gcp':['Google Cloud의 서비스 주소로 접속합니다.','기존 버전에 요청의 '+detail('d0')+'를 배정합니다.','신규 버전에 요청의 '+detail('d1')+'를 배정합니다.'],
+   'nginx-plus':['클라이언트가 NGINX의 서비스 주소로 접속합니다.',last?'B를 정비 대상으로 제외하고 A로 요청을 보냅니다.':'분산 정책에 따라 A를 선택하는 경우입니다.',alt?'점검에 실패한 A를 제외하고 B로 요청을 보냅니다.':'B도 정상 분산 대상입니다. 한 요청에는 한 서버만 선택합니다.'],
+   'xc-lb':[alt?'구매 고객이 같은 쇼핑몰에서 주문 내역을 요청합니다.':'구매 고객이 쇼핑몰에서 상품 목록을 요청합니다.','/products에 일치해 클라우드의 상품 서버 풀을 선택합니다.','/orders에 일치해 본사 전산센터의 주문 서버 풀을 선택합니다.'],
+   'xc-app-stack':['CI/CD 도구에서 이미지 버전과 대상 사이트를 지정합니다.','시험 지점만 버전 2로 변경합니다. 운영 지점은 기존 버전을 유지합니다.','시험을 마친 이미지를 승인된 운영 지점에 배포합니다.'],
+   pem:['가입자 세션을 식별하고 신청한 서비스와 앱 분류를 대조합니다.','기본 대역폭 정책에 따라 인터넷으로 전달합니다.','대상 트래픽만 별도 처리 장비로 보냅니다.'],
+   apm:['사용자 계정과 접속 권한을 확인합니다.','협력사에는 지정한 포털만 제공합니다.','회사 단말 검사를 통과한 직원에게 허용 대역으로 연결되는 VPN을 제공합니다.'],
+   cgnat:['가입자 단말이 외부 서비스에 접속합니다.','사설 IPv4 주소와 포트를 공인 IPv4 주소와 포트로 변환합니다.','합성된 IPv6 목적지로 보낸 패킷을 IPv4 서버에 전달합니다.'],
+   'xc-network-connect':['접속한 네트워크의 세그먼트를 구분합니다.','허용된 업무망이 공통 DNS를 이용합니다.','운영망에만 허용된 경로로 DB에 접속합니다.'],
+   'ai-gateway':['호출 주체와 서비스 이용 권한을 확인합니다.','허용된 언어 모델에 문서 요약을 요청합니다.','권한을 확인한 뒤 MCP 서버의 재고 조회 도구를 호출합니다.'],
+   adsp:['같은 도메인에서 XC가 요청 경로를 확인합니다.','웹 페이지 경로는 데이터센터의 BIG-IP VIP에 전달합니다.','/api 경로는 클러스터의 NGINX 원본 그룹으로 보냅니다.'],
+   'xc-waap':['지역 엣지에서 서비스별 보안 정책을 적용합니다.','로그인 요청에 WAF와 봇 판정을 적용한 뒤 회원 서비스로 보냅니다.','주문 API의 명세를 검증하고 통과한 호출만 서버로 보냅니다.']
+ };
+ if(branch[id]){
+   const [first,up,down]=branch[id],nat=id==='cgnat';
+   const ingress={
+     cgnat:['사설 IPv4 단말이 IPv4 서비스에 접속합니다.','IPv6 단말이 DNS64에서 받은 합성 주소로 접속합니다.'],
+     apm:['협력사 직원이 외부 계정으로 포털에 로그인합니다.','APM이 직원 계정과 회사 지급 단말의 보안 상태를 확인합니다.'],
+     'ai-gateway':['업무 앱이 게이트웨이에 문서 요약을 요청합니다.','상담 에이전트가 재고 조회 도구를 요청합니다.'],
+     'xc-network-connect':['개발 VPC에서 공통 DNS로 질의합니다.',last?'운영 VPC에서도 공통 DNS를 사용합니다.':'운영 VPC에서 전용 DB로 연결을 요청합니다.'],
+     'xc-waap':['웹 이용자가 로그인 정보를 전송합니다.','모바일 앱이 주문 API를 호출합니다.']
+   }[id];
+   return {1:first,'1a':ingress?.[0],'1b':ingress?.[1],
+     '2a':up,'2b':down,3:'선택한 사이트의 파드가 새 버전으로 실행되는지 확인합니다.',
+     '3a':nat?'역변환을 통해 사설 IPv4 단말로 응답을 보냅니다.':src('d0')+'에서 처리한 결과가 '+src('mid')+'에 돌아옵니다.',
+     '3b':nat?'IPv4 응답을 IPv6 단말의 연결에 맞춰 돌려보냅니다.':src('d1')+'에서 처리한 결과가 '+src('mid')+'에 돌아옵니다.',
+     4:'선택한 서버의 응답을 기존 클라이언트 연결로 돌려줍니다.',
+     H:'A의 연속 실패가 기준에 도달해 새 요청을 보내지 않습니다.'};
+ }
+ const controls={
+   cnf:[alt?'제한 대상 패킷을 처리 파드에서 차단합니다.':'가입자 패킷이 CNF 처리 파드에 도착합니다.','허용된 패킷을 통신 서비스에 보냅니다.','컨트롤러가 방화벽 정책 변경을 감지합니다.','처리 파드가 새 차단 규칙을 적용합니다.','대상 파드에 설정이 반영됐는지 확인합니다.'],
+   bigiq:['이용자가 BIG-IP의 VIP에 연결합니다.','BIG-IP가 가용한 앱 서버로 연결합니다.','담당자가 템플릿과 장비를 선택합니다.','BIG-IQ가 서비스 설정을 BIG-IP에 배포합니다.','배포 결과와 VIP의 실제 응답을 구분해 확인합니다.'],
+   cis:['요청이 클러스터 외부의 BIG-IP에 도착합니다.',alt?'노드 IP와 NodePort로 전달한 뒤 노드가 파드에 연결합니다.':'준비된 파드 IP로 직접 전달합니다.',last?'새 파드가 준비되면 CIS가 변경을 감지합니다.':'CIS가 사용 가능한 엔드포인트를 확인합니다.',last?'BIG-IP의 풀 멤버를 세 개로 갱신합니다.':'CIS가 파드 주소를 BIG-IP에 반영합니다.','동기화 기록과 실제 풀 멤버를 대조합니다.'],
+   'nginx-ingress':[alt?'이용자가 결제 경로를 요청합니다.':'웹 브라우저가 주문 페이지를 요청합니다.',alt?'경로 규칙에 따라 결제 파드로 전달합니다.':'주문 서비스에 연결된 파드로 전달합니다.','컨트롤러가 Kubernetes API에서 Ingress 변경을 확인합니다.','NGINX가 새 경로 설정을 적용합니다.','새 규칙의 적용 상태를 확인합니다.'],
+   'nginx-gateway':['검색 요청을 NGINX가 받습니다.',last?'백엔드 가중치 9 대 1에 따라 한 버전을 선택합니다.':'현재 적용된 규칙으로 기존 검색 서비스를 선택합니다.','변경한 HTTPRoute에서 참조한 서비스를 확인합니다.',alt?'두 서비스가 올바르게 연결되는지 상태에서 확인합니다.':'검증한 분배 설정을 NGINX에 반영합니다.','HTTPRoute의 참조 상태를 확인합니다.'],
+   'nginx-azure':['사용자가 NGINXaaS의 공개 주소로 접속합니다.','규칙에 일치하는 Azure 백엔드에 연결합니다.','Azure Monitor에 알림 임계값을 설정합니다.','관리형 서비스에서 성능 지표를 게시합니다.',last?'임계값을 넘어 운영자에게 알림을 보냅니다.':'담당자가 시간대별 성능 지표를 확인합니다.'],
+   'xc-client-side-defense':['결제 페이지에 포함한 코드가 브라우저에서 실행됩니다.','스크립트가 외부 도메인과 통신합니다.','기존 승인 목록을 분석 기준으로 사용합니다.','브라우저에서 관찰한 통신 정보를 분석합니다.',alt?'새 목적지와 입력란 접근 내역을 검토합니다.':'외부 통신이 업무에 필요한지 확인합니다.'],
+   'xc-customer-edge':['사내 단말이 지점 CE의 내부 VIP로 접속합니다.','현장 CE가 포털 서버로 전달합니다.','콘솔에서 정책을 적용할 지점을 선택합니다.','해당 CE에 공통 기준을 반영합니다.','다른 지점 CE도 설정을 받았는지 확인합니다.'],
+   'xc-app-connect':['주문 앱이 재고 서비스 주소를 호출합니다.',last?'상태 점검을 통과한 새 서버 B를 선택한 예입니다.':'기존 재고 서버 A에 연결합니다.','Consul에서 변경된 서비스 목록을 가져옵니다.','부하 분산기에 원본 주소를 반영합니다.','풀에 등록된 서버와 상태 점검 결과를 확인합니다.']
+ };
+ if(controls[id]){
+   const [one,two,A,B,C]=controls[id];
+   return {1:one,2:two,3:src('origin')+'에서 '+src('mid')+' 쪽으로 처리 결과를 돌려줍니다.',4:'요청을 시작한 쪽으로 응답을 반환합니다.',A,B,C};
+ }
+
+ if(id==='insight'||id==='nginx-console'){
+   const big=id==='insight';
+   return role(big?'센터 A의 BIG-IP 운영 정보를 수집합니다.':'사내 NGINX 에이전트가 정보를 전송합니다.',
+     big?'같은 기간의 센터 B 지표를 수집합니다.':'클라우드 인스턴스의 정보를 같은 콘솔에 모읍니다.',
+     big?'센터별 가상 서버 지표를 같은 시간대로 비교합니다.':'운영팀이 두 환경의 성능 지표를 비교합니다.',
+     big?'장비 버전별로 업데이트 대상을 분류합니다.':'보안팀이 인증서 상태와 취약점을 확인합니다.');
+ }
+ const dnsLB=id==='xc-dns-lb';
+ if(dnsLB||id==='xc-dns'){
+   const dc=dnsLB?(last?'복구 센터':'주 센터'):'서비스';
+   const lookup=['클라이언트가 재귀 DNS에 도메인을 질의합니다.','캐시에 유효한 응답이 없어 XC에 주소를 요청합니다.',
+     dnsLB?dc+'의 가용한 VIP 주소를 응답합니다.':'권한 DNS가 A 레코드를 반환합니다.','클라이언트가 응답 IP를 받습니다.'];
+   const web=['브라우저가 '+dc+' VIP에 새 HTTPS 연결을 맺습니다.','VIP에서 선택한 웹 서버로 전달합니다.',
+     '웹 서버가 페이지를 반환합니다.','DNS를 경유하지 않고 브라우저로 응답합니다.'];
+   return {...describe(...(last?[...lookup,...web]:alt?web:lookup)),Q:'단말은 DNS에서 받은 IP를 새 연결의 목적지로 사용합니다.'};
+ }
+ const paths={
+   'xc-synthetic-monitoring':[['웹 점검 거점이 HTTPS 요청을 보냅니다.',alt?'HTTP 200이지만 기대한 문구가 없어 실패합니다.':'본문에서 기대한 문구를 확인합니다.'],
+     ['같은 거점에서 권한 서버에 직접 질의합니다.',last?'반환된 IP가 기대값과 달라 실패합니다.':'A 레코드가 기대한 IP와 일치합니다.']],
+   'xc-overview':[['외부 사용자가 공개 VIP로 접속합니다.','RE가 검사한 요청을 공개 원본으로 보냅니다.','공개 원본이 RE에 응답합니다.','RE가 HTTPS로 사용자에게 전달합니다.'],
+     ['내부 사용자가 CE에 게시한 VIP로 접속합니다.','CE가 사내 서버에 요청을 보냅니다.','서버가 같은 지점의 CE에 응답합니다.','지점 내부 경로로 결과를 돌려줍니다.']],
+   'ai-security':[['사전 평가에서 확인한 위반 내용을 규칙 생성에 활용합니다.','검토한 규칙을 AI Guardrails에 배포합니다.'],
+     ['직원이 외부 AI에 질문을 보냅니다.','연락처를 가리고 허용한 서비스에 전달합니다.','외부 AI가 수정된 질문을 바탕으로 응답합니다.','직원에게 답변을 반환합니다.']],
+   'nginx-one':[['구독 범위 안에서 서버용 프록시를 선택합니다.','가상 서버에 NGINX Enterprise를 배포합니다.'],
+     [alt?'기존 Ingress 규칙에 맞는 컨트롤러를 선택합니다.':'Gateway API용 Gateway Fabric을 선택합니다.','클러스터에 해당 구성 요소를 배포합니다.']],
+   rseries:[['고객이 대외망 VIP에 접속합니다.','테넌트 A가 주문 서버로 분산합니다.','주문 서버가 A에 처리 결과를 보냅니다.','대외망 연결로 응답합니다.'],
+     ['직원이 사내망 VIP에 접속합니다.','테넌트 B가 업무 서버를 선택합니다.','서버가 B에 응답합니다.','사내 VLAN으로 결과를 반환합니다.']],
+   ve:[['외부망 vNIC로 VIP 요청을 수신합니다.',last?'포트 그룹 설정 오류로 업무 서버까지 연결되지 않습니다.':'내부망 vNIC를 통해 업무 서버에 전달합니다.','서버가 VE로 응답합니다.','외부망 연결로 결과를 반환합니다.'],
+     ['관리자가 별도 관리망으로 접속합니다.','관리 NIC를 통해 설정 화면을 조회합니다.','VE가 설정 정보를 반환합니다.','관리자가 접속 결과를 확인합니다.']],
+   k8s:[['외부 장비가 VIP에 연결합니다.','TMM이 대상 파드에 요청을 전달합니다.','파드가 TMM에 응답합니다.','인바운드 연결로 결과를 돌려줍니다.'],
+     ['앱 파드가 새 외부 연결을 시작합니다.','TMM이 출발지 주소를 변환해 외부 API를 호출합니다.','외부 API가 변환한 주소로 응답합니다.','연결 정보를 이용해 원래 파드로 반환합니다.']],
+   cne:[[alt?'가입자가 사설 주소로 접속합니다.':'외부 사용자가 웹 앱을 호출합니다.',alt?'CNF가 주소를 변환해 외부로 전달합니다.':'BIG-IP Next가 서비스 파드를 선택합니다.',alt?'외부 응답을 CNF에서 받습니다.':'파드에서 처리한 결과를 받습니다.',alt?'변환 정보를 이용해 가입자에게 응답합니다.':'사용자에게 웹 응답을 전달합니다.'],
+     ['커널에서 통신 정보를 수집합니다.','연결 지표를 운영 화면에 표시합니다.']],
+   ebpf:[['쇼핑몰에서 주문 서비스를 호출합니다.','주문 파드가 재고 파드에 수량을 묻습니다.',last?'재고 응답이 늦어진 구간을 확인합니다.':'재고 파드가 수량을 반환합니다.','주문 결과가 웹 화면으로 돌아옵니다.'],
+     ['파드 간 통신을 노드 커널에서 관측합니다.',last?'지연 시각을 애플리케이션 로그와 대조합니다.':'출발지와 목적지의 연결 관계를 확인합니다.']],
+   automation:[[last?'DO에서 초기 설정이 실패해 AS3 호출을 보류합니다.':'배포 시스템이 DO로 장비를 초기화합니다.','완료를 확인한 뒤 배포 시스템에서 AS3를 별도로 호출합니다.'],
+     ['TS가 장비 통계와 이벤트를 수집합니다.','외부 관제 시스템으로 관측 정보를 보냅니다.']]
+ };
+ if(paths[id]){
+   const [top,bottom]=paths[id];
+   return Object.fromEntries(links.map(e=>{
+     if(e.raw==='A')return ['A','서비스 경로에서 발생한 통신을 노드 커널에서 관측합니다.'];
+     const low=e.a.endsWith('1');
+     return [e.raw,(low?bottom:top)[Number(e.raw.slice(-1))-1]];
+   }));
+ }
+ throw Error('Missing step descriptions for '+id);
+}
+
+
 // Every view is built from directed links. The mobile view reuses the same
 // endpoints and labels, grouping return traffic with the corresponding request.
 function createArchitecture({rect,label,glyph}){
@@ -55,11 +287,11 @@ function createArchitecture({rect,label,glyph}){
  }
  function tag(x,y,str,c,max=250,angle=0,size=15){
    if(!str)return '';
-   const at=str.indexOf(' '),key=at>0&&at<=2?str.slice(0,at):'';
-   const num=/^([0-9]+[ab]?|[A-Z][12]?)$/.test(key)?key:'';
+   const at=str.indexOf(' '),key=str.slice(0,at);
+   const num=/^([0-9]+[ab]?|[A-Z][1-9]?)$/.test(key)?key:'';
    const t=num?str.slice(at+1):str,pad=num?27:0,sz=Math.min(size,(max-pad)/units(t));
    const w=units(t)*sz+pad;
-   return '<g transform="translate('+x+' '+y+') rotate('+angle+')">'+
+   return '<g data-marker="'+num+'" transform="translate('+x+' '+y+') rotate('+angle+')">'+
      block(-w/2-3,-11,w+6,22,white,4)+
      (num?dot(10-w/2,0,10,c)+label(10-w/2,4,num,num.length===1?13:11,white,760):'')+
      label(pad/2,sz*.34,t,sz.toFixed(2),ink,610)+'</g>';
@@ -95,9 +327,8 @@ function createArchitecture({rect,label,glyph}){
        (sub?fit(0,small?53:73,short(sub),small?12:14,bad?red:gray,510,max):''));
    }
    function wire(a,b,t,c,points,xy,dash=false){
-     links.push({a,b,t,c,dash});
-     wires+=arrow(points,c,dash);
-     if(t)stamps+=tag(xy[0],xy[1],t,c,xy[2],xy[3]);
+     const [raw,...caption]=t.split(' ');
+     links.push({a,b,raw,title:caption.join(' '),c,dash,points,xy});
    }
    // Separate the two directions and align each caption with its own line.
    function spreadFork(a,b,offset){return (a==='d0'&&offset>0)||(b==='d1'&&offset<0)}
@@ -231,11 +462,11 @@ function createArchitecture({rect,label,glyph}){
      pair('user','re','1 HTTPS · Anycast','4 HTTPS 응답');
      if(publicPath){
        wire('re','pub','2a 공개 원본 연결',rear,[[457,154],[796,75]],[623,96,235,-13]);
-       wire('pub','re','원본 응답',rear,[[796,107],[457,183]],[694,147,168,-13]);
+       wire('pub','re','3a 원본 응답',rear,[[796,107],[457,183]],[694,147,168,-13]);
      }
      if(privatePath){
        wire('re','ce','2b 터널 경유',rear,[[458,199],[618,295]],[563,241,157,31]);
-       line('ce','priv','3 내부 전달',rear);
+       line('ce','priv','3b 내부 전달',rear);
        wire('ce','re','T CE가 터널 수립',control,[[618,338],[461,224]],[541,306,170,36],true);
        note(394,348,'IPsec 또는 SSL 터널',control,256);
        if(waap)note(394,292,'WAF · API · Bot · DDoS',rear,251);
@@ -270,7 +501,22 @@ function createArchitecture({rect,label,glyph}){
      const status=third?'민감 정보 가림':second?ko:ok;
      const inbound=id==='afm'?N[0][1]:id==='workforce-ai'?'직원 단말':id==='awaf'?'모바일 앱':'클라이언트';
      const logName=limit?'정상 범위 대조':id==='swg'?'범주별 접근 결정':id==='workforce-ai'?'조직 정책 대조':'이벤트 기록';
-     planes('서비스 구간  ·  '+name,(limit?'완화 판단':id==='swg'||id==='workforce-ai'?'정책 관리':'보안 운영')+'  ·  '+log);
+     const perimeter=id==='afm'||id==='swg'||id==='workforce-ai';
+     const schema=id==='xc-api-security',bot=id==='xc-bot-defense';
+     const audit=id==='nginx-waf'||id==='xc-waf';
+     if(perimeter){
+       height=430;
+       area(18,29,362,383,id==='afm'?'접속 대역':'사내 네트워크',blue);
+       area(397,29,206,383,id==='afm'?'방화벽 경계':'접근 정책',rear);
+       area(620,29,362,383,id==='afm'?'보호 대상':'외부 서비스',rear);
+     }else if(schema||bot){
+       height=462;
+       area(249,26,504,406,schema?'API 명세 검증':'Bot Defense Standard',rear);
+       zones+=block(271,222,457,1,'#c8dfcf');
+     }else if(audit||limit){
+       height=410;
+       area(14,28,972,174,limit?'서비스 트래픽과 서버 상태':name,blue);
+     }else planes('서비스 구간  ·  '+name,'보안 운영  ·  '+log);
      traffic([id==='awaf'?'mobile':'pc',inbound,id==='xc-bot-defense'?'행동 신호 수집':q],
        [k,name,status,deny?'bad':''],['srv',target,deny?'요청 미전달':third?'가린 질문 수신':'요청 처리',deny?'off':''],
        '1 '+q,third?'2 수정한 질문':limit&&second?'2 정상 요청만 전달':'2 요청 전달','3 응답',
@@ -278,6 +524,31 @@ function createArchitecture({rect,label,glyph}){
      put('hub',500,335,[limit?'screen':'file',log,field],control);
      put('op',110,335,['admin','운영 담당자','정책 설정'],blue);
      put('review',887,335,['screen',limit?'완화 현황':'검토 항목',limit?(second?'회복 여부':'요청량과 지연'):status],control);
+     if(audit||limit){
+       nodes.op.y=nodes.hub.y=nodes.review.y=312;
+       nodes.op.x=226;nodes.review.x=781;
+       wire('op','mid','A '+(limit?'완화 설정':'정책 적용'),control,[[262,286],[411,135]],[311,195,139,-45],true);
+       wire('mid','hub','B '+(limit?'트래픽 관측':'로그 전송'),control,[[500,184],[500,273]],[593,230,145],true);
+       line('hub','review','C '+(limit?'부하 추이':'이벤트 조회'),control,0,true);
+       if(limit)wire('origin','mid','D 상태 피드백',control,[[844,150],[802,180],[638,180],[581,141]],[718,165,148],true);
+       return;
+     }
+     if(schema||bot){
+       nodes.op={...nodes.op,k:schema?'file':'admin',name:schema?'OpenAPI 문서':'보안 담당자',sub:schema?'경로 · 형식':'보호 경로 설정'};
+       nodes.hub={...nodes.hub,k:schema?'inspect':'agent',name:schema?'검증 정책':'봇 정책',sub:status};
+       line('op','hub',schema?'A 명세 연결':'A 보호 경로 지정',control,0,true);
+       wire('hub','mid','B '+status,control,[[500,292],[500,264],[500,185]],[588,238,136],true);
+       wire('mid','review','C 이벤트 확인',control,[[575,137],[836,314]],[768,244,152,34],true);
+       return;
+     }
+     if(id==='afm'){
+       nodes.op.k='file';nodes.op.name='네트워크 정책';nodes.op.sub='출발지와 포트';
+       line('op','hub','A 규칙 지정',control,0,true);
+       bridge('B VIP 정책 적용');
+       wire('mid','review','C 연결 로그',control,[[570,137],[831,313]],[724,217,142,34],true);
+       nodes.hub.k='fw';nodes.hub.name='AFM 정책';
+       return;
+     }
      const manage=['swg','workforce-ai'].includes(id);
      if(manage){
        line('op','hub','A 정책 등록',control,0,true);bridge('B 정책 적용');
@@ -337,7 +608,30 @@ function createArchitecture({rect,label,glyph}){
      const spread=cfg.route==='both',alt=cfg.route==='b',mix=cfg.route==='top';
      const user=stack?['terminal','배포 도구','CI/CD']:id==='pem'?['mobile','가입자 단말','가입자망']:['pc',N[0][1],N[0][2]];
      const front=load?'Google Cloud':stack?'배포 제어':nat?'가입자망':fan?'요청 출발지':'서비스 접속';
-     height=408;area(15,28,274,357,front);area(622,28,362,357,stack?'가상 사이트':net?'연결 대상':nat?'공인 IPv4 구간':'목적지',rear);
+     height=408;
+     if(load||plus){
+       area(341,28,645,357,load?'Google Cloud  ·  버전별 트래픽':'NGINX  ·  업스트림 풀',rear);
+       if(load){
+         const old=[1,.95,0][i];
+         zones+=block(374,304,310,12,'#e6edf4',2)+block(374,304,310*old,12,blue,2)+block(374+310*old,304,310*(1-old),12,rear,2);
+         note(528,342,'기존 '+Math.round(old*100)+'%    /    신규 '+Math.round((1-old)*100)+'%',ink,300);
+       }
+     }else if(stack||id==='xc-lb'||id==='adsp'||id==='ai-gateway'){
+       area(340,29,246,355,stack?'배포 제어':id==='ai-gateway'?'AI 접근 제어':'원본 그룹 선택',blue);
+       area(681,29,303,168,stack?'사전 검증':id==='ai-gateway'?'모델 서비스':id==='adsp'?'데이터센터':'클라우드',rear);
+       zones+=rect(681,213,303,169,white,rear,5,1)+block(749,367,168,28,white)+label(833,388,stack?'운영 환경':id==='ai-gateway'?'도구 호출':id==='adsp'?'클러스터':'본사 전산센터',17,rear,730);
+     }else if(nat||id==='apm'){
+       area(16,28,968,166,nat?'IPv4 가입자망':'협력사  ·  포털만 허용',blue);
+       zones+=rect(16,220,968,165,white,rear,5,1)+block(365,371,270,25,white)+label(500,391,nat?'IPv6 가입자망':'임직원  ·  네트워크 접근',17,rear,730);
+       zones+=block(397,142,122,130,white);
+     }else if(net){
+       area(18,28,266,164,'개발 VPC',blue);
+       area(18,220,266,165,'운영 VPC',blue);
+       area(654,28,330,357,'연결을 허용한 망',rear);
+     }else{
+       area(15,28,274,357,front);
+       area(622,28,362,357,id==='pem'?'가입자 서비스':id==='xc-waap'?'애플리케이션':'목적지',rear);
+     }
      const c=stack?control:blue;
      put('mid',458,178,[k,title,nat?(alt?'NAT64':'NAT44'):why]);
      if(fan){
@@ -365,7 +659,7 @@ function createArchitecture({rect,label,glyph}){
      }
      if(nat&&alt)note(450,345,'DNS64 합성 주소 사용',control,285);
      if(net)note(450,345,'개발망 ↔ 운영망 분리',control,280);
-     if(plus||load)note(450,345,'요청마다 한 서버 선택',gray,277);
+     if(plus)note(450,345,'요청마다 한 서버 선택',gray,277);
    }
    function defense(){
      const hybrid=id==='dhd';
@@ -394,13 +688,35 @@ function createArchitecture({rect,label,glyph}){
    };
    function manager(){
      const [l,m,r,op,ctrl,view,t1,t2,t3,t4,t5,down]=managers[id],deny=cfg.stop===1;
-     planes(d.lanes[0]+'  ·  데이터 경로',d.lanes[1]+(down?'  ·  관측 경로':'  ·  제어 경로'));
+     const kube=['cnf','cis','nginx-gateway','nginx-ingress'].includes(id);
+     const side=['xc-app-connect','xc-customer-edge','bigiq'].includes(id);
+
+     if(kube){
+       height=455;
+       if(id==='cis'){
+         area(18,28,623,178,'클러스터 외부  ·  BIG-IP',blue);
+         area(664,28,318,178,'Kubernetes',rear);
+         area(18,255,964,175,'클러스터 제어 영역',control,224);
+       }else{
+         area(320,26,663,406,'Kubernetes 클러스터',rear);
+         zones+=block(341,226,617,1,'#c5d2de');
+         note(805,212,d.lanes[0],blue,261);note(805,255,d.lanes[1],control,261);
+       }
+     }else if(side){
+       height=433;
+       area(15,29,970,382,d.lanes[0]+'  /  '+d.lanes[1],blue);
+       zones+=block(27,211,947,1,'#ccdbe5');
+       note(183,240,'관리 연결',control,155);
+     }else planes(d.lanes[0]+'  ·  데이터 경로',d.lanes[1]+'  ·  관측 경로');
      const state=on=>on?'':'off';
      put('client',113,103,item(0,l,state(a)),blue);put('mid',500,103,item(1,m,deny?'bad':''));
      put('origin',887,103,item(2,r,state(a&&!deny)),rear);
      put('op',113,335,item(3,op,state(b)),control);
      put('hub',500,335,item(4,ctrl,state(b)),control);
      put('view',887,335,item(5,view,state(b)),control);
+     if(side){
+       nodes.op.x=852;nodes.view.x=148;
+     }
      if(a){
        if(down&&id==='xc-client-side-defense'){
          line('client','mid','1 '+t1);line('mid','origin','2 '+t2,rear);
@@ -434,29 +750,70 @@ function createArchitecture({rect,label,glyph}){
      automation:[['terminal','@DO','@AS3','초기 구성','완료 후 별도 호출','','',true],['@BIG-IP','@TS','screen','통계 · 이벤트','외부 전송','','',true]]
    };
    function parallel(){
-     planes(...d.lanes);
+     const tenant=id==='rseries'||id==='ve',container=['cne','ebpf','k8s'].includes(id);
+     const focusLane=!a||!b;
+     const one=focusLane&&!tenant&&!container;
+     const dnsMode=id==='xc-dns'||id==='xc-dns-lb';
+
+     if(tenant){
+       height=458;
+       area(354,28,292,401,id==='rseries'?'rSeries  ·  F5OS-A':'가상화 호스트',tone);
+       zones+=block(370,226,260,1,'#c3d1e4');
+       note(500,212,id==='rseries'?'테넌트 A  /  외부 VLAN':'외부 · 내부 vNIC',blue,250);
+       note(500,258,id==='rseries'?'테넌트 B  /  내부 VLAN':'관리 전용 NIC',rear,250);
+     }else if(container){
+       height=455;
+       if(id==='k8s'){
+         area(351,28,633,407,'Kubernetes 클러스터',rear);
+         area(388,60,226,346,'BNK  ·  TMM',blue);
+         note(170,232,'외부 네트워크',gray,295);
+       }else{
+         area(id==='ebpf'?16:336,27,id==='ebpf'?967:647,178,id==='ebpf'?'서비스 간 호출':second?'가입자 트래픽':'애플리케이션 경로',blue);
+         area(16,257,627,175,'노드  ·  커널 관측',rear);
+         if(b)wire('mid0','left1','A 관측 지점',control,[[437,175],[368,226],[113,226],[113,292]],[255,211,165],true);
+       }
+     }else if(one){
+       height=318;
+       const row=b?1:0;
+       area(16,29,968,259,d.lanes[row],b?rear:blue);
+       if(dnsMode)note(500,257,b?'웹 연결은 DNS 서버를 거치지 않습니다.':'아직 웹 서버에는 연결하지 않습니다.',gray);
+       else note(500,257,detailForLane(id,row),gray);
+     }else if(dnsMode){
+       height=445;
+       area(335,29,647,169,'이름 해석  ·  DNS',blue);
+       area(335,248,647,175,'애플리케이션 접속  ·  HTTPS',rear);
+       wire('left0','left1','Q 응답 주소 사용',control,[[113,187],[113,293]],[210,238,166],true);
+     }else planes(...d.lanes);
+     function detailForLane(product,row){
+       return ({'xc-overview':row?'업무 트래픽은 고객 지점 내부에서 처리':'인터넷 공개 서비스  ·  지역 엣지에서 보호',
+        'nginx-one':'구독 항목에서 배포 구성을 선택하는 예시',
+        'xc-synthetic-monitoring':row?'DNS 주소 비교  ·  웹 점검과 독립 실행':'응답 코드와 본문 내용을 각각 확인',
+        automation:row?'운영 정보 수집  ·  서비스 배포와 독립 실행':'배포 시스템이 DO와 AS3를 순서대로 호출',
+        'ai-security':row?'사내 이용자의 외부 AI 접속':'운영 반영 전 규칙 준비'})[product]||titleForLane(row);
+     }
+     function titleForLane(row){return d.lanes[row]}
      twins[id].forEach(([l,m,r,q,f,ret,back,mgmt],j)=>{
-       const on=j?b:a,y=j?335:103,abc=j?'B':'A',c=mgmt?control:j?rear:blue;
+       const on=j?b:a,y=one?137:j?335:103,abc=j?'B':'A',c=mgmt?control:j?rear:blue;
+       if(one&&!on)return;
        const keys=['left'+j,'mid'+j,'right'+j],start=j*3;
        [l,m,r].forEach((k,n)=>{
          const idx=start+n,status=cfg.stop===idx?'bad':!on||cfg.stop===idx-1?'off':'';
-         put(keys[n],[113,500,887][n],y,item(idx,k,status),c);
+         put(keys[n],(id==='k8s'&&j?[887,500,113]:[113,500,887])[n],y,item(idx,k,status),c);
        });
        const [u,v,z]=keys;
-       if(!on){note(300,y+6,'별도 경로',gray,180);return}
+       if(!on){
+         if(tenant||container)note(281,y+3,'별도 경로',gray,132);
+         return;
+       }
        const prefix=j&&a&&['xc-dns','xc-dns-lb'].includes(id)?4:0;
-       const no=n=>mgmt||(!prefix&&a&&b&&j)?abc+n+' ':n+prefix+' ';
+       const no=n=>mgmt||(a&&b&&!['xc-dns','xc-dns-lb'].includes(id))?abc+n+' ':n+prefix+' ';
        pair(u,v,no(1)+q,back?no(4)+back:'',c,mgmt);
        if(id==='automation'&&!j&&cfg.stop!==1){
-         wire(u,z,'A2 AS3 별도 호출',control,[[155,127],[240,127],[240,185],[764,185],[764,128],[824,128]],[685,167,155],true);
+         wire(u,z,'A2 AS3 별도 호출',control,[[155,y+24],[240,y+24],[240,y+87],[764,y+87],[764,y+25],[824,y+25]],[683,y+67,155],true);
        }else if(cfg.stop===start+1)note(708,y+6,'후속 배포 보류',red,190);
        else pair(v,z,no(2)+f,ret?no(3)+ret:'',cfg.stop===start+2?red:c,mgmt);
      });
-     if(id==='rseries')note(500,227,'하나의 rSeries  ·  테넌트별 독립 구성',tone);
-     if(id==='xc-dns'||id==='xc-dns-lb')note(500,227,'HTTPS 연결은 DNS를 거치지 않고 선택한 VIP로 직접 접속',ink);
-     if(id==='ve')note(500,227,'가상화 호스트  ·  관리 NIC와 서비스 NIC 분리',tone);
-     if(id==='automation')note(500,227,'DO와 AS3는 배포 시스템이 각각 호출',control);
-     if(id==='k8s')note(500,227,'서로 다른 두 연결  ·  각각의 응답은 원래 경로로 복귀',tone);
+     if(id==='automation'&&!one)note(500,225,'배포 시스템이 DO와 AS3를 각각 호출',control);
    }
    function observe(){
      const big=id==='insight',kind=big?'@BIG-IP':'@NGINX';
@@ -487,7 +844,7 @@ function createArchitecture({rect,label,glyph}){
            if(idx===1){nodes[from].sub=name;return}
            const key='side'+j+idx;
            put(key,x,y,[list[idx][0],name],c);
-           line(from,key,idx===0?(j?'A 공통 관리':'A 별도 확인'):(j?'B 공통 관리':'B 별도 확인'),c,0,true);
+           line(from,key,idx===0?(j?'B1 공통 관리':'A1 별도 확인'):(j?'B2 공통 관리':'A2 별도 확인'),c,0,true);
          });
          note(500,y+92,desc,c,820);
        });
@@ -513,6 +870,17 @@ function createArchitecture({rect,label,glyph}){
    };
    function build(){
      const [icons,top,low,...labels]=builds[id],end=cfg.stop??4;
+     if(id==='xc-mobile-app-shield'||id==='as3'){
+       height=328;
+       area(14,28,567,272,top,blue);area(609,28,377,272,low,rear);
+       icons.forEach((k,j)=>put('n'+j,101+199*j,153,item(j,k,end<j?'off':cfg.stop===j?'bad':''),j<=2?blue:rear));
+       for(let j=1;j<=end;j++){
+         const x=101+199*(j-1);
+         wire('n'+(j-1),'n'+j,j+' '+labels[j-1],j===cfg.stop?red:j<3?blue:rear,[[x,116],[x,89],[x+199,89],[x+199,116]],[x+99,70,174]);
+       }
+       note(500,272,mode[0]+'  ·  '+N[cfg.focus][2],cfg.stop===undefined?tone:red);
+       return;
+     }
      planes(top,low);
      icons.forEach((k,j)=>{
        const x=[112,500,886,684,224][j],y=j<3?102:334;
@@ -523,6 +891,7 @@ function createArchitecture({rect,label,glyph}){
        if(j===3)wire('n2','n3',key,c,[[886,182],[886,334],[747,334]],[819,315,130]);
        else line('n'+(j-1),'n'+j,key,c);
      }
+     if(end===0)wire('n0','n0','1 대상 제외',red,null,[112,52,156]);
      if(cfg.stop!==undefined)note(500,226,mode[0]+'  ·  '+N[cfg.stop][2],red,605);
      else note(500,226,'현재 단계  ·  '+N[cfg.focus][1],tone,605);
    }
@@ -562,7 +931,29 @@ function createArchitecture({rect,label,glyph}){
    else if(cycles[id])cycle();
    else throw Error('No architecture for '+id);
 
-   // Keep stopped paths explicit even when validation fails at the very first step.
+   // Number once, before drawing either layout. A single active branch needs no suffix.
+   const flow=(key,art)=>'<g data-flow="'+key+'">'+art+'</g>';
+   const seen=new Set();
+   for(const e of links){
+     const root=e.raw.match(/^([0-9]+)[ab]$/)?.[1];
+     e.key=root&&!links.some(o=>o!==e&&o.raw.startsWith(root))?root:e.raw;
+     if(e.key==='D'&&!links.some(o=>o.raw==='C'))e.key='C';
+     if(!/^(?:[0-9]+[ab]?|[A-Z][1-9]?)$/.test(e.key)||seen.has(e.key))throw Error('Invalid step '+id+' '+i+' '+e.key);
+     seen.add(e.key);
+     e.t=e.key+' '+e.title;
+     if(e.points)wires+=flow(e.key,arrow(e.points,e.c,e.dash));
+     const [x,y,max,angle]=e.xy;
+     stamps+=flow(e.key,tag(x,y,e.t,e.c,max,angle));
+   }
+   links.sort((x,y)=>x.key.localeCompare(y.key,'en',{numeric:true}));
+   const copy=describeFlow(p,i,nodes,links);
+   const steps=links.map(({a,b,raw,key,title,c})=>{
+     const text=copy[raw];
+     if(!text||text.includes('undefined'))throw Error('Missing step '+id+' / '+i+' / '+raw);
+     const source=nodes[a].name,target=nodes[b].name;
+     return {key,title,text,c,route:a===b?source:source+' → '+target};
+   });
+
    const desc=mode[0]+'. '+mode[1]+' '+links.map(e=>nodes[e.a].name+' → '+nodes[e.b].name+' ('+e.t+')').join('. ');
    const svg=(kind,w,h,s)=>'<svg class="map-'+kind+'" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+esc(desc)+'" xmlns="http://www.w3.org/2000/svg">'+s+'</svg>';
    const wide=svg('wide',1000,height,zones+wires+stamps+Object.values(nodes).map(n=>device(n)).join('')+extras);
@@ -573,13 +964,13 @@ function createArchitecture({rect,label,glyph}){
      if(pair)pair.rev=e;else rows.push({...e});
    }
    rows.sort((a,b)=>(parseInt(a.t)||99)-(parseInt(b.t)||99));
-   const mobile=rows.map(({a,b,c,t,dash,rev},j)=>{
+   const mobile=rows.map(({a,b,c,t,dash,rev,key},j)=>{
      const y=40+j*111;
      const left=nodes[a],right=nodes[b];
      const leg=(from,to,dy,title,color,dotted)=>arrow([[from,y+dy],[to,y+dy]],color,dotted)+tag(180,y+dy+(dy>0?17:-17),title.replace('iControl REST  ·  TCP 443','REST · TCP 443').replace('메타데이터  ·  TCP 6514','TLS · TCP 6514').replace('TCP / TLS → VIP:443','TLS → VIP:443'),color,152,0,13);
      return (j?block(8,y-43,344,1,'#dfe6ef'): '')+
        device({...left,x:53,y},true)+device({...right,x:307,y},true)+
-       leg(99,261,rev?-9:1,t,c,dash)+(rev?leg(261,99,16,rev.t,rev.c,rev.dash):'');
+       flow(key,leg(99,261,rev?-9:1,t,c,dash))+(rev?flow(rev.key,leg(261,99,16,rev.t,rev.c,rev.dash)):'');
    }).join('');
    // Do not omit a failed member or an unreachable origin on a narrow screen.
    const idle=Object.values(nodes).filter(n=>!links.some(e=>e.a===n.id||e.b===n.id)&&
@@ -590,8 +981,31 @@ function createArchitecture({rect,label,glyph}){
      return block(8,y-30,344,1,'#dfe6ef')+glyph(28,y-9,n.state==='bad'?'deny':'server',22,c)+
        fit(51,y-4,n.name+(n.sub?'  ·  '+n.sub:''),14,c,650,295,'start');
    }).join('');
-   const narrow=svg('small',360,base+idle.length*43,mobile+states);
-   return compact?narrow:wide+narrow;
+   // A sequence view avoids repeating the same appliance for every exchange.
+   function timeline(ids){
+     const names=ids.map(k=>nodes[k]);
+     const x=k=>59+242*ids.indexOf(k)/(ids.length-1);
+     const bottom=103+links.length*51;
+     let body=names.map(n=>{
+       const xx=x(n.id);
+       return '<path d="M'+xx+' 100 V'+(bottom-3)+'" stroke="#c2cfdd" stroke-dasharray="3 4"/>'+
+         device({...n,x:xx,y:37},true);
+     }).join('');
+     links.forEach(({a,b,c,t,key,dash},j)=>{
+       const y=135+j*51,s=x(a),end=x(b),dir=end>s?1:-1;
+       body+=flow(key,arrow([[s,y],[end-dir*2,y]],c,dash)+dot(s,y,3.6,c)+
+         tag((s+end)/2,y-17,t.replace('TCP / TLS → VIP:443','TLS → VIP:443'),c,Math.abs(s-end)>150?220:155,0,13));
+     });
+     return svg('small',360,bottom+8+idle.length*43,body+group(0,bottom+8-base,1,states));
+   }
+   const active=[...new Set(links.flatMap(e=>[e.a,e.b]))].sort((u,v)=>nodes[u].x-nodes[v].x);
+   let narrow;
+   if(active.length===1){
+     narrow=svg('small',360,117,device({...nodes[active[0]],x:74,y:51},true)+flow(links[0].key,tag(230,50,links[0].t,red,176)));
+   }else if(active.length<=3&&links.length>=3&&!['pqc'].includes(id)){
+     narrow=timeline(active);
+   }else narrow=svg('small',360,base+idle.length*43,mobile+states);
+   return compact==='scene'?{html:wide+narrow,steps}:compact?narrow:wide+narrow;
  }
  return draw;
 }
@@ -624,12 +1038,25 @@ const Brochure = (()=>{
    const [title,text]=p.brochure.modes[i];
    return `<strong>${esc(title)}</strong><span>${esc(text)}</span>`;
  }
+ function sequence(p,i,steps){
+   const title=p.brochure.modes[i][0];
+   const list=steps.map(({key,title,text,route,c})=>
+     `<li><button type="button" data-step="${key}" aria-pressed="false" style="--step:${c}">
+        <span class="step-num">${key}</span><span class="step-body"><b>${esc(title)}</b><small>${esc(route)}</small></span>
+        <span class="step-desc">${esc(text)}</span>
+      </button></li>`).join('');
+   const hint=steps.some(s=>/^\d+[ab]$/.test(s.key))?'같은 번호의 a와 b는 서로 다른 경로입니다.':
+     steps.some(s=>/^\d/.test(s.key))&&steps.some(s=>/^[A-Z]/.test(s.key))?'문자 표시는 요청과 별개로 진행되는 동작입니다.':'';
+   return `<h3>처리 순서 <em>${esc(title)}</em></h3>${hint?`<p class="step-key">${hint}</p>`:''}<ol>${list}</ol>`;
+ }
  function frame(p,i,large=false){
+   const {html,steps}=visual(p,i,'scene');
    return `<div class="blueprint" data-mode-id="${i}">
     <div class="blueprint-head">${modeBar(p,i)}${large?'':`<button class="show-map" data-action="open-map" aria-label="개념도 크게 보기"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">${glyph(12,12,'expand',22)}</svg>크게 보기</button>`}</div>
-    <div class="map-window"><div class="map-graphics">${visual(p,i)}</div></div>
+    <div class="map-window"><div class="map-graphics">${html}</div></div>
 
     <div class="map-note" aria-live="polite">${note(p,i)}</div>
+    <section class="b-sequence" aria-label="시나리오별 처리 순서">${sequence(p,i,steps)}</section>
    </div>`;
  }
  function pqcLinks(p){
@@ -667,7 +1094,6 @@ const Brochure = (()=>{
       <p class="b-deck">${esc(data.intro||p.summary)}</p>
     </header>
     <section class="b-drawing"><h3>${esc(data.mapTitle)}</h3>${frame(p,selected)}</section>
-    <section class="b-sequence"><h3>${data.layout==="tls"?"전환 절차":data.portfolio?"구성 절차":"처리 순서"}</h3><ol>${data.steps.map(([title,text],idx)=>`<li><span>0${idx+1}</span><b>${esc(title)}</b><p>${esc(text)}</p></li>`).join('')}</ol></section>
     <section class="b-audience"><h3>이럴 때 사용합니다</h3><ul>${tiles(data.uses)}</ul></section>
     <section class="b-strengths"><h3>핵심 기능</h3><ul>${tiles(data.features)}</ul></section>
     <section class="b-check"><h3>설계와 검증</h3>
@@ -704,10 +1130,17 @@ const Brochure = (()=>{
  }
  function setMode(p,i){
    if(!Number.isInteger(i)||!p.brochure.modes[i])return;
+   const {html,steps}=visual(p,i,'scene');
    for(const panel of all('dialog[open] .blueprint')){
+     panel.classList.remove('has-focus');
+     const summary=panel.querySelector('.b-sequence');
+     summary.innerHTML=sequence(p,i,steps);
+     summary.scrollTop=0;
+     const win=panel.querySelector('.map-window');
+     win.scrollTop=0;win.scrollLeft=0;
      panel.dataset.modeId=i;
      panel.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===String(i)));
-     panel.querySelector('.map-graphics').innerHTML=visual(p,i);
+     panel.querySelector('.map-graphics').innerHTML=html;
      panel.querySelector('.map-note').innerHTML=note(p,i);
    }
  }
@@ -942,7 +1375,21 @@ async function copy(url){
  try{await navigator.clipboard.writeText(url);notify('링크를 복사했습니다.')}
  catch{prompt('링크를 복사하세요.',url)}
 }
+// A step can be selected from the drawing or the list. Never alter the print copy.
 document.addEventListener('click',e=>{
+ const hit=e.target.closest('dialog .blueprint [data-flow],dialog .blueprint [data-step]');
+ if(hit){
+   const panel=hit.closest('.blueprint'),key=hit.dataset.step||hit.dataset.flow;
+   const buttons=Array.from(panel.querySelectorAll('[data-step]'));
+   const item=buttons.find(x=>x.dataset.step===key);
+   if(!item)return;
+   const on=item.getAttribute('aria-pressed')!=='true';
+   panel.classList.toggle('has-focus',on);
+   buttons.forEach(b=>b.setAttribute('aria-pressed',String(on&&b===item)));
+   panel.querySelectorAll('[data-flow]').forEach(g=>g.classList.toggle('chosen',on&&g.dataset.flow===key));
+   if(on&&hit.dataset.flow&&panel.closest('#map-viewer'))item.scrollIntoView({block:'nearest'});
+   return;
+ }
  const el=e.target.closest('a,button');if(!el)return;
  if(el.matches('a[href^="#product/"]')&&!el.target){referrer=location.hash||'#explore';referrerEl=el;fromDialog=true}
  if(el.matches('a[href="#explore"]')&&page==='explore'&&!$('detail').open){e.preventDefault();search('');window.scrollTo(0,0)}
