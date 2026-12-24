@@ -581,7 +581,16 @@ function createArchitecture({rect,label,glyph}){
        device({...left,x:53,y},true)+device({...right,x:307,y},true)+
        leg(99,261,rev?-9:1,t,c,dash)+(rev?leg(261,99,16,rev.t,rev.c,rev.dash):'');
    }).join('');
-   const narrow=svg('small',360,Math.max(rows.length,1)*111,mobile||device({...nodes.n0,x:180,y:40},true));
+   // Do not omit a failed member or an unreachable origin on a narrow screen.
+   const idle=Object.values(nodes).filter(n=>!links.some(e=>e.a===n.id||e.b===n.id)&&
+     (n.state==='bad'||/미전달|미도달|호출 없음|정비 중|검사 생략/.test(n.sub)));
+   const base=rows.length*111;
+   const states=idle.map((n,j)=>{
+     const y=base+32+j*43,c=n.state==='bad'?red:gray;
+     return block(8,y-30,344,1,'#dfe6ef')+glyph(28,y-9,n.state==='bad'?'deny':'server',22,c)+
+       fit(51,y-4,n.name+(n.sub?'  ·  '+n.sub:''),14,c,650,295,'start');
+   }).join('');
+   const narrow=svg('small',360,base+idle.length*43,mobile+states);
    return compact?narrow:wide+narrow;
  }
  return draw;
