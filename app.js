@@ -2252,9 +2252,59 @@ aiMap.querySelector('.ai-topology').onclick=e=>{
  const badge=e.target.closest('[data-badge]');
  if(badge)toggleArea(badge.dataset.badge);
 };
+// Delivery uses product numbers. Multiple products may share an API path.
+const dlMap=$('ai-delivery');
+const dlFilters=all('#ai-delivery [data-dl-focus]');
+function expandDelivery(open){
+ $('dl-fold').setAttribute('aria-expanded',String(open));
+ $('dl-fold').querySelector('span').textContent=open?'접기':'펼치기';
+ $('dl-body').hidden=!open;
+}
+function deliveryHash(){
+ const focus=dlMap.dataset.focus;
+ return '#ai-delivery'+(focus?'/'+focus:'');
+}
+function highlightDelivery(value){
+ const focus=dlFilters.find(b=>b.dataset.dlFocus===value)?.dataset.dlFocus||'';
+ const phase=focus==='training'||focus==='inference';
+ dlMap.dataset.focus=focus;
+ dlFilters.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dlFocus===focus)));
+ all('#ai-delivery [data-products]').forEach(g=>{
+   const active=phase?g.dataset.phase.split(' ').includes(focus):g.dataset.products.includes(focus);
+   g.classList.toggle('ai-muted',!active);
+ });
+ all('#ai-delivery [data-badge]').forEach(g=>g.classList.toggle('ai-marked',g.dataset.badge===focus));
+ const context=dlMap.querySelector('.dl-context');
+ all('#ai-delivery .ai-readout p').forEach(p=>{
+   p.hidden=(p.dataset.note||'')!==focus;
+   if(!p.hidden)context.textContent=focus?p.querySelector('b').textContent:'번호를 누르면 이곳에 제품명이 표시됩니다.';
+ });
+}
+function selectDelivery(value,fromLegend){
+ highlightDelivery(dlMap.dataset.focus===value?'':value);
+ history.replaceState(null,'',deliveryHash());
+ if(fromLegend&&dlMap.getBoundingClientRect().top<0)dlMap.scrollIntoView({block:'start'});
+}
+$('dl-fold').onclick=()=>expandDelivery($('dl-body').hidden);
+dlFilters.forEach(b=>b.onclick=()=>selectDelivery(b.dataset.dlFocus,!!b.closest('.ai-key')));
+dlMap.querySelector('.ai-topology').onclick=e=>{
+ const marker=e.target.closest('[data-badge]');
+ if(marker)selectDelivery(marker.dataset.badge,false);
+};
+all('#ai-jump [data-ai-jump]').forEach(b=>b.onclick=()=>{
+ const target=$(b.dataset.aiJump);
+ if(target===dlMap)expandDelivery(true);
+ if(target===aiMap)expandAI(true);
+ if(target===dlMap||target===aiMap){
+   const url=target===dlMap?deliveryHash():aiMapHash(aiMap.dataset.focus);
+   history.replaceState(null,'',url);
+ }
+ target.scrollIntoView({block:'start'});
+ (target.querySelector('h2')||target).focus({preventScroll:true});
+});
 function showAIOverview(enabled){
- aiMap.hidden=!enabled;
- if(!enabled&&location.hash.startsWith('#ai-overview'))history.replaceState(null,'','#explore');
+ aiMap.hidden=dlMap.hidden=$('ai-jump').hidden=!enabled;
+ if(!enabled&&/^#ai-(overview|delivery)(?:\/|$)/.test(location.hash))history.replaceState(null,'','#explore');
 }
 
 function catalog(){
@@ -2275,7 +2325,7 @@ function catalog(){
  const oldScroll=$('filters').scrollLeft;
  $('filters').innerHTML=Object.entries(families).map(([id,label])=>{
    const count=results.filter(p=>id==='all'||p.category===id).length;
-   return `<button data-filter="${id}" data-cat="${id}" aria-pressed="${category===id}">${id==='all'?'':'<span class="dot"></span>'}${label}<small>${count}</small></button>`
+   return `<button data-filter="${id}" data-cat="${id}" aria-pressed="${category===id}">${id==='all'?'':'<span class="dot"></span>'}${id==='ai'?'AI 보안 · 딜리버리':label}<small>${count}</small></button>`
  }).join('');
  $('filters').scrollLeft=oldScroll;
  showAIOverview(!favorites&&category==='ai'&&!tokens.length);
@@ -2464,20 +2514,28 @@ function route(){
  $('hero').hidden=page!=='explore';$('catalog').hidden=!browsing;$('page').hidden=browsing;
  all('[data-page]').forEach(el=>el.dataset.page===page?el.setAttribute('aria-current','page'):el.removeAttribute('aria-current'));
  if(!closing){category='all';limit=12;query='';$('q').value='';$('filters').scrollLeft=0}
- const aiPage=path==='ai-overview';
+ const aiPage=path==='ai-overview'||path==='ai-delivery';
  if(aiPage){
    category='ai';query='';$('q').value='';
-   if(!closing)expandAI(true);
-   highlightAI(/^[1-4]$/.test(params)?params:'');
+   if(path==='ai-delivery'){
+     if(!closing)expandDelivery(true);
+     highlightDelivery(params);
+   }else{
+     if(!closing)expandAI(true);
+     highlightAI(/^[1-4]$/.test(params)?params:'');
+   }
  }
  if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else compare();
  updateCounts();
  if(!closing&&aiPage){
-   $('filter-row').scrollIntoView({block:'start'});
-   document.querySelector('[data-filter="ai"]').scrollIntoView({block:'nearest',inline:'nearest'});
+   if(path==='ai-delivery')dlMap.scrollIntoView({block:'start'});
+   else{
+     $('filter-row').scrollIntoView({block:'start'});
+     document.querySelector('[data-filter="ai"]').scrollIntoView({block:'nearest',inline:'nearest'});
+   }
  }else if(!closing)window.scrollTo(0,0);
  if(closing && referrerEl){
-   const target=all(guideSelector).find(el=>el.href===referrerEl.href && el.getClientRects().length);
+   const target=referrerEl.getClientRects().length?referrerEl:all(guideSelector).find(el=>el.href===referrerEl.href && el.getClientRects().length);
    target?.focus({preventScroll:true});
  }
 }
@@ -2517,6 +2575,7 @@ document.addEventListener('click',e=>{
    category=d.filter;limit=12;
    if(category==='ai'&&page==='explore'&&!query.trim()){
      expandAI(true);highlightAI('');
+     expandDelivery(true);highlightDelivery('');
      history.replaceState(null,'',aiMapHash(''));
    }
    catalog();
@@ -2540,6 +2599,7 @@ document.addEventListener('click',e=>{
    case 'top':window.scrollTo({top:0,behavior:'smooth'});break;
    case 'reset':if(page==='saved'&&!saved.length)location.hash='explore';else search('');break;
    case 'close':closeDetail();break;
+   case 'dl-copy':copy(location.href.split('#')[0]+deliveryHash());break;
    case 'ai-copy':copy(location.href.split('#')[0]+aiMapHash(aiMap.querySelector('[data-ai-zone][aria-pressed=true]')?.dataset.aiZone));break;
    case 'copy':copy(location.href);break;
    case 'share':copy(location.href.split('#')[0]+'#compare/'+chosen.join(','));break;

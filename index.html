@@ -9,9 +9,9 @@
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="field.webp" as="image">
-<link rel="stylesheet" href="style.css?v=ai-map-1228b">
+<link rel="stylesheet" href="style.css?v=ai-delivery-1228a">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<script defer src="app.js?v=ai-map-1228b"></script>
+<script defer src="app.js?v=ai-delivery-1228a"></script>
 </head>
 <body>
 <a href="#main" class="skip">본문으로 이동</a>
@@ -54,9 +54,92 @@
         <div class="filters" id="filters" role="group" aria-label="제품군"></div>
       </div>
       <a id="xc-intro" href="#product/xc-overview" hidden><span>F5 Distributed Cloud</span><b>XC 전체 소개와 도입 전후 비교 <i data-icon="arrow"></i></b></a>
+      <div id="ai-jump" role="group" aria-label="AI 탭 바로가기" hidden>
+        <button type="button" data-ai-jump="ai-overview"><i data-icon="shield"></i>AI 보안</button>
+        <button type="button" data-ai-jump="ai-delivery"><i data-icon="network"></i>AI 딜리버리</button>
+        <button type="button" data-ai-jump="results">제품 목록 <i data-icon="down"></i></button>
+      </div>
+      <svg class="ai-defs" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <g id="ai-person" class="ai-art">
+            <circle cy="-17" r="10" fill="#ffdcbb"/><path d="M-10-16q-1-13 10-13T10-16q-5-5-7-6-5 5-13 6" fill="#393658"/>
+            <path d="M-23 13V8q0-13 23-13T23 8v5z" fill="#a9bef4"/><path d="M-18 3h36l-3 21h-30z" fill="#f6f9ff"/><path d="M-22 24h44"/><circle cy="14" r="2.5" fill="#5145a7" stroke="none"/>
+          </g>
+          <g id="ai-chat" class="ai-art">
+            <rect x="-26" y="-22" width="52" height="43" rx="5" fill="#f2f7ff"/><path d="M-26-11h52M-20-16.5h1m5 0h1m5 0h1"/>
+            <path d="M-13-4h26v13H-3l-6 6V9h-4z" fill="#abcdfa"/><path d="M-7 2.5h1m5 0h1m5 0h1"/>
+          </g>
+          <g id="ai-bot" class="ai-art">
+            <path d="M0-21v-7m-24 22h-4v14h5m47-14h4v14h-5M-9 22v6m18-6v6"/><circle cy="-29" r="3.7" fill="#b4a2ff"/>
+            <rect x="-23" y="-19" width="46" height="40" rx="12" fill="#e6deff"/><rect x="-16" y="-9" width="32" height="19" rx="7" fill="#534298"/>
+            <path d="M-7-2v5m14-5v5" stroke="white" stroke-width="3.4"/><path d="M-4 15h8"/>
+          </g>
+          <g id="ai-model" class="ai-art">
+            <rect x="-22" y="-22" width="44" height="44" rx="8" fill="#ece6ff"/>
+            <path d="M-12-22v-6M0-22v-6M12-22v-6M-12 22v6M0 22v6M12 22v6M-22-12h-6m6 12h-6m6 12h-6M22-12h6m-6 12h6m-6 12h6"/>
+            <path d="M-2-14Q0-2 12 0 0 2-2 14-4 2-16 0-4-2-2-14Z" fill="#9782fa"/><path d="M10-15v8m-4-4h8" stroke="#6e45b9"/>
+          </g>
+          <g id="ai-cloud" class="ai-art">
+            <path d="M-17 17a13 13 0 0 1-1-26 18 18 0 0 1 35-1 13.5 13.5 0 0 1 0 27Z" fill="#ffe4ec"/>
+            <path d="M0-13Q2-3 12-1 2 1 0 11-2 1-12-1-2-3 0-13Z" fill="#ee8ab0"/>
+          </g>
+          <g id="ai-docs" class="ai-art">
+            <path d="M-13-25h25l10 10v34h-35Z" fill="#f9fbff"/><path d="M12-25v10h10M-2-7h16M-2 0h16M-2 7H9"/>
+            <path d="M-26 0v18c0 9 29 9 29 0V0" fill="#bcdafa"/><ellipse cx="-11.5" rx="14.5" ry="6" fill="#edf5ff"/><path d="M-26 9c0 8 29 8 29 0"/>
+          </g>
+          <g id="ai-gate" class="ai-art">
+            <path d="M0-28 24-18V0Q23 19 0 28-23 19-24 0v-18Z" fill="#b5ede6"/>
+            <path d="M-13 0h11m0 0 9-10h5M-2 0l9 10h5"/><g fill="#fff"><circle cx="-11" r="4"/><circle cx="10" cy="-10" r="4"/><circle cx="10" cy="10" r="4"/></g>
+          </g>
+          <g id="ai-orders" class="ai-art">
+            <rect x="-24" y="-22" width="48" height="18" rx="4" fill="#daf4ef"/><rect x="-24" y="2" width="48" height="18" rx="4" fill="#b6e5df"/>
+            <path d="M-16-13h2m6 0h2m13 0h9M-16 11h2m6 0h2m13 0h9"/>
+          </g>
+
+          <g id="ai-net" class="ai-art">
+            <path d="M-23 18a15 15 0 0 1-1-30q3-16 22-16 17 0 22 15a16 16 0 1 1 3 31Z" fill="#eef4ff"/>
+            <circle cy="-3" r="15" fill="#bed9ff"/><ellipse cy="-3" rx="6.5" ry="15"/><path d="M-14-8h28m-28 10h28"/>
+          </g>
+          <g id="ai-train" class="ai-art">
+            <ellipse cy="15" rx="22" ry="8" fill="#dce8fa"/>
+            <path d="M-22-16V15C-22 26 22 26 22 15V-16" fill="#c3d8ff"/>
+            <ellipse cy="-16" rx="22" ry="8" fill="#f3f7ff"/>
+            <path d="M-22-6C-22 5 22 5 22-6M-22 4C-22 15 22 15 22 4"/>
+            <rect x="0" y="1" width="26" height="26" rx="6" fill="#fff"/><path d="M6 20v-5m7 5V8m7 12v-9" stroke="#3367b8" stroke-width="3"/>
+          </g>
+
+          <g id="dl-gpu" class="ai-art">
+            <rect x="-27" y="-23" width="54" height="21" rx="5" fill="#dcecff"/>
+            <rect x="-27" y="2" width="54" height="21" rx="5" fill="#b7d8ff"/>
+            <path d="M-20-12h8m-8 25h8M-1-17v9m6-9v9m6-9v9m6-9v9M-1 8v9m6-9v9m6-9v9m6-9v9"/>
+          </g>
+          <g id="dl-object" class="ai-art">
+            <path d="M-24-15 0-27 24-15V13L0 27-24 13Z" fill="#ffe4bc"/>
+            <path d="M0-2 24-15V13L0 27Z" fill="#ffc482"/>
+            <path d="M-24-15 0-2V27M-12-21 12-9V1l-6 3V-6L-18-18" fill="#fff5de"/>
+          </g>
+          <g id="dl-vector" class="ai-art">
+            <ellipse cy="16" rx="22" ry="8" fill="#c6ebe2"/>
+            <path d="M-22-16V16C-22 27 22 27 22 16V-16" fill="#b2e6dc"/>
+            <ellipse cy="-16" rx="22" ry="8" fill="#f2fffb"/>
+            <path d="M-22-4C-22 7 22 7 22-4M-22 6C-22 17 22 17 22 6"/>
+            <path d="m4 20 14-13 7 17-21-4Z" fill="#fff"/>
+            <g fill="#51c9ad"><circle cx="4" cy="20" r="4"/><circle cx="18" cy="7" r="4"/><circle cx="25" cy="24" r="4"/></g>
+          </g>
+          <g id="dl-find" class="ai-art">
+            <rect x="-23" y="-25" width="37" height="46" rx="5" fill="#d8f7f1"/><path d="M-15-15H6m-21 8h10m-10 8h6m-6 8h4"/>
+            <circle cx="9" cy="6" r="13" fill="#fff"/><path d="m19 16 10 10" stroke-width="5"/><path d="M3 6l4 4 8-9" stroke="#008673" stroke-width="3"/>
+          </g>
+          <g id="dl-weights" class="ai-art">
+            <path d="M-24-14 0-26 24-14V13L0 26-24 13Z" fill="#e7e3ff"/>
+            <path d="M-13-6 9-11l4 17-21 6-5-18 26 12M-8 12 9-11" stroke="#7259c7"/>
+            <g fill="white"><circle cx="-13" cy="-6" r="4"/><circle cx="9" cy="-11" r="4"/><circle cx="13" cy="6" r="4"/><circle cx="-8" cy="12" r="4"/></g>
+          </g>
+        </defs>
+      </svg>
       <section id="ai-overview" hidden aria-labelledby="ai-map-title">
         <header class="ai-map-header">
-          <h2 id="ai-map-title">AI 보안의 구성 요소와 위험 영역</h2>
+          <h2 tabindex="-1" id="ai-map-title">AI 보안의 구성 요소와 위험 영역</h2>
           <div>
             <button type="button" data-action="ai-copy" aria-label="AI 보안 개념도 링크 복사"><i data-icon="link"></i>링크 복사</button>
             <button type="button" id="ai-fold" aria-expanded="true" aria-controls="ai-map-body"><span>접기</span><i data-icon="down"></i></button>
@@ -68,56 +151,6 @@
               <b>사내 AI 상담 서비스 <span>구성 예시</span></b>
               <button type="button" id="ai-all" aria-pressed="true">전체 경로</button>
             </div>
-            <svg class="ai-defs" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <g id="ai-person" class="ai-art">
-                  <circle cy="-17" r="10" fill="#ffdcbb"/><path d="M-10-16q-1-13 10-13T10-16q-5-5-7-6-5 5-13 6" fill="#393658"/>
-                  <path d="M-23 13V8q0-13 23-13T23 8v5z" fill="#a9bef4"/><path d="M-18 3h36l-3 21h-30z" fill="#f6f9ff"/><path d="M-22 24h44"/><circle cy="14" r="2.5" fill="#5145a7" stroke="none"/>
-                </g>
-                <g id="ai-chat" class="ai-art">
-                  <rect x="-26" y="-22" width="52" height="43" rx="5" fill="#f2f7ff"/><path d="M-26-11h52M-20-16.5h1m5 0h1m5 0h1"/>
-                  <path d="M-13-4h26v13H-3l-6 6V9h-4z" fill="#abcdfa"/><path d="M-7 2.5h1m5 0h1m5 0h1"/>
-                </g>
-                <g id="ai-bot" class="ai-art">
-                  <path d="M0-21v-7m-24 22h-4v14h5m47-14h4v14h-5M-9 22v6m18-6v6"/><circle cy="-29" r="3.7" fill="#b4a2ff"/>
-                  <rect x="-23" y="-19" width="46" height="40" rx="12" fill="#e6deff"/><rect x="-16" y="-9" width="32" height="19" rx="7" fill="#534298"/>
-                  <path d="M-7-2v5m14-5v5" stroke="white" stroke-width="3.4"/><path d="M-4 15h8"/>
-                </g>
-                <g id="ai-model" class="ai-art">
-                  <rect x="-22" y="-22" width="44" height="44" rx="8" fill="#ece6ff"/>
-                  <path d="M-12-22v-6M0-22v-6M12-22v-6M-12 22v6M0 22v6M12 22v6M-22-12h-6m6 12h-6m6 12h-6M22-12h6m-6 12h6m-6 12h6"/>
-                  <path d="M-2-14Q0-2 12 0 0 2-2 14-4 2-16 0-4-2-2-14Z" fill="#9782fa"/><path d="M10-15v8m-4-4h8" stroke="#6e45b9"/>
-                </g>
-                <g id="ai-cloud" class="ai-art">
-                  <path d="M-17 17a13 13 0 0 1-1-26 18 18 0 0 1 35-1 13.5 13.5 0 0 1 0 27Z" fill="#ffe4ec"/>
-                  <path d="M0-13Q2-3 12-1 2 1 0 11-2 1-12-1-2-3 0-13Z" fill="#ee8ab0"/>
-                </g>
-                <g id="ai-docs" class="ai-art">
-                  <path d="M-13-25h25l10 10v34h-35Z" fill="#f9fbff"/><path d="M12-25v10h10M-2-7h16M-2 0h16M-2 7H9"/>
-                  <path d="M-26 0v18c0 9 29 9 29 0V0" fill="#bcdafa"/><ellipse cx="-11.5" rx="14.5" ry="6" fill="#edf5ff"/><path d="M-26 9c0 8 29 8 29 0"/>
-                </g>
-                <g id="ai-gate" class="ai-art">
-                  <path d="M0-28 24-18V0Q23 19 0 28-23 19-24 0v-18Z" fill="#b5ede6"/>
-                  <path d="M-13 0h11m0 0 9-10h5M-2 0l9 10h5"/><g fill="#fff"><circle cx="-11" r="4"/><circle cx="10" cy="-10" r="4"/><circle cx="10" cy="10" r="4"/></g>
-                </g>
-                <g id="ai-orders" class="ai-art">
-                  <rect x="-24" y="-22" width="48" height="18" rx="4" fill="#daf4ef"/><rect x="-24" y="2" width="48" height="18" rx="4" fill="#b6e5df"/>
-                  <path d="M-16-13h2m6 0h2m13 0h9M-16 11h2m6 0h2m13 0h9"/>
-                </g>
-
-                <g id="ai-net" class="ai-art">
-                  <path d="M-23 18a15 15 0 0 1-1-30q3-16 22-16 17 0 22 15a16 16 0 1 1 3 31Z" fill="#eef4ff"/>
-                  <circle cy="-3" r="15" fill="#bed9ff"/><ellipse cy="-3" rx="6.5" ry="15"/><path d="M-14-8h28m-28 10h28"/>
-                </g>
-                <g id="ai-train" class="ai-art">
-                  <ellipse cy="15" rx="22" ry="8" fill="#dce8fa"/>
-                  <path d="M-22-16V15C-22 26 22 26 22 15V-16" fill="#c3d8ff"/>
-                  <ellipse cy="-16" rx="22" ry="8" fill="#f3f7ff"/>
-                  <path d="M-22-6C-22 5 22 5 22-6M-22 4C-22 15 22 15 22 4"/>
-                  <rect x="0" y="1" width="26" height="26" rx="6" fill="#fff"/><path d="M6 20v-5m7 5V8m7 12v-9" stroke="#3367b8" stroke-width="3"/>
-                </g>
-              </defs>
-            </svg>
             <div class="ai-topology" role="img" aria-label="상담 직원의 앱 접속은 ①, 상담 앱과 AI 에이전트 사이의 API는 ①②④, 모델 호출은 ①②입니다. 사내 문서 검색(RAG)과 에이전트의 외부 API·MCP 도구 호출은 각각 ①④입니다. 모델 학습용 API는 ①, 직원의 외부 AI 직접 이용은 ③입니다.">
               <svg class="ai-landscape" viewBox="0 0 820 520" aria-hidden="true">
                 <defs><marker id="ai-landscape-tip" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="9" refY="5" orient="auto-start-reverse"><path class="ai-tip" d="M0 0 10 5 0 10 2 5Z"/></marker></defs>
@@ -198,6 +231,145 @@
                 <span class="ai-points"><span>에이전트가 검색할 수 있는 문서와 호출할 수 있는 MCP 도구를 구분합니다.</span><span>사용자와 에이전트의 권한을 확인하고 도구 호출 이력을 남깁니다.</span></span>
               </button>
               <a href="#product/ai-gateway">AI Gateway <i data-icon="arrow"></i></a>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="ai-delivery" hidden aria-labelledby="dl-title">
+        <header class="ai-map-header">
+          <h2 tabindex="-1" id="dl-title">AI 딜리버리와 F5 제품 배치</h2>
+          <div>
+            <button type="button" data-action="dl-copy" aria-label="AI 딜리버리 개념도 링크 복사"><i data-icon="link"></i>링크 복사</button>
+            <button type="button" id="dl-fold" aria-expanded="true" aria-controls="dl-body"><span>접기</span><i data-icon="down"></i></button>
+          </div>
+        </header>
+        <div id="dl-body">
+          <div class="ai-stage">
+            <div class="ai-stage-bar">
+              <b>F5 + MinIO <span>구성 예시</span></b>
+              <div class="dl-modes" role="group" aria-label="AI 딜리버리 구간">
+                <button type="button" data-dl-focus="" aria-pressed="true">전체 경로</button>
+                <button type="button" data-dl-focus="training" aria-pressed="false">학습 · 배포</button>
+                <button type="button" data-dl-focus="inference" aria-pressed="false">추론 · RAG</button>
+              </div>
+            </div>
+            <div class="dl-context" aria-hidden="true">번호를 누르면 이곳에 제품명이 표시됩니다.</div>
+            <div class="ai-topology" role="img" aria-label="구성 예시입니다. ① XC HTTP Load Balancer는 사용자와 상담 앱 사이, ② NGINX Gateway Fabric은 상담 API와 검색 API 앞에 있습니다. 오케스트레이터와 추론 클러스터 사이에서 ③ F5 AI Gateway가 모델을 고르고 ④ BIG-IP Next for Kubernetes가 추론 Pod를 고릅니다. ③은 MCP 도구 호출도 관리합니다. ⑤ BIG-IP LTM은 학습 데이터와 모델, RAG 원문을 저장하는 MinIO의 S3 요청을 분산합니다.">
+              <svg class="ai-landscape" aria-hidden="true" viewBox="0 0 860 620">
+                <defs><marker id="dl-landscape-training" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="9" refY="5" orient="auto-start-reverse"><path class="dl-tip dl-training" d="M0 0 10 5 0 10 2 5Z"/></marker><marker id="dl-landscape-inference" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="9" refY="5" orient="auto-start-reverse"><path class="dl-tip dl-inference" d="M0 0 10 5 0 10 2 5Z"/></marker><marker id="dl-landscape-tools" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="9" refY="5" orient="auto-start-reverse"><path class="dl-tip dl-tools" d="M0 0 10 5 0 10 2 5Z"/></marker></defs>
+                <g class="dl-frame dl-training"><rect x="4" y="20" width="852" height="155" rx="16" class="dl-band dl-training"/><rect x="24" y="6" width="156" height="28" rx="14" class="dl-tab dl-training"/><text x="102" y="25" class="ai-banner">학습 · 미세 조정</text></g>
+                <g class="dl-frame dl-inference"><rect x="61" y="244" width="795" height="155" rx="16" class="dl-band dl-inference"/><rect x="166" y="230" width="130" height="28" rx="14" class="dl-tab dl-inference"/><text x="231" y="249" class="ai-banner">추론 서비스</text></g>
+                <g class="dl-frame dl-rag"><rect x="4" y="463" width="617" height="150" rx="16" class="dl-band dl-rag"/><rect x="112" y="449" width="158" height="28" rx="14" class="dl-tab dl-rag"/><text x="191" y="468" class="ai-banner">문서 검색 (RAG)</text></g>
+                <g class="dl-frame dl-tools"><rect x="675" y="463" width="181" height="150" rx="16" class="dl-band dl-tools"/><rect x="685" y="449" width="115" height="28" rx="14" class="dl-tab dl-tools"/><text x="742" y="468" class="ai-banner">외부 연동</text></g>
+                <g data-products="5" data-phase="training inference"><use href="#ai-docs" transform="translate(84 85) scale(1)"/><text x="84" y="132" class="ai-name">기업 데이터</text><text x="84" y="153" class="ai-small">문서 · DB · 센서</text></g>
+                <g data-products="5" data-phase="training"><use href="#ai-train" transform="translate(300 85) scale(1)"/><text x="300" y="132" class="ai-name">학습 저장소</text><text x="300" y="153" class="ai-small">MinIO AIStor</text></g>
+                <g data-products="5" data-phase="training"><use href="#dl-gpu" transform="translate(521 85) scale(1)"/><text x="521" y="132" class="ai-name">학습 클러스터</text><text x="521" y="153" class="ai-small">GPU 학습 · 튜닝</text></g>
+                <g data-products="5" data-phase="training"><use href="#dl-weights" transform="translate(765 85) scale(1)"/><text x="765" y="132" class="ai-name">모델 저장소</text><text x="765" y="153" class="ai-small">MinIO AIStor</text></g>
+                <g data-products="5" data-phase="training" data-link="ingest"><path class="dl-line dl-training" d="M121 85H260" marker-end="url(#dl-landscape-training)"/><text x="191" y="63" class="ai-caption">S3 수집</text><g class="ai-bubble z5" data-badge="5" transform="translate(191 85)"><title>BIG-IP LTM</title><circle r="14.5"/><text y="5">5</text></g></g>
+                <g data-products="5" data-phase="training" data-link="read"><path class="dl-line dl-training" d="M338 85H480" marker-end="url(#dl-landscape-training)"/><text x="409" y="63" class="ai-caption">데이터 읽기</text><g class="ai-bubble z5" data-badge="5" transform="translate(409 85)"><title>BIG-IP LTM</title><circle r="14.5"/><text y="5">5</text></g></g>
+                <g data-products="5" data-phase="training" data-link="save"><path class="dl-line dl-training" d="M562 85H725" marker-end="url(#dl-landscape-training)"/><text x="644" y="63" class="ai-caption">모델 저장</text><g class="ai-bubble z5" data-badge="5" transform="translate(644 85)"><title>BIG-IP LTM</title><circle r="14.5"/><text y="5">5</text></g></g>
+                <g data-products="5" data-phase="training" data-link="load"><path class="dl-line dl-training" d="M765 162V266" marker-end="url(#dl-landscape-training)"/><text x="704" y="216" class="ai-caption">모델 로드</text><g class="ai-bubble z5" data-badge="5" transform="translate(765 210)"><title>BIG-IP LTM</title><circle r="14.5"/><text y="5">5</text></g></g>
+                <g data-products="1" data-phase="inference"><use href="#ai-person" transform="translate(121 307) scale(1)"/><text x="121" y="354" class="ai-name">사용자</text><text x="121" y="375" class="ai-small">브라우저</text></g>
+                <g data-products="12" data-phase="inference"><use href="#ai-chat" transform="translate(300 307) scale(1)"/><text x="300" y="354" class="ai-name">프런트엔드</text><text x="300" y="375" class="ai-small">AI 상담 앱</text></g>
+                <g data-products="234" data-phase="inference"><use href="#ai-bot" transform="translate(521 307) scale(1)"/><text x="521" y="354" class="ai-name">오케스트레이터</text><text x="521" y="375" class="ai-small">LLM · 에이전트</text></g>
+                <g data-products="345" data-phase="training inference"><use href="#ai-model" transform="translate(765 307) scale(1)"/><text x="765" y="354" class="ai-name">추론 클러스터</text><text x="765" y="375" class="ai-small">GPU · 모델 Pod</text></g>
+                <g data-products="1" data-phase="inference" data-link="web"><path class="dl-line dl-inference" d="M156 307H262" marker-end="url(#dl-landscape-inference)" marker-start="url(#dl-landscape-inference)"/><text x="209" y="284" class="ai-caption">HTTPS</text><g class="ai-bubble z1" data-badge="1" transform="translate(209 307)"><title>XC HTTP Load Balancer</title><circle r="14.5"/><text y="5">1</text></g></g>
+                <g data-products="2" data-phase="inference" data-link="chat"><path class="dl-line dl-inference" d="M338 307H480" marker-end="url(#dl-landscape-inference)" marker-start="url(#dl-landscape-inference)"/><text x="409" y="284" class="ai-caption">상담 API</text><g class="ai-bubble z2" data-badge="2" transform="translate(409 307)"><title>NGINX Gateway Fabric</title><circle r="14.5"/><text y="5">2</text></g></g>
+                <g data-products="34" data-phase="inference" data-link="inference"><path class="dl-line dl-inference" d="M562 307H724" marker-end="url(#dl-landscape-inference)" marker-start="url(#dl-landscape-inference)"/><text x="643" y="284" class="ai-caption">모델 호출</text><g class="ai-bubble z3" data-badge="3" transform="translate(626.5 307)"><title>F5 AI Gateway</title><circle r="14.5"/><text y="5">3</text></g><g class="ai-bubble z4" data-badge="4" transform="translate(659.5 307)"><title>BIG-IP Next for Kubernetes</title><circle r="14.5"/><text y="5">4</text></g></g>
+                <g data-products="5" data-phase="inference" data-link="documents"><path class="dl-line dl-inference" d="M84 162V187Q84 199 72 199H42Q30 199 30 211V506Q30 521 45 521H54" marker-end="url(#dl-landscape-inference)"/><text x="117" y="221" class="ai-caption">원문 적재</text><g class="ai-bubble z5" data-badge="5" transform="translate(30 220)"><title>BIG-IP LTM</title><circle r="14.5"/><text y="5">5</text></g></g>
+                <g data-products="5" data-phase="inference"><use href="#dl-object" transform="translate(91 521) scale(1)"/><text x="91" y="568" class="ai-name">RAG 원문</text><text x="91" y="589" class="ai-small">MinIO AIStor</text></g>
+                <g data-products="5" data-phase="inference"><use href="#dl-vector" transform="translate(300 521) scale(1)"/><text x="300" y="568" class="ai-name">문서 색인</text><text x="300" y="589" class="ai-small">임베딩 · 벡터 DB</text></g>
+                <g data-products="2" data-phase="inference"><use href="#dl-find" transform="translate(521 521) scale(1)"/><text x="521" y="568" class="ai-name">검색 서비스</text><text x="521" y="589" class="ai-small">관련 문서 반환</text></g>
+                <g data-products="3" data-phase="inference"><use href="#ai-orders" transform="translate(765 521) scale(1)"/><text x="765" y="568" class="ai-name">업무 시스템</text><text x="765" y="589" class="ai-small">MCP 서버</text></g>
+                <g data-products="5" data-phase="inference" data-link="index"><path class="dl-line dl-inference" d="M129 521H260" marker-end="url(#dl-landscape-inference)"/><text x="195" y="498" class="ai-caption">원문 읽기</text><g class="ai-bubble z5" data-badge="5" transform="translate(195 521)"><title>BIG-IP LTM</title><circle r="14.5"/><text y="5">5</text></g></g>
+                <g data-products="2" data-phase="inference" data-link="retrieve"><path class="dl-line dl-inference" d="M521 385V481" marker-end="url(#dl-landscape-inference)" marker-start="url(#dl-landscape-inference)"/><text x="461" y="438" class="ai-caption">검색 API</text><g class="ai-bubble z2" data-badge="2" transform="translate(521 432)"><title>NGINX Gateway Fabric</title><circle r="14.5"/><text y="5">2</text></g></g>
+                <g data-products="" data-phase="inference" data-link="vector"><path class="dl-line dl-inference" d="M479 521H341" marker-end="url(#dl-landscape-inference)" marker-start="url(#dl-landscape-inference)"/><text x="409" y="498" class="ai-caption">유사도 검색</text></g>
+                <g data-products="3" data-phase="inference" data-link="tools"><path class="dl-line dl-tools" d="M562 326H629Q644 326 644 341V417Q644 432 659 432H814Q831 432 831 450V505Q831 521 815 521H801" marker-end="url(#dl-landscape-tools)" marker-start="url(#dl-landscape-tools)"/><text x="762" y="425" class="ai-caption">도구 호출</text><g class="ai-bubble z3" data-badge="3" transform="translate(703 432)"><title>F5 AI Gateway</title><circle r="14.5"/><text y="5">3</text></g></g>
+              </svg>
+              <svg class="ai-portrait" aria-hidden="true" viewBox="0 0 360 938">
+                <defs><marker id="dl-portrait-training" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="9" refY="5" orient="auto-start-reverse"><path class="dl-tip dl-training" d="M0 0 10 5 0 10 2 5Z"/></marker><marker id="dl-portrait-inference" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="9" refY="5" orient="auto-start-reverse"><path class="dl-tip dl-inference" d="M0 0 10 5 0 10 2 5Z"/></marker><marker id="dl-portrait-tools" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="9" refY="5" orient="auto-start-reverse"><path class="dl-tip dl-tools" d="M0 0 10 5 0 10 2 5Z"/></marker></defs>
+                <g class="dl-frame dl-training"><rect x="4" y="18" width="352" height="246" rx="16" class="dl-band dl-training"/><rect x="18" y="4" width="122" height="28" rx="14" class="dl-tab dl-training"/><text x="79" y="23" class="ai-banner">학습 · 미세 조정</text></g>
+                <g class="dl-frame dl-inference"><rect x="4" y="308" width="352" height="293" rx="16" class="dl-band dl-inference"/><rect x="188" y="294" width="119" height="28" rx="14" class="dl-tab dl-inference"/><text x="247" y="313" class="ai-banner">추론 서비스</text></g>
+                <g class="dl-frame dl-rag"><rect x="4" y="680" width="352" height="251" rx="16" class="dl-band dl-rag"/><rect x="18" y="666" width="132" height="28" rx="14" class="dl-tab dl-rag"/><text x="84" y="685" class="ai-banner">문서 검색 (RAG)</text></g>
+                <g data-products="5" data-phase="training"><use href="#ai-docs" transform="translate(79 61) scale(0.74)"/><text x="79" y="97" class="ai-name">기업 데이터</text><text x="79" y="114" class="ai-small">문서 · DB · 센서</text></g>
+                <g data-products="5" data-phase="training"><use href="#ai-train" transform="translate(268 61) scale(0.74)"/><text x="268" y="97" class="ai-name">학습 저장소</text><text x="268" y="114" class="ai-small">MinIO AIStor</text></g>
+                <g data-products="5" data-phase="training"><use href="#dl-gpu" transform="translate(268 193) scale(0.74)"/><text x="268" y="229" class="ai-name">학습 클러스터</text><text x="268" y="246" class="ai-small">GPU 학습 · 튜닝</text></g>
+                <g data-products="5" data-phase="training"><use href="#dl-weights" transform="translate(79 193) scale(0.74)"/><text x="79" y="229" class="ai-name">모델 저장소</text><text x="79" y="246" class="ai-small">MinIO AIStor</text></g>
+                <g data-products="5" data-phase="training" data-link="ingest"><path class="dl-line dl-training" d="M109 61H236" marker-end="url(#dl-portrait-training)"/><text x="174" y="44" class="ai-caption">S3 수집</text><g class="ai-bubble z5" data-badge="5" transform="translate(174 61)"><title>BIG-IP LTM</title><circle r="12.5"/><text y="5">5</text></g></g>
+                <g data-products="5" data-phase="training" data-link="read"><path class="dl-line dl-training" d="M268 119V164" marker-end="url(#dl-portrait-training)"/><text x="209" y="147" class="ai-caption">데이터 읽기</text><g class="ai-bubble z5" data-badge="5" transform="translate(268 142)"><title>BIG-IP LTM</title><circle r="12.5"/><text y="5">5</text></g></g>
+                <g data-products="5" data-phase="training" data-link="save"><path class="dl-line dl-training" d="M236 193H110" marker-end="url(#dl-portrait-training)"/><text x="174" y="176" class="ai-caption">모델 저장</text><g class="ai-bubble z5" data-badge="5" transform="translate(174 193)"><title>BIG-IP LTM</title><circle r="12.5"/><text y="5">5</text></g></g>
+                <g data-products="5" data-phase="training" data-link="load"><path class="dl-line dl-training" d="M79 253V323" marker-end="url(#dl-portrait-training)"/><text x="131" y="290" class="ai-caption">모델 로드</text><g class="ai-bubble z5" data-badge="5" transform="translate(79 286)"><title>BIG-IP LTM</title><circle r="12.5"/><text y="5">5</text></g></g>
+                <g data-products="1" data-phase="inference"><use href="#ai-person" transform="translate(79 484) scale(0.74)"/><text x="79" y="520" class="ai-name">사용자</text><text x="79" y="537" class="ai-small">브라우저</text></g>
+                <g data-products="12" data-phase="inference"><use href="#ai-chat" transform="translate(268 484) scale(0.74)"/><text x="268" y="520" class="ai-name">프런트엔드</text><text x="268" y="537" class="ai-small">AI 상담 앱</text></g>
+                <g data-products="234" data-phase="inference"><use href="#ai-bot" transform="translate(268 354) scale(0.74)"/><text x="268" y="390" class="ai-name">오케스트레이터</text><text x="268" y="407" class="ai-small">LLM · 에이전트</text></g>
+                <g data-products="345" data-phase="training inference"><use href="#ai-model" transform="translate(79 354) scale(0.74)"/><text x="79" y="390" class="ai-name">추론 클러스터</text><text x="79" y="407" class="ai-small">GPU · 모델 Pod</text></g>
+                <g data-products="1" data-phase="inference" data-link="web"><path class="dl-line dl-inference" d="M109 484H236" marker-end="url(#dl-portrait-inference)" marker-start="url(#dl-portrait-inference)"/><text x="174" y="465" class="ai-caption">HTTPS</text><g class="ai-bubble z1" data-badge="1" transform="translate(174 484)"><title>XC HTTP Load Balancer</title><circle r="12.5"/><text y="5">1</text></g></g>
+                <g data-products="2" data-phase="inference" data-link="chat"><path class="dl-line dl-inference" d="M268 453V415" marker-end="url(#dl-portrait-inference)" marker-start="url(#dl-portrait-inference)"/><text x="216" y="440" class="ai-caption">상담 API</text><g class="ai-bubble z2" data-badge="2" transform="translate(268 435)"><title>NGINX Gateway Fabric</title><circle r="12.5"/><text y="5">2</text></g></g>
+                <g data-products="34" data-phase="inference" data-link="inference"><path class="dl-line dl-inference" d="M236 354H110" marker-end="url(#dl-portrait-inference)" marker-start="url(#dl-portrait-inference)"/><text x="174" y="335" class="ai-caption">모델 호출</text><g class="ai-bubble z3" data-badge="3" transform="translate(160 354)"><title>F5 AI Gateway</title><circle r="12.5"/><text y="5">3</text></g><g class="ai-bubble z4" data-badge="4" transform="translate(188 354)"><title>BIG-IP Next for Kubernetes</title><circle r="12.5"/><text y="5">4</text></g></g>
+                <g data-products="5" data-phase="inference"><use href="#ai-docs" transform="translate(79 725) scale(0.74)"/><text x="79" y="761" class="ai-name">기업 데이터</text><text x="79" y="778" class="ai-small">문서 · DB · 센서</text></g>
+                <g data-products="5" data-phase="inference"><use href="#dl-object" transform="translate(79 858) scale(0.74)"/><text x="79" y="894" class="ai-name">RAG 원문</text><text x="79" y="911" class="ai-small">MinIO AIStor</text></g>
+                <g data-products="5" data-phase="inference"><use href="#dl-vector" transform="translate(268 858) scale(0.74)"/><text x="268" y="894" class="ai-name">문서 색인</text><text x="268" y="911" class="ai-small">임베딩 · 벡터 DB</text></g>
+                <g data-products="2" data-phase="inference"><use href="#dl-find" transform="translate(268 725) scale(0.74)"/><text x="268" y="761" class="ai-name">검색 서비스</text><text x="268" y="778" class="ai-small">관련 문서 반환</text></g>
+                <g data-products="5" data-phase="inference" data-link="documents"><path class="dl-line dl-inference" d="M79 784V827" marker-end="url(#dl-portrait-inference)"/><text x="132" y="810" class="ai-caption">원문 적재</text><g class="ai-bubble z5" data-badge="5" transform="translate(79 805)"><title>BIG-IP LTM</title><circle r="12.5"/><text y="5">5</text></g></g>
+                <g data-products="5" data-phase="inference" data-link="index"><path class="dl-line dl-inference" d="M110 858H236" marker-end="url(#dl-portrait-inference)"/><text x="174" y="840" class="ai-caption">원문 읽기</text><g class="ai-bubble z5" data-badge="5" transform="translate(174 858)"><title>BIG-IP LTM</title><circle r="12.5"/><text y="5">5</text></g></g>
+                <g data-products="" data-phase="inference" data-link="vector"><path class="dl-line dl-inference" d="M268 789V826" marker-end="url(#dl-portrait-inference)" marker-start="url(#dl-portrait-inference)"/><text x="216" y="812" class="ai-caption">유사도 검색</text></g>
+                <g data-products="23" data-phase="inference"><path class="dl-line dl-inference" marker-start="url(#dl-portrait-inference)" d="M298 354H326Q341 354 341 369V577"/></g>
+                <g data-products="2" data-phase="inference" data-link="retrieve"><path class="dl-line dl-inference" d="M341 577V627Q341 641 327 641H282Q268 641 268 655V693" marker-end="url(#dl-portrait-inference)"/><text x="215" y="646" class="ai-caption">검색 API</text><g class="ai-bubble z2" data-badge="2" transform="translate(268 641)"><title>NGINX Gateway Fabric</title><circle r="12.5"/><text y="5">2</text></g></g>
+                <g data-products="3" data-phase="inference"><use href="#ai-orders" transform="translate(35 577) scale(.65)"/><text x="100" y="573" class="ai-name">업무 시스템</text><text x="100" y="591" class="ai-small">MCP 서버</text></g>
+                <g data-products="3" data-phase="inference" data-link="tools"><path class="dl-line dl-tools" d="M341 577H152" marker-end="url(#dl-portrait-tools)"/><text x="236" y="560" class="ai-caption">도구 호출</text><g class="ai-bubble z3" data-badge="3" transform="translate(236 577)"><title>F5 AI Gateway</title><circle r="12.5"/><text y="5">3</text></g></g>
+              </svg>
+            </div>
+            <div class="dl-references">
+              <span>참고 자료</span>
+              <a target="_blank" rel="noopener" href="https://www.f5.com/content/dam/f5/corp/global/pdf/solution-overview/f5-and-minio-ai-infrastructure.pdf#page=2">F5 · MinIO 구성도 <i data-icon="outside"></i></a>
+              <a target="_blank" rel="noopener" href="https://www.f5.com/solutions/use-cases/enterprise-ai-factories-deliver-and-secure-private-ai">F5 AI 인프라 <i data-icon="outside"></i></a>
+            </div>
+            <div class="ai-readout" aria-live="polite" aria-atomic="true">
+              <p><b>제품 배치</b> 번호를 누르면 해당 제품이 배치된 구간이 강조됩니다. ③은 모델을 고르고 ④는 그 모델을 실행할 서버를 선택합니다. 점선은 외부 도구 호출입니다.</p>
+              <p hidden data-note="training"><b>학습 · 배포</b> 학습 클러스터가 MinIO에서 데이터를 읽고 학습한 모델을 저장합니다. 추론 서버는 배포할 모델을 불러옵니다. 각 저장소 앞에서 ⑤가 S3 요청을 분산합니다.</p>
+              <p hidden data-note="inference"><b>추론 · RAG</b> 상담 앱이 보낸 질문으로 관련 문서를 찾습니다. 오케스트레이터가 질문에 검색 결과를 더하면 ③이 모델을 선택하고 ④가 추론 Pod로 요청을 보냅니다.</p>
+              <p hidden data-note="1"><b>1 · XC HTTP Load Balancer</b> 사용자가 상담 사이트를 열면 XC가 서비스 도메인으로 들어온 요청을 프런트엔드 서버 풀로 보냅니다.</p>
+              <p hidden data-note="2"><b>2 · NGINX Gateway Fabric</b> 앱의 상담 요청은 오케스트레이터로, 오케스트레이터의 문서 조회는 검색 서비스로 보냅니다. 이 예시에서는 두 API 모두 HTTPRoute를 사용합니다.</p>
+              <p hidden data-note="3"><b>3 · F5 AI Gateway</b> 상담에 쓸 모델과 도구를 정합니다. 예를 들어 주문 조회는 허용하고 취소는 제한합니다. 선택한 모델의 토큰 사용량도 팀별로 확인할 수 있습니다.</p>
+              <p hidden data-note="4"><b>4 · BIG-IP Next for Kubernetes</b> 버전 2.4에서 InferencePool에 F5 Endpoint Picker를 연결한 예시입니다. ③이 사용할 모델을 정하면 ④가 해당 모델을 실행할 Pod를 선택합니다.</p>
+              <p hidden data-note="5"><b>5 · BIG-IP LTM</b> 저장소별 가상 IP로 S3 요청을 받습니다. 학습 클러스터는 데이터 세트를 읽고 모델을 저장합니다. 추론 서버는 배포할 모델을, 색인 작업은 원문을 읽습니다.</p>
+            </div>
+          </div>
+          <div class="ai-key">
+            <div class="ai-zone z1">
+              <button type="button" data-dl-focus="1" aria-pressed="false">
+                <span class="ai-number">1</span><strong>XC HTTP Load Balancer</strong>
+                <span class="ai-points">사용자와 웹 앱 사이에서 HTTPS 요청을 받아 앱 서버 풀로 분산합니다.</span>
+              </button>
+              <a href="#product/xc-lb" aria-label="XC HTTP Load Balancer 상세 보기">제품 상세 <i data-icon="arrow"></i></a>
+            </div>
+            <div class="ai-zone z2">
+              <button type="button" data-dl-focus="2" aria-pressed="false">
+                <span class="ai-number">2</span><strong>NGINX Gateway Fabric</strong>
+                <span class="ai-points">Kubernetes에서 상담 API와 RAG 검색 API를 호스트·경로별로 연결합니다.</span>
+              </button>
+              <a href="#product/nginx-gateway" aria-label="NGINX Gateway Fabric 상세 보기">제품 상세 <i data-icon="arrow"></i></a>
+            </div>
+            <div class="ai-zone z3">
+              <button type="button" data-dl-focus="3" aria-pressed="false">
+                <span class="ai-number">3</span><strong>F5 AI Gateway</strong>
+                <span class="ai-points">팀에 허용된 모델로 요청을 보내고 MCP로 호출할 수 있는 업무 도구를 제한합니다.</span>
+              </button>
+              <a href="#product/ai-gateway" aria-label="F5 AI Gateway 상세 보기">제품 상세 <i data-icon="arrow"></i></a>
+            </div>
+            <div class="ai-zone z4">
+              <button type="button" data-dl-focus="4" aria-pressed="false">
+                <span class="ai-number">4</span><strong>BIG-IP Next for Kubernetes</strong>
+                <span class="ai-points">같은 모델을 실행하는 여러 Pod 중에서 대기 요청 수와 처리 부하를 보고 전달 대상을 고릅니다.</span>
+              </button>
+              <a href="#product/k8s" aria-label="BIG-IP Next for Kubernetes 상세 보기">제품 상세 <i data-icon="arrow"></i></a>
+            </div>
+            <div class="ai-zone z5">
+              <button type="button" data-dl-focus="5" aria-pressed="false">
+                <span class="ai-number">5</span><strong>BIG-IP LTM</strong>
+                <span class="ai-points">MinIO AIStor 앞에서 학습 데이터, 모델 파일과 RAG 원문을 읽고 쓰는 S3 요청을 정상 노드로 분산합니다.</span>
+              </button>
+              <a href="#product/ltm" aria-label="BIG-IP LTM 상세 보기">제품 상세 <i data-icon="arrow"></i></a>
             </div>
           </div>
         </div>
