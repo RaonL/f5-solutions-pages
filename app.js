@@ -2219,6 +2219,36 @@ function updateCounts(){
  $('tray').hidden=!chosen.length||page==='compare'||page==='cases'||page==='hardware';
  $('tray').innerHTML=`<div class="tray-info"><strong>비교 선택 ${chosen.length} / 3</strong>${chosen.map(id=>`<button data-compare="${id}" aria-label="${esc(byId.get(id).name)} 비교 해제">${esc(byId.get(id).name)} ${icon('x')}</button>`).join('')}</div><a class="btn primary" href="#compare">비교하기 ${icon('arrow')}</a>`
 }
+// AI security overview is an illustration in the catalog, not a product slot.
+const aiMap=$('ai-overview');
+function expandAI(open){
+ $('ai-fold').setAttribute('aria-expanded',String(open));
+ $('ai-fold').querySelector('span').textContent=open?'접기':'펼치기';
+ $('ai-map-body').hidden=!open;
+}
+function highlightAI(zone){
+ $('ai-all').setAttribute('aria-pressed',String(!zone));
+ all('#ai-overview [data-ai-zone]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.aiZone===zone)));
+ all('#ai-overview [data-area]').forEach(g=>g.classList.toggle('ai-muted',!!zone&&!g.dataset.area.includes(zone)));
+ all('#ai-overview .ai-readout p').forEach((p,i)=>p.hidden=i!==Number(zone));
+}
+function aiMapHash(zone){
+ return '#ai-overview'+(zone?'/'+zone:'');
+}
+function selectAI(zone){
+ highlightAI(zone);
+ history.replaceState(null,'',aiMapHash(zone));
+ const stage=aiMap.querySelector('.ai-stage');
+ if(stage.getBoundingClientRect().top<0)stage.scrollIntoView({block:'start'});
+}
+$('ai-fold').onclick=()=>expandAI($('ai-map-body').hidden);
+$('ai-all').onclick=()=>selectAI('');
+all('[data-ai-zone]').forEach(b=>b.onclick=()=>selectAI(b.getAttribute('aria-pressed')==='true'?'':b.dataset.aiZone));
+function showAIOverview(enabled){
+ aiMap.hidden=!enabled;
+ if(!enabled&&location.hash.startsWith('#ai-overview'))history.replaceState(null,'','#explore');
+}
+
 function catalog(){
  const favorites=page==='saved';
  const tokens=query.trim().split(/\s+/).map(norm).filter(Boolean);
@@ -2240,6 +2270,7 @@ function catalog(){
    return `<button data-filter="${id}" data-cat="${id}" aria-pressed="${category===id}">${id==='all'?'':'<span class="dot"></span>'}${label}<small>${count}</small></button>`
  }).join('');
  $('filters').scrollLeft=oldScroll;
+ showAIOverview(!favorites&&category==='ai'&&!tokens.length);
  const filtered=results.filter(p=>category==='all'||p.category===category);
  const cmp=(a,b)=>a.name.localeCompare(b.name,'en');
  if($('sort').value==='standard'&&tokens.some(t=>['pqc','양자','양자내성','양자내성암호','mlkem','x25519mlkem768'].includes(t)))filtered.sort((a,b)=>Number(b.id==='pqc')-Number(a.id==='pqc'));
@@ -2425,9 +2456,18 @@ function route(){
  $('hero').hidden=page!=='explore';$('catalog').hidden=!browsing;$('page').hidden=browsing;
  all('[data-page]').forEach(el=>el.dataset.page===page?el.setAttribute('aria-current','page'):el.removeAttribute('aria-current'));
  if(!closing){category='all';limit=12;query='';$('q').value='';$('filters').scrollLeft=0}
+ const aiPage=path==='ai-overview';
+ if(aiPage){
+   category='ai';query='';$('q').value='';
+   if(!closing)expandAI(true);
+   highlightAI(/^[1-4]$/.test(params)?params:'');
+ }
  if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else compare();
  updateCounts();
- if(!closing)window.scrollTo(0,0);
+ if(!closing&&aiPage){
+   $('filter-row').scrollIntoView({block:'start'});
+   document.querySelector('[data-filter="ai"]').scrollIntoView({block:'nearest',inline:'nearest'});
+ }else if(!closing)window.scrollTo(0,0);
  if(closing && referrerEl){
    const target=all(guideSelector).find(el=>el.href===referrerEl.href && el.getClientRects().length);
    target?.focus({preventScroll:true});
@@ -2466,9 +2506,15 @@ document.addEventListener('click',e=>{
  }
  if(d.zoom!==undefined)Brochure.zoom(Number(d.zoom));
  if(d.filter){
-   category=d.filter;limit=12;catalog();
+   category=d.filter;limit=12;
+   if(category==='ai'&&page==='explore'&&!query.trim()){
+     expandAI(true);highlightAI('');
+     history.replaceState(null,'',aiMapHash(''));
+   }
+   catalog();
    const active=document.querySelector('[data-filter][aria-pressed=true]');
    active.focus({preventScroll:true});
+   if(!aiMap.hidden)$('filter-row').scrollIntoView({block:'start'});
    if(innerWidth<=940)active.scrollIntoView({block:'nearest',inline:'nearest'});
  }
  if(d.view){view=d.view;write('view',view);catalog()}
@@ -2486,6 +2532,7 @@ document.addEventListener('click',e=>{
    case 'top':window.scrollTo({top:0,behavior:'smooth'});break;
    case 'reset':if(page==='saved'&&!saved.length)location.hash='explore';else search('');break;
    case 'close':closeDetail();break;
+   case 'ai-copy':copy(location.href.split('#')[0]+aiMapHash(aiMap.querySelector('[data-ai-zone][aria-pressed=true]')?.dataset.aiZone));break;
    case 'copy':copy(location.href);break;
    case 'share':copy(location.href.split('#')[0]+'#compare/'+chosen.join(','));break;
    case 'clear':chosen=[];write('compare',[]);syncCompareURL();compare();break;

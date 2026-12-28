@@ -9,9 +9,9 @@
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="field.webp" as="image">
-<link rel="stylesheet" href="style.css?v=rseries-1224g">
+<link rel="stylesheet" href="style.css?v=ai-map-1228a">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<script defer src="app.js?v=rseries-1224g"></script>
+<script defer src="app.js?v=ai-map-1228a"></script>
 </head>
 <body>
 <a href="#main" class="skip">본문으로 이동</a>
@@ -54,6 +54,142 @@
         <div class="filters" id="filters" role="group" aria-label="제품군"></div>
       </div>
       <a id="xc-intro" href="#product/xc-overview" hidden><span>F5 Distributed Cloud</span><b>XC 전체 소개와 도입 전후 비교 <i data-icon="arrow"></i></b></a>
+      <section id="ai-overview" hidden aria-labelledby="ai-map-title">
+        <header class="ai-map-header">
+          <h2 id="ai-map-title">AI 보안의 구성 요소와 위험 영역</h2>
+          <div>
+            <button type="button" data-action="ai-copy" aria-label="AI 보안 개념도 링크 복사"><i data-icon="link"></i>링크 복사</button>
+            <button type="button" id="ai-fold" aria-expanded="true" aria-controls="ai-map-body"><span>접기</span><i data-icon="down"></i></button>
+          </div>
+        </header>
+        <div id="ai-map-body">
+          <div class="ai-stage">
+            <div class="ai-stage-bar">
+              <b>사내 고객 상담 서비스 <span>구성 예시</span></b>
+              <button type="button" id="ai-all" aria-pressed="true">전체 경로</button>
+            </div>
+            <svg class="ai-defs" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <g id="ai-person" class="ai-art">
+                  <circle cy="-17" r="10" fill="#ffdcbb"/><path d="M-10-16q-1-13 10-13T10-16q-5-5-7-6-5 5-13 6" fill="#393658"/>
+                  <path d="M-23 13V8q0-13 23-13T23 8v5z" fill="#a9bef4"/><path d="M-18 3h36l-3 21h-30z" fill="#f6f9ff"/><path d="M-22 24h44"/><circle cy="14" r="2.5" fill="#5145a7" stroke="none"/>
+                </g>
+                <g id="ai-chat" class="ai-art">
+                  <rect x="-26" y="-22" width="52" height="43" rx="5" fill="#f2f7ff"/><path d="M-26-11h52M-20-16.5h1m5 0h1m5 0h1"/>
+                  <path d="M-13-4h26v13H-3l-6 6V9h-4z" fill="#abcdfa"/><path d="M-7 2.5h1m5 0h1m5 0h1"/>
+                </g>
+                <g id="ai-bot" class="ai-art">
+                  <path d="M0-21v-7m-24 22h-4v14h5m47-14h4v14h-5M-9 22v6m18-6v6"/><circle cy="-29" r="3.7" fill="#b4a2ff"/>
+                  <rect x="-23" y="-19" width="46" height="40" rx="12" fill="#e6deff"/><rect x="-16" y="-9" width="32" height="19" rx="7" fill="#534298"/>
+                  <path d="M-7-2v5m14-5v5" stroke="white" stroke-width="3.4"/><path d="M-4 15h8"/>
+                </g>
+                <g id="ai-model" class="ai-art">
+                  <rect x="-22" y="-22" width="44" height="44" rx="8" fill="#ece6ff"/>
+                  <path d="M-12-22v-6M0-22v-6M12-22v-6M-12 22v6M0 22v6M12 22v6M-22-12h-6m6 12h-6m6 12h-6M22-12h6m-6 12h6m-6 12h6"/>
+                  <path d="M-2-14Q0-2 12 0 0 2-2 14-4 2-16 0-4-2-2-14Z" fill="#9782fa"/><path d="M10-15v8m-4-4h8" stroke="#6e45b9"/>
+                </g>
+                <g id="ai-cloud" class="ai-art">
+                  <path d="M-17 17a13 13 0 0 1-1-26 18 18 0 0 1 35-1 13.5 13.5 0 0 1 0 27Z" fill="#ffe4ec"/>
+                  <path d="M0-13Q2-3 12-1 2 1 0 11-2 1-12-1-2-3 0-13Z" fill="#ee8ab0"/>
+                </g>
+                <g id="ai-docs" class="ai-art">
+                  <path d="M-13-25h25l10 10v34h-35Z" fill="#f9fbff"/><path d="M12-25v10h10M-2-7h16M-2 0h16M-2 7H9"/>
+                  <path d="M-26 0v18c0 9 29 9 29 0V0" fill="#bcdafa"/><ellipse cx="-11.5" rx="14.5" ry="6" fill="#edf5ff"/><path d="M-26 9c0 8 29 8 29 0"/>
+                </g>
+                <g id="ai-gate" class="ai-art">
+                  <path d="M0-28 24-18V0Q23 19 0 28-23 19-24 0v-18Z" fill="#b5ede6"/>
+                  <path d="M-13 0h11m0 0 9-10h5M-2 0l9 10h5"/><g fill="#fff"><circle cx="-11" r="4"/><circle cx="10" cy="-10" r="4"/><circle cx="10" cy="10" r="4"/></g>
+                </g>
+                <g id="ai-orders" class="ai-art">
+                  <rect x="-24" y="-22" width="48" height="18" rx="4" fill="#daf4ef"/><rect x="-24" y="2" width="48" height="18" rx="4" fill="#b6e5df"/>
+                  <path d="M-16-13h2m6 0h2m13 0h9M-16 11h2m6 0h2m13 0h9"/>
+                </g>
+              </defs>
+            </svg>
+            <div class="ai-topology" role="img" aria-label="직원은 사내 상담 앱의 API를 통해 AI 에이전트에 요청합니다. 에이전트는 사내 문서를 검색하고 언어 모델과 질문과 답변을 주고받으며, MCP 게이트웨이를 거쳐 주문 정보를 조회합니다. 직원이 외부 AI를 직접 사용하는 경로도 있습니다.">
+              <svg class="ai-landscape" viewBox="0 0 800 430" aria-hidden="true">
+                <defs><marker id="ai-w1" class="z1" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="9" refY="5" orient="auto-start-reverse"><path fill="var(--zone)" d="M0 0 10 5 0 10 2.2 5Z"/></marker><marker id="ai-w2" class="z2" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="9" refY="5" orient="auto-start-reverse"><path fill="var(--zone)" d="M0 0 10 5 0 10 2.2 5Z"/></marker><marker id="ai-w3" class="z3" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="9" refY="5" orient="auto-start-reverse"><path fill="var(--zone)" d="M0 0 10 5 0 10 2.2 5Z"/></marker><marker id="ai-w4" class="z4" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="9" refY="5" orient="auto-start-reverse"><path fill="var(--zone)" d="M0 0 10 5 0 10 2.2 5Z"/></marker></defs>
+                <g data-area="124" class=""><rect class="ai-service" x="219" y="125" width="554" height="158" rx="20"/><rect x="247" y="110" width="141" height="30" rx="15" fill="#514096"/><text x="317" y="131" class="ai-banner">사내 AI 서비스</text></g>
+                <g data-area="1234" class=""><use href="#ai-person" transform="translate(70 49) scale(1)"/><text x="70" y="101" class="ai-name">상담 직원</text></g>
+                <g data-area="3" class=""><rect x="529" y="10" width="244" height="84" rx="16" class="ai-outside"/><use href="#ai-cloud" transform="translate(575 52)"/><text x="680" y="46" class="ai-name">퍼블릭 AI 서비스</text><text x="680" y="71" class="ai-small">ChatGPT · Gemini 등</text></g>
+                <g data-area="3" class="z3"><path class="ai-wire" d="M114 52H526" marker-end="url(#ai-w3)"/><text x="320" y="26" class="ai-caption">외부 AI 직접 이용</text><g class="ai-bubble" transform="translate(318 52)"><circle r="14"/><text y="5">3</text></g></g>
+                <g data-area="124" class=""><path d="M70 114V156" class="ai-normal"/><path d="m64 149 6 10 6-10Z" fill="#687997"/></g>
+                <g data-area="124" class=""><use href="#ai-chat" transform="translate(70 201) scale(1)"/><text x="70" y="253" class="ai-name">사내 상담 앱</text></g>
+                <g data-area="1" class="z1"><path class="ai-wire" d="M110 201H255" marker-end="url(#ai-w1)"/><text x="181" y="175" class="ai-caption">API 요청</text><g class="ai-bubble" transform="translate(180 201)"><circle r="14"/><text y="5">1</text></g></g>
+                <g data-area="124" class=""><use href="#ai-bot" transform="translate(298 201) scale(1)"/><text x="298" y="253" class="ai-name">AI 에이전트</text></g>
+                <g data-area="2" class=""><use href="#ai-model" transform="translate(656 201) scale(1)"/><text x="656" y="253" class="ai-name">언어 모델 (LLM)</text></g>
+                <g data-area="2" class="z2"><path class="ai-wire" d="M344 182H610" marker-end="url(#ai-w2)"/><text x="477" y="159" class="ai-caption">질문과 검색 결과</text><g class="ai-bubble" transform="translate(478 182)"><circle r="14"/><text y="5">2</text></g></g>
+                <g data-area="2" class="z2"><path class="ai-wire" d="M610 222H344" marker-end="url(#ai-w2)"/><text x="477" y="249" class="ai-caption">생성한 답변</text></g>
+                <g data-area="1" class=""><use href="#ai-docs" transform="translate(70 353) scale(1)"/><text x="70" y="405" class="ai-name">사내 문서</text></g>
+                <g data-area="1" class="z1"><path class="ai-wire" d="M285 265V339Q285 353 271 353H111" marker-end="url(#ai-w1)"/><text x="192" y="328" class="ai-caption">문서 검색 (RAG)</text><g class="ai-bubble" transform="translate(191 353)"><circle r="14"/><text y="5">1</text></g></g>
+                <g data-area="4" class=""><use href="#ai-gate" transform="translate(422 353) scale(1)"/><text x="422" y="405" class="ai-name">MCP 게이트웨이</text></g>
+                <g data-area="4" class="z4"><path class="ai-wire" d="M311 265V339Q311 353 325 353H383" marker-end="url(#ai-w4)"/></g>
+                <g data-area="4" class="z4"><path class="ai-wire" d="M461 353H618" marker-end="url(#ai-w4)"/><text x="540" y="328" class="ai-caption">도구 호출</text><g class="ai-bubble" transform="translate(540 353)"><circle r="14"/><text y="5">4</text></g></g>
+                <g data-area="4" class=""><use href="#ai-orders" transform="translate(656 353) scale(1)"/><text x="656" y="405" class="ai-name">주문 시스템 (MCP 서버)</text></g>
+              </svg>
+              <svg class="ai-portrait" viewBox="0 0 354 468" aria-hidden="true">
+                <defs><marker id="ai-s1" class="z1" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="9" refY="5" orient="auto-start-reverse"><path fill="var(--zone)" d="M0 0 10 5 0 10 2.2 5Z"/></marker><marker id="ai-s2" class="z2" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="9" refY="5" orient="auto-start-reverse"><path fill="var(--zone)" d="M0 0 10 5 0 10 2.2 5Z"/></marker><marker id="ai-s3" class="z3" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="9" refY="5" orient="auto-start-reverse"><path fill="var(--zone)" d="M0 0 10 5 0 10 2.2 5Z"/></marker><marker id="ai-s4" class="z4" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="9" refY="5" orient="auto-start-reverse"><path fill="var(--zone)" d="M0 0 10 5 0 10 2.2 5Z"/></marker></defs>
+                <g data-area="124" class=""><rect class="ai-service" x="158" y="104" width="140" height="236" rx="17"/><rect x="178" y="93" width="100" height="23" rx="11" fill="#514096"/><text x="228" y="109" class="ai-banner">사내 AI 서비스</text></g>
+                <g data-area="1234" class=""><use href="#ai-person" transform="translate(48 37) scale(.72)"/><text x="48" y="76" class="ai-name">상담 직원</text></g>
+                <g data-area="3" class=""><rect x="184" y="5" width="160" height="66" rx="12" class="ai-outside"/><use href="#ai-cloud" transform="translate(205 38) scale(.54)"/><text x="282" y="35" class="ai-name">퍼블릭 AI 서비스</text><text x="284" y="53" class="ai-small">ChatGPT · Gemini</text></g>
+                <g data-area="3" class="z3"><path class="ai-wire" d="M79 38H181" marker-end="url(#ai-s3)"/><text x="130" y="19" class="ai-caption">직접 이용</text><g class="ai-bubble" transform="translate(130 38)"><circle r="11"/><text y="5">3</text></g></g>
+                <g data-area="124" class=""><path d="M48 87V124" class="ai-normal"/><path d="m43 119 5 9 5-9Z" fill="#687997"/></g>
+                <g data-area="124" class=""><use href="#ai-chat" transform="translate(48 158) scale(.72)"/><text x="48" y="197" class="ai-name">사내 상담 앱</text></g>
+                <g data-area="1" class="z1"><path class="ai-wire" d="M78 158H194" marker-end="url(#ai-s1)"/><text x="123" y="138" class="ai-caption">API 요청</text><g class="ai-bubble" transform="translate(133 158)"><circle r="11"/><text y="5">1</text></g></g>
+                <g data-area="124" class=""><use href="#ai-bot" transform="translate(227 158) scale(.72)"/><text x="227" y="197" class="ai-name">AI 에이전트</text></g>
+                <g data-area="2" class=""><use href="#ai-model" transform="translate(227 288) scale(.72)"/><text x="227" y="327" class="ai-name">언어 모델 (LLM)</text></g>
+                <g data-area="2" class="z2"><path class="ai-wire" d="M213 207V258" marker-end="url(#ai-s2)"/><text x="184" y="238" class="ai-caption">질문</text><g class="ai-bubble" transform="translate(213 233)"><circle r="11"/><text y="5">2</text></g></g>
+                <g data-area="2" class="z2"><path class="ai-wire" d="M243 258V207" marker-end="url(#ai-s2)"/><text x="272" y="238" class="ai-caption">답변</text></g>
+                <g data-area="1" class=""><use href="#ai-docs" transform="translate(48 288) scale(.72)"/><text x="48" y="327" class="ai-name">사내 문서</text></g>
+                <g data-area="1" class="z1"><path class="ai-wire" d="M192 173H145Q135 173 135 183V278Q135 288 125 288H80" marker-end="url(#ai-s1)"/><text x="70" y="235" class="ai-caption">문서 검색</text><g class="ai-bubble" transform="translate(135 232)"><circle r="11"/><text y="5">1</text></g></g>
+                <g data-area="1" class=""><text x="70" y="253" class="ai-small">(RAG)</text></g>
+                <g data-area="4" class=""><use href="#ai-gate" transform="translate(227 402) scale(.72)"/><text x="227" y="441" class="ai-name">MCP 게이트웨이</text></g>
+                <g data-area="4" class="z4"><path class="ai-wire" d="M258 158H317Q329 158 329 170V390Q329 402 317 402H260" marker-end="url(#ai-s4)"/></g>
+                <g data-area="4" class="z4"><path class="ai-wire" d="M196 402H80" marker-end="url(#ai-s4)"/><text x="138" y="382" class="ai-caption">도구 호출</text><g class="ai-bubble" transform="translate(138 402)"><circle r="11"/><text y="5">4</text></g></g>
+                <g data-area="4" class=""><use href="#ai-orders" transform="translate(48 402) scale(.72)"/><text x="48" y="441" class="ai-name">주문 시스템</text></g>
+                <g data-area="4" class=""><text x="48" y="458" class="ai-small">MCP 서버</text></g>
+              </svg>
+            </div>
+            <div class="ai-readout" aria-live="polite" aria-atomic="true">
+              <p>번호는 보안 영역을 나타냅니다. 영역을 선택하면 해당 통신 경로가 강조됩니다.</p>
+              <p hidden>상담 앱에서 주문 번호를 잘못된 형식으로 보내면 API 명세에 따라 요청을 거부할 수 있습니다.</p>
+              <p hidden>상담원에게 답변을 보여 주기 전에 고객의 카드 번호가 포함됐는지 검사합니다.</p>
+              <p hidden>직원이 승인받지 않은 외부 AI에 상담 기록을 붙여 넣으면 고객 정보가 노출될 수 있습니다.</p>
+              <p hidden>상담 에이전트에 주문 조회 권한만 부여하고, 주문 취소 도구 호출은 거부합니다.</p>
+            </div>
+          </div>
+          <div class="ai-key" role="group" aria-label="강조할 보안 영역">
+            <div class="ai-zone z1">
+              <button type="button" data-ai-zone="1" aria-pressed="false">
+                <span class="ai-number">1</span><strong>API 보안</strong>
+                <span>상담 앱과 문서 검색에 쓰는 API를 파악하고 명세 위반과 권한을 벗어난 접근 징후를 찾습니다.</span>
+              </button>
+              <a href="#product/xc-api-security">XC API Security <i data-icon="arrow"></i></a>
+            </div>
+            <div class="ai-zone z2">
+              <button type="button" data-ai-zone="2" aria-pressed="false">
+                <span class="ai-number">2</span><strong>AI 런타임 보안</strong>
+                <span>모델에 보낼 질문과 사용자에게 전달할 답변에서 프롬프트 인젝션이나 민감정보 유출 위험을 찾습니다.</span>
+              </button>
+              <a href="#product/ai-guardrails">AI Guardrails <i data-icon="arrow"></i></a>
+            </div>
+            <div class="ai-zone z3">
+              <button type="button" data-ai-zone="3" aria-pressed="false">
+                <span class="ai-number">3</span><strong>섀도 AI 보안 <small>Shadow AI</small></strong>
+                <span>직원이 승인받지 않은 외부 AI를 쓰는지, 상담 기록 등 업무 자료를 외부로 보내는지 점검합니다.</span>
+              </button>
+              <a href="#product/workforce-ai">Workforce AI Security <i data-icon="arrow"></i></a>
+            </div>
+            <div class="ai-zone z4">
+              <button type="button" data-ai-zone="4" aria-pressed="false">
+                <span class="ai-number">4</span><strong>AI 에이전트 보안 <small>Agentic AI</small></strong>
+                <span>에이전트가 MCP 서버에서 호출할 수 있는 도구를 정하고, 어떤 도구를 사용했는지 기록합니다.</span>
+              </button>
+              <a href="#product/ai-gateway">AI Gateway <i data-icon="arrow"></i></a>
+            </div>
+          </div>
+        </div>
+      </section>
       <div id="case-results" hidden></div>
       <div class="tools" id="results">
         <h2 tabindex="-1" id="heading" aria-live="polite"></h2>
