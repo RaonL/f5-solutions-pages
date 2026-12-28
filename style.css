@@ -24,10 +24,27 @@ nav a[aria-current]:after{position:absolute;height:3px;bottom:-1px;background:va
 .aux{margin-left:auto;gap:24px}.life{gap:5px;color:var(--sub);font-size:14px;font-weight:530}
 .favorites{height:20px;border-left:1px solid var(--line);padding-left:24px;font-size:14px}.favorites svg.ic{width:19px;height:19px}
 #save-count{color:var(--accent);font-weight:650}
-.hero{overflow:hidden;background:#0a0c15;color:white;position:relative;isolation:isolate}
-.cover{position:relative;padding:55px 0 53px}
-.art{position:absolute;z-index:-1;width:84%;right:-11%;top:0;height:100%;background:url(field.webp) center center/cover no-repeat;mask-image:linear-gradient(90deg,transparent 2%,black 44%,black 91%,transparent 100%)}
-.hero-inner{position:relative;width:min(56%,645px)}
+.hero{background:radial-gradient(ellipse 42% 100% at 77% 50%,#202038 0%,transparent 88%),#0a0c15;color:#fff}
+.cover{display:grid;grid-template-columns:minmax(0,56fr) minmax(0,44fr);align-items:center;gap:4%;padding:22px 0}
+.hero-inner{min-width:0;padding:14px 0}
+.adsp-preview{width:min(100%,clamp(350px,29vw,412px));justify-self:center;position:relative;display:block;cursor:zoom-in;border-radius:50%}
+/* Show the complete wheel at its original proportions inside a circular window. */
+.adsp-wheel{display:block;width:100%;aspect-ratio:1;position:relative;border-radius:50%;overflow:hidden;background:#222}
+.adsp-wheel img{display:block;position:absolute;max-width:none;width:198.44%;height:auto;left:-90.45%;top:-3.04%}
+.adsp-expand{display:flex;align-items:center;gap:6px;position:absolute;bottom:1.5%;right:-3%;border:1px solid #ffffff40;color:#f2f3fa;font-size:12px;font-weight:570;background:#191b2b;border-radius:22px;padding:5px 11px}
+.adsp-preview:is(:hover,:focus-visible) .adsp-expand{background:#fff;color:#171a2a}
+#adsp-view{width:min(94vw,940px);max-width:none;height:min(94dvh,990px);max-height:none;background:#0b0d16;color:#fff;border:1px solid #ffffff30;overflow:hidden}
+#adsp-view[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#adsp-view::backdrop{background:#080b15bd;backdrop-filter:blur(5px)}
+.adsp-head{display:flex;gap:14px;align-items:center;padding:12px 20px;border-bottom:1px solid #ffffff28}
+.adsp-head h2{font-size:18px;margin-right:auto}
+.adsp-head button{min-height:34px;font-size:14px;color:#e4e7f4}
+#adsp-close{min-width:34px;border-radius:50%;background:#ffffff14;font-size:17px}
+#adsp-viewport{overflow:auto;overscroll-behavior:contain;display:grid;container-type:size;scrollbar-width:thin;scrollbar-color:#7a8092 #141725}
+#adsp-viewport .adsp-wheel{width:min(96cqw,96cqh);margin:auto}
+#adsp-viewport.zoomed .adsp-wheel{width:max(740px,140cqw)}
+#adsp-guide{display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px;font-weight:580;padding:13px 12px;border-top:1px solid #ffffff28}
+#adsp-guide:hover,#adsp-zoom:hover{color:#ff8799}
 .eyebrow{color:#ff6675;font-weight:650;font-size:12px;letter-spacing:.16em;gap:11px}
 .eyebrow:before{content:"";background:#ed2142;width:26px;height:2px}
 h1{font-size:clamp(40px,4vw,58px);font-weight:730;margin:11px 0 9px;letter-spacing:-.055em;line-height:1.23}
@@ -209,16 +226,14 @@ td:last-child{border-right:none}tr:last-child>*{border-bottom:none}.compare-item
 @media(max-width:1150px){
  .wrap{width:91%}.bar{gap:42px}nav{gap:25px}.aux{gap:16px}.favorites{padding-left:16px}
  .filters button{padding:7px 14px;gap:7px}.filters{gap:7px}.card{padding:21px 20px 14px}
- .art{right:-13%;width:85%;mask-image:linear-gradient(90deg,transparent 2%,black 48%)}
- .hero-inner{width:54%}.hero p{font-size:15px}
+ .hero p{font-size:15px}
  .list .card{grid-template-columns:138px 22% 1fr 138px;gap:14px}
 }
 @media(max-width:940px){
  .products{grid-template-columns:repeat(2,minmax(0,1fr))}
  .life{display:none}.favorites{border:none;padding-left:0}
  nav{gap:22px}.bar{gap:36px}
- .art{width:90%;right:-20%;opacity:.86}
- .hero-inner{width:63%}.hero p{max-width:385px}.cover{padding:44px 0}.quick button{font-size:12px;padding:4px 9px}
+ .hero p{max-width:385px}.cover{gap:3%;padding:26px 0}.quick button{font-size:12px;padding:4px 9px}
  .list .card{grid-template-columns:140px 1fr 145px;padding-left:20px}
  .list .card p{display:none}.main{padding-bottom:50px}
  .filters{flex-wrap:nowrap;white-space:nowrap;overflow-x:auto;scrollbar-width:none;padding:4px 4.5vw;margin:0 -4.5vw}
@@ -230,7 +245,13 @@ td:last-child{border-right:none}tr:last-child>*{border-bottom:none}.compare-item
  .wrap{width:90%}.bar{height:auto;flex-wrap:wrap;gap:0;justify-content:space-between}.header{position:relative}
  .brand{font-size:19px;height:58px;gap:8px}.brand img{width:33px;height:33px}.favorites{font-size:14px}
  nav{width:100%;order:3;height:44px;gap:26px}nav a{font-size:14px}
- .cover{padding:35px 0 30px}.art{width:100%;right:-26%;height:100%;opacity:.5;background-size:cover;mask-image:linear-gradient(90deg,transparent,black 66%)}
+ .hero{background:radial-gradient(ellipse 78% 45% at 50% 72%,#202038,transparent),#0a0c15}
+ .cover{grid-template-columns:minmax(0,1fr);gap:23px;padding:28px 0 24px}
+ .hero-inner{padding:0}
+ .adsp-preview{width:min(81%,298px)}
+ .adsp-expand{font-size:11px;right:-6%;bottom:0;padding:4px 8px}
+ .adsp-head{padding:12px 14px;gap:10px}.adsp-head h2{font-size:16px}
+ #adsp-view{height:min(93dvh,100vw + 180px);width:96vw;border-radius:15px}
  .hero-inner{width:100%}.eyebrow{font-size:10px}.hero h1{font-size:36px;margin:11px 0 9px}.hero p{font-size:15px;line-height:1.55;max-width:310px;color:#e0e1ea}
  .search{margin:21px 0 14px;height:51px;border-radius:10px;max-width:none}.search button{width:46px}.search kbd{display:none}
  .quick{flex-wrap:nowrap;gap:6px;overflow:auto;scrollbar-width:none}.quick span{display:none}.quick button{font-size:12px;padding:3px 10px}

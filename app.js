@@ -2144,6 +2144,7 @@ const guideSelector='a[href^="#product/"],a[href^="#cases/"]';
 const pqcById=new Map(byId.get('pqc').brochure.related.map(([id,text,url])=>[id,{text,url}]));
 const families = {all:'전체',bigip:'BIG-IP',xc:'Distributed Cloud',nginx:'NGINX',ai:'AI 보안',platform:'플랫폼 · 관리'};
 const paths = {
+  expand:'M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6',
   user:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2',
   phone:'M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1M11 18h2M10 5h4',
   app:'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M2 9h20M5 6.5h.1M8 6.5h.1',
@@ -2484,7 +2485,26 @@ function closeDetail(){
  if(fromDialog){history.back();return}
  history.replaceState(null,'',referrer||'#explore');route();
 }
+const adspView=$('adsp-view');
+const adspZoom=$('adsp-zoom');
+const adspViewport=$('adsp-viewport');
+function zoomWheel(zoom){
+ adspViewport.classList.toggle('zoomed',zoom);
+ adspZoom.setAttribute('aria-pressed',String(zoom));
+ adspZoom.querySelector('span').textContent=zoom?'맞춤':'확대';
+ adspViewport.scrollLeft=(adspViewport.scrollWidth-adspViewport.clientWidth)/2;
+ adspViewport.scrollTop=(adspViewport.scrollHeight-adspViewport.clientHeight)/2;
+}
+$('adsp-preview').onclick=()=>{adspView.showModal();zoomWheel(false)};
+adspZoom.onclick=()=>zoomWheel(!adspViewport.classList.contains('zoomed'));
+$('adsp-close').onclick=()=>adspView.close();
+adspView.addEventListener('click',e=>{
+ if(e.target!==adspView)return;
+ const box=adspView.getBoundingClientRect();
+ if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)adspView.close();
+});
 function route(){
+ if(adspView.open)adspView.close();
  if($('map-viewer').open)$('map-viewer').close();
  const [path,params,scenario] = location.hash.slice(1).split('/');
  if(path==='main'&&$('detail').open){resetToast();$('detail').close()}
@@ -2620,7 +2640,7 @@ $('clear').onclick=()=>{search('');$('q').focus()};
 $('sort').onchange=catalog;
 $('more').onclick=()=>{let first=limit;limit+=12;catalog();all('.card h3 a')[first]?.focus({preventScroll:true})};
 document.addEventListener('keydown',e=>{
- if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&page==='explore'&&!$('detail').open&&document.activeElement!==$('q')){
+ if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&page==='explore'&&!$('detail').open&&!adspView.open&&document.activeElement!==$('q')){
    e.preventDefault();$('q').focus()
  }
 });

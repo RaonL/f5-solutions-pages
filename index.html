@@ -8,10 +8,10 @@
 <meta name="theme-color" content="#090b13">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="field.webp" as="image">
-<link rel="stylesheet" href="style.css?v=ai-delivery-1228a">
+<link rel="preload" href="field.webp?v=adsp-1228" as="image">
+<link rel="stylesheet" href="style.css?v=adsp-1228">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<script defer src="app.js?v=ai-delivery-1228a"></script>
+<script defer src="app.js?v=adsp-1228"></script>
 </head>
 <body>
 <a href="#main" class="skip">본문으로 이동</a>
@@ -33,7 +33,6 @@
 <main id="main">
   <section id="hero" class="hero">
     <div class="wrap cover">
-      <div class="art" aria-hidden="true"></div>
       <div class="hero-inner">
         <div class="eyebrow">F5 SOLUTION PORTFOLIO</div>
         <h1>F5 솔루션 가이드</h1>
@@ -46,6 +45,10 @@
         </form>
         <div class="quick"><span>추천 검색어</span><button>LTM</button><button>WAF</button><button>PQC</button><button>API 보안</button><button>AI Guardrails</button><button>NGINX</button></div>
       </div>
+      <button class="adsp-preview" id="adsp-preview" type="button" aria-haspopup="dialog" aria-controls="adsp-view" aria-label="F5 ADSP 원형 구성도 크게 보기">
+        <span class="adsp-wheel"><img src="field.webp?v=adsp-1228" width="1272" height="674" alt="F5 Application Delivery and Security Platform의 네 영역. 상단 XOps, 오른쪽 Security, 하단 Deployment, 왼쪽 Delivery"></span>
+        <span class="adsp-expand"><i data-icon="expand"></i>크게 보기</span>
+      </button>
     </div>
   </section>
   <div class="wrap main">
@@ -398,6 +401,17 @@
     <div class="footer-links"><a href="https://community.f5.com/c/articles/technical-articles/21" target="_blank" rel="noopener">DevCentral 기술 아티클 <i data-icon="outside"></i></a><a href="https://www.f5.com/products" target="_blank" rel="noopener">F5 제품 안내 <i data-icon="outside"></i></a><a href="https://docs.f5.com/" target="_blank" rel="noopener">F5 공식 문서 <i data-icon="outside"></i></a><a href="https://raonl.github.io/f5-lifecycle-pages/" target="_blank" rel="noopener">Lifecycle Tracker <i data-icon="outside"></i></a><button data-action="top" aria-label="맨 위로"><i data-icon="up"></i></button></div>
   </div>
 </footer>
+<dialog id="adsp-view" aria-labelledby="adsp-title">
+  <div class="adsp-head">
+    <h2 id="adsp-title">F5 ADSP 구성도</h2>
+    <button type="button" id="adsp-zoom" aria-pressed="false" aria-controls="adsp-viewport"><i data-icon="search"></i><span>확대</span></button>
+    <button type="button" id="adsp-close" aria-label="ADSP 구성도 닫기" autofocus><i data-icon="x"></i></button>
+  </div>
+  <div id="adsp-viewport" tabindex="0" role="region" aria-label="ADSP 구성도 확대 영역">
+    <span class="adsp-wheel"><img src="field.webp?v=adsp-1228" width="1272" height="674" alt="F5 Application Delivery and Security Platform의 네 영역. 상단 XOps, 오른쪽 Security, 하단 Deployment, 왼쪽 Delivery"></span>
+  </div>
+  <a href="#product/adsp" id="adsp-guide">F5 ADSP 상세 보기 <i data-icon="arrow"></i></a>
+</dialog>
 <dialog id="detail" aria-labelledby="detail-title"></dialog>
 <dialog id="map-viewer" aria-labelledby="map-title"></dialog>
 <div id="toast" role="status" hidden></div>
