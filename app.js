@@ -1313,10 +1313,28 @@ const Brochure = (()=>{
      const external=p.refs.map(([title,url])=>`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(title)} ${icon('outside')}</a>`).join('');
      return `<section class="case-roles"><h3>구성 제품과 역할</h3>${products}</section><div class="b-references">${external}</div>`;
    }
-   return `<div class="b-references">${examples.filter(s=>s.steps.some(([id])=>p.id===id)).map(s=>`<a href="${guideURL(s.guide)}" target="_blank" rel="noopener">${esc(s.title)} ${icon('outside')}</a>`).join('')}${docs[p.id]?`<a href="${esc(docs[p.id][1])}" target="_blank" rel="noopener">${esc(docs[p.id][0])} ${icon('outside')}</a>`:''}<a href="${esc(p.guide)}" target="_blank" rel="noopener">${esc(({dns:'GSLB 센터 선택','xc-mobile-app-shield':'Mobile App Shield 개요'})[p.id]||data.manual)} ${icon('outside')}</a>${data.url?`<a href="${esc(data.url)}" target="_blank" rel="noopener">${esc(data.extra)} ${icon('outside')}</a>`:''}
-    ${p.id==='pqc'?`<a href="#compare/ltm,xc-lb,nginx-plus" rel="noopener" target="_blank">LTM · XC · NGINX 적용 조건 비교 ${icon('outside')}</a>`:''}
-    ${p.category==='xc'&&p.id!=='xc-overview'?`<a href="#product/xc-overview" rel="noopener" target="_blank">F5 XC 전체 소개 ${icon('outside')}</a>`:''}
-    ${p.id==='xc-overview'?`<a href="#product/xc-waap" rel="noopener" target="_blank">XC WAAP 상세 보기 ${icon('outside')}</a>`:''}</div>`;
+   const cases=examples.filter(s=>s.steps.some(([id])=>p.id===id));
+   const related=(p.companions||[]).map(id=>byId.get(id)).filter(Boolean);
+   const links=[docs[p.id],...(p.sources||[]),[({dns:'GSLB 센터 선택','xc-mobile-app-shield':'Mobile App Shield 개요'})[p.id]||data.manual,p.guide],data.url&&[data.extra,data.url]].filter(Boolean);
+   const link=(href,text)=>`<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)} ${icon('outside')}</a>`;
+   return `<section class="b-resources">
+    ${related.length?`<h3>연관 솔루션</h3><div class="b-related">${related.map(item=>`<a href="#product/${item.id}" target="_blank" rel="noopener"><b>${esc(item.name)} ${icon('outside')}</b><span>${esc(item.tagline)}</span></a>`).join('')}</div>`:''}
+    ${cases.length?`<div class="b-references"><b>도입 시나리오</b>${cases.map(s=>link(guideURL(s.guide),s.title)).join('')}</div>`:''}
+    <div class="b-references"><b>공식 자료</b>${links.map(([title,url])=>link(url,title)).join('')}</div>
+    ${p.id==='pqc'?link('#compare/ltm,xc-lb,nginx-plus','LTM · XC · NGINX 적용 조건 비교'):''}
+    ${p.category==='xc'&&p.id!=='xc-overview'?link('#product/xc-overview','F5 XC 전체 소개'):''}
+   </section>`;
+ }
+ function checks(p){
+   const row=(symbol,title,text)=>`<div><dt>${icon(symbol)}${title}</dt><dd>${esc(text)}</dd></div>`;
+   if(!p.limit||!p.success){
+     return `<section class="b-check"><h3>설계와 검증</h3><dl class="checks">${row('layers','설계 시 확인',p.brochure.design||p.check)}${row('target','PoC 검증',p.verify)}</dl></section>`;
+   }
+   return `<section class="b-check b-assessment"><h3>도입 전 확인 사항</h3>
+     <dl class="checks">${row('layers','설계 조건',p.check)}${row('shield','기술적 제약',p.limit)}</dl>
+     <h3>PoC 검증 방법</h3>
+     <dl class="b-proof">${row('target','시험 방법',p.verify)}${row('check','성공 기준',p.success)}</dl>
+   </section>`;
  }
  function adoptionBody(p,s,i,print){
    const roles=s.steps.map(([id,text,role])=>`<div>${id&&!print?`<a href="#product/${id}" target="_blank" rel="noopener">${esc(role)} ${icon('outside')}</a>`:`<b>${esc(role)}</b>`}<p>${esc(text)}</p></div>`).join('');
@@ -1356,10 +1374,7 @@ const Brochure = (()=>{
     <section class="b-drawing"><h3>${esc(data.mapTitle)}</h3>${frame(p,selected)}</section>
     <section class="b-audience"><h3>이럴 때 사용합니다</h3><ul>${tiles(data.uses)}</ul></section>
     <section class="b-strengths"><h3>핵심 기능</h3><ul>${tiles(data.features)}</ul></section>
-    <section class="b-check"><h3>설계와 검증</h3>
-      <dl class="checks"><div><dt>${icon('layers')}설계 시 확인</dt><dd>${esc(data.design||p.check)}</dd></div>
-      <div><dt>${icon('target')}PoC 검증</dt><dd>${esc(p.verify)}</dd></div></dl>
-    </section>
+    ${checks(p)}
     ${print?'':pqcLinks(p)}
     ${print?'':references(p)}
     <div class="b-bottom"><b>F5 Solution Hub</b><span>비공식 한국어 가이드 · 구성 예시</span></div>
@@ -1590,7 +1605,7 @@ function resetToast(){document.body.append($('toast'));$('toast').hidden=true;$(
 function source(p){return `<a class="btn primary" href="${esc(p.url)}" rel="noopener" target="_blank">${p.slug?(p.slug==='s3'?'DevCentral 원문':'참고 원문'):'공식 자료'} ${icon('outside')}</a>`}
 function saveBtn(p){return `<button class="save" data-save="${p.id}" aria-label="${esc(p.name)} 저장" aria-pressed="${saved.includes(p.id)}" title="저장함에 추가 또는 해제">${icon('bookmark')}</button>`}
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\s·._\-/]/g,'');
-const keywords=items.map(p=>norm([p.id,p.name,p.full,p.tagline,p.summary,...p.features,...p.tags,pqcById.has(p.id)?'PQC 양자내성암호 '+pqcById.get(p.id).text:'',...p.when,...p.details,...p.brochure.headline,p.brochure.mapTitle,...p.brochure.features.flatMap(a=>a.slice(1)),...p.brochure.modes.map(m=>m[0]),p.example,p.flowNote,families[p.category],p.category==='nginx'?'엔진엑스 ningx':''].join(' ')));
+const keywords=items.map(p=>norm([p.id,p.name,p.full,p.tagline,p.summary,...p.features,...p.tags,pqcById.has(p.id)?'PQC 양자내성암호 '+pqcById.get(p.id).text:'',...p.when,...p.details,...p.brochure.headline,p.brochure.mapTitle,...p.brochure.features.flatMap(a=>a.slice(1)),...p.brochure.modes.map(m=>m[0]),p.example,p.flowNote,p.check,p.limit,p.verify,p.success,families[p.category],p.category==='nginx'?'엔진엑스 ningx':''].join(' ')));
 function card(p){
  return `<article class="card" data-cat="${p.category}">
   <div class="card-top">${symbol(p)}<span class="family">${families[p.category]}</span>${saveBtn(p)}</div>
@@ -1760,8 +1775,8 @@ function compare(){
   ['개념도',p=>`<div class="mini-flow" data-cat="${p.category}">${diagram(p)}</div>`],
   ['핵심 기능',p=>list(p.features)],['적용 사례',p=>esc(p.example)],
   ...(pqc?[['양자내성암호',p=>esc(p.id==='pqc'?p.flowNote:pqcById.get(p.id)?.text||'이 가이드에 별도 설명이 없습니다.')]]:[]),
-  ['설계 시 확인',p=>esc(p.check)],
-  ['PoC 검증',p=>esc(p.verify)],['출처',source]
+  ['도입 전 확인',p=>esc(p.check)],['기술적 제약',p=>esc(p.limit)],
+  ['PoC 검증',p=>esc(p.verify)],['성공 기준',p=>esc(p.success)],['출처',source]
  ];
  $('page').innerHTML=intro('솔루션 비교','제품군에 관계없이 최대 3개까지 선택해 기능과 설계 조건을 비교하세요.')+`
  <div class="board"><strong>선택 ${chosen.length} / 3</strong>
