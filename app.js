@@ -2227,6 +2227,8 @@ function expandAI(open){
  $('ai-map-body').hidden=!open;
 }
 function highlightAI(zone){
+ aiMap.dataset.focus=zone;
+ all('#ai-overview [data-badge]').forEach(mark=>mark.classList.toggle('ai-marked',mark.dataset.badge===zone));
  $('ai-all').setAttribute('aria-pressed',String(!zone));
  all('#ai-overview [data-ai-zone]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.aiZone===zone)));
  all('#ai-overview [data-area]').forEach(g=>g.classList.toggle('ai-muted',!!zone&&!g.dataset.area.includes(zone)));
@@ -2243,7 +2245,13 @@ function selectAI(zone){
 }
 $('ai-fold').onclick=()=>expandAI($('ai-map-body').hidden);
 $('ai-all').onclick=()=>selectAI('');
-all('[data-ai-zone]').forEach(b=>b.onclick=()=>selectAI(b.getAttribute('aria-pressed')==='true'?'':b.dataset.aiZone));
+// The numbered markers mirror the four keyboard-accessible legend buttons.
+function toggleArea(zone){selectAI(aiMap.dataset.focus===zone?'':zone)}
+all('[data-ai-zone]').forEach(b=>b.onclick=()=>toggleArea(b.dataset.aiZone));
+aiMap.querySelector('.ai-topology').onclick=e=>{
+ const badge=e.target.closest('[data-badge]');
+ if(badge)toggleArea(badge.dataset.badge);
+};
 function showAIOverview(enabled){
  aiMap.hidden=!enabled;
  if(!enabled&&location.hash.startsWith('#ai-overview'))history.replaceState(null,'','#explore');
