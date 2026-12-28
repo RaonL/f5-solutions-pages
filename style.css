@@ -774,6 +774,12 @@ dialog[data-layout=guide]{width:min(1060px,95%);max-height:95dvh}
 .blueprint [data-flow] polyline{pointer-events:stroke}
 .blueprint [data-flow]:hover polyline,.blueprint [data-flow].chosen polyline{stroke-width:4}
 .blueprint [data-flow].chosen [data-marker] rect{stroke:#688099;stroke-width:1.4}
+.map-detailed [data-flow].chosen [data-marker] circle{stroke:#122941;stroke-width:2}
+@media screen and (max-width:760px){
+ #map-viewer .map-graphics .map-detailed.map-wide{display:block}
+ #map-viewer .map-graphics .map-detailed.map-small{display:none}
+ #map-viewer .map-graphics:has(.map-detailed){min-width:calc(790px * var(--diagram-scale,1))}
+}
 .blueprint.has-focus [data-flow]:not(.chosen){opacity:.28}
 @media screen and (min-width:1000px){
  #map-viewer .blueprint{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,26vw,455px);grid-template-rows:auto minmax(0,1fr) auto;column-gap:22px;padding:0 2% 14px}
