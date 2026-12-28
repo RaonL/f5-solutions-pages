@@ -2261,14 +2261,40 @@ function expandDelivery(open){
  $('dl-fold').querySelector('span').textContent=open?'접기':'펼치기';
  $('dl-body').hidden=!open;
 }
+// The overview tracks object movement. The detail follows the initiating S3 client.
+const storage=$('dl-storage');
+const storagePaths=all('#dl-storage [data-s3]');
+function showStoragePath(key){
+ const path=storagePaths.find(b=>b.dataset.s3===key)||storagePaths[0];
+ storage.dataset.path=path.dataset.s3;
+ storagePaths.forEach(b=>b.setAttribute('aria-pressed',String(b===path)));
+ const [client,object]=Array.from(path.querySelectorAll('span'),s=>s.textContent);
+ const verb=path.querySelector('code').textContent;
+ $('s3-icon').setAttribute('href','#'+path.dataset.symbol);
+ $('s3-client').textContent=client;
+ $('s3-verb').textContent=verb;
+ $('s3-readout').textContent=verb==='GET'
+   ?client+'에서 VIP로 GET 요청을 보내면 MinIO 노드가 응답에 '+object+' 객체를 담아 돌려줍니다.'
+   :client+'에서 PUT 요청에 '+object+' 객체를 담아 보내면 MinIO 노드가 저장 결과를 반환합니다.';
+}
+storagePaths.forEach(b=>b.onclick=()=>{
+ showStoragePath(b.dataset.s3);
+ history.replaceState(null,'',deliveryHash());
+});
+$('s3-back').onclick=()=>{
+ dlMap.scrollIntoView({block:'start'});
+ $('dl-title').focus({preventScroll:true});
+};
 function deliveryHash(){
  const focus=dlMap.dataset.focus;
- return '#ai-delivery'+(focus?'/'+focus:'');
+ return '#ai-delivery'+(focus?'/'+focus:'')+(focus==='5'&&storage.dataset.path!=='ingest'?'/'+storage.dataset.path:'');
 }
-function highlightDelivery(value){
+function highlightDelivery(value,link){
  const focus=dlFilters.find(b=>b.dataset.dlFocus===value)?.dataset.dlFocus||'';
  const phase=focus==='training'||focus==='inference';
  dlMap.dataset.focus=focus;
+ storage.hidden=focus!=='5';
+ if(!storage.hidden)showStoragePath(link);
  dlFilters.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dlFocus===focus)));
  all('#ai-delivery [data-products]').forEach(g=>{
    const active=phase?g.dataset.phase.split(' ').includes(focus):g.dataset.products.includes(focus);
@@ -2281,16 +2307,20 @@ function highlightDelivery(value){
    if(!p.hidden)context.textContent=focus?p.querySelector('b').textContent:'번호를 누르면 이곳에 제품명이 표시됩니다.';
  });
 }
-function selectDelivery(value,fromLegend){
- highlightDelivery(dlMap.dataset.focus===value?'':value);
+function selectDelivery(value,fromLegend,link){
+ const same=dlMap.dataset.focus===value&&(!link||storage.dataset.path===link);
+ highlightDelivery(same?'':value,link);
  history.replaceState(null,'',deliveryHash());
- if(fromLegend&&dlMap.getBoundingClientRect().top<0)dlMap.scrollIntoView({block:'start'});
+ if(!storage.hidden){
+   storage.scrollIntoView({block:'start'});
+   $('s3-title').focus({preventScroll:true});
+ }else if(fromLegend&&dlMap.getBoundingClientRect().top<0)dlMap.scrollIntoView({block:'start'});
 }
 $('dl-fold').onclick=()=>expandDelivery($('dl-body').hidden);
 dlFilters.forEach(b=>b.onclick=()=>selectDelivery(b.dataset.dlFocus,!!b.closest('.ai-key')));
 dlMap.querySelector('.ai-topology').onclick=e=>{
  const marker=e.target.closest('[data-badge]');
- if(marker)selectDelivery(marker.dataset.badge,false);
+ if(marker)selectDelivery(marker.dataset.badge,false,marker.dataset.badge==='5'?marker.closest('[data-link]').dataset.link:undefined);
 };
 all('#ai-jump [data-ai-jump]').forEach(b=>b.onclick=()=>{
  const target=$(b.dataset.aiJump);
@@ -2539,7 +2569,7 @@ function route(){
    category='ai';query='';$('q').value='';
    if(path==='ai-delivery'){
      if(!closing)expandDelivery(true);
-     highlightDelivery(params);
+     highlightDelivery(params,scenario);
    }else{
      if(!closing)expandAI(true);
      highlightAI(/^[1-4]$/.test(params)?params:'');
@@ -2548,7 +2578,7 @@ function route(){
  if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else compare();
  updateCounts();
  if(!closing&&aiPage){
-   if(path==='ai-delivery')dlMap.scrollIntoView({block:'start'});
+   if(path==='ai-delivery')(storage.hidden?dlMap:storage).scrollIntoView({block:'start'});
    else{
      $('filter-row').scrollIntoView({block:'start'});
      document.querySelector('[data-filter="ai"]').scrollIntoView({block:'nearest',inline:'nearest'});
