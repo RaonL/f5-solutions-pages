@@ -751,6 +751,24 @@ td:last-child{border-right:none}tr:last-child>*{border-bottom:none}.compare-item
  .s3-paths button{display:grid!important}
 }
 
+/* Lifecycle, Security and RFQ shortcuts */
+.hub-tools .security{color:#283952}
+.header .bar{gap:24px}.header nav{gap:20px}
+@media(max-width:1340px){
+ .header .bar{height:auto;flex-wrap:wrap;gap:0;justify-content:space-between}.header{position:relative}
+ .header .brand{height:55px}.header nav{width:100%;order:3;height:43px;gap:10px;justify-content:space-between}.header nav a{font-size:14px}
+}
+@media(max-width:850px){
+ .header .aux{display:contents}.header .favorites{margin-left:auto;border:0;padding-left:0}
+ .hub-tools{order:2;width:100%;gap:6px;padding-bottom:5px}
+ .hub-tools a{flex:1;justify-content:center;font-size:13px;min-height:38px;white-space:normal;text-align:center;line-height:1.3}
+ .hub-tools :is(.security,.life){background:#f3f5f8;color:#364054;border-radius:8px}
+ .hub-tools .security{background:#edf2fa;color:#204675}
+ .hub-tools .rfq{padding:0 3px}
+}
+@media(max-width:480px){.hub-tools a{font-size:12px;gap:2px}.hub-tools a svg{display:none}.header nav a{font-size:12px}.header nav{gap:4px}}
+@media(max-width:370px){.hub-tools a,.header nav a{font-size:11px}}
+
 /* Screen and print styles for product-specific solution briefs */
 [data-product=sslo],[data-product=ltm]{--tone:#bd1232;--tint:#fff3f4;--stroke:#edcbd1;--strong:#97112c}
 [data-product=ai-guardrails]{--tone:#006c34;--tint:#eff9f2;--stroke:#bedfca;--strong:#005124}
