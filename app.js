@@ -3,6 +3,16 @@
 // Display numbers, labels, endpoints and colors always come from the selected topology.
 function describeFlow(p,i,nodes,links){
  const {id,brochure:d}=p, [title,,cfg]=d.modes[i];
+ if(id==='ai-gateway')return {
+   '1a':'업무 앱에서 문서 요약을 요청하면 게이트웨이가 팀의 모델 이용 권한을 확인합니다.',
+   '2a':'AI Guardrails 정책으로 입력을 검사하고 Model Gateway가 허용된 모델 중 하나를 선택합니다.',
+   '3a':'선택한 모델이 요약문을 반환하면 게이트웨이가 해당 모델의 토큰 사용량을 집계합니다.',
+   '4a':'응답에 민감정보가 있는지 정책에 따라 검사한 뒤 업무 앱에 요약문을 전달합니다.',
+   '1b':'상담 에이전트가 상품 번호로 재고 조회를 요청합니다.',
+   '2b':'MCP Gateway가 에이전트의 도구별 권한을 확인하고 재고 조회만 허용합니다.',
+   '3b':'MCP 서버가 조회한 재고 수량을 게이트웨이로 돌려줍니다.',
+   '4b':'게이트웨이가 상담 에이전트에 수량을 전달하고 어떤 도구를 호출했는지 기록합니다.'
+ };
  if(p.slug){
    if(links.length!==Object.keys(cfg).length)throw Error('Unexpected case step count '+p.slug+' '+title);
    return cfg;
@@ -159,7 +169,6 @@ function describeFlow(p,i,nodes,links){
    apm:['사용자 계정과 접속 권한을 확인합니다.','협력사에는 지정한 포털만 제공합니다.','회사 단말 검사를 통과한 직원에게 허용 대역으로 연결되는 VPN을 제공합니다.'],
    cgnat:['가입자 단말이 외부 서비스에 접속합니다.','사설 IPv4 주소와 포트를 공인 IPv4 주소와 포트로 변환합니다.','합성된 IPv6 목적지로 보낸 패킷을 IPv4 서버에 전달합니다.'],
    'xc-network-connect':['접속한 네트워크의 세그먼트를 구분합니다.','허용된 업무망이 공통 DNS를 이용합니다.','운영망에만 허용된 경로로 DB에 접속합니다.'],
-   'ai-gateway':['호출 주체와 서비스 이용 권한을 확인합니다.','허용된 언어 모델에 문서 요약을 요청합니다.','권한을 확인한 뒤 MCP 서버의 재고 조회 도구를 호출합니다.'],
    adsp:['같은 도메인에서 XC가 요청 경로를 확인합니다.','웹 페이지 경로는 데이터센터의 BIG-IP VIP에 전달합니다.','/api 경로는 클러스터의 NGINX 원본 그룹으로 보냅니다.'],
    'xc-waap':['지역 엣지에서 서비스별 보안 정책을 적용합니다.','로그인 요청에 WAF와 봇 판정을 적용한 뒤 회원 서비스로 보냅니다.','주문 API의 명세를 검증하고 통과한 호출만 서버로 보냅니다.']
  };
@@ -168,14 +177,12 @@ function describeFlow(p,i,nodes,links){
    const ingress={
      cgnat:['사설 IPv4 단말이 IPv4 서비스에 접속합니다.','IPv6 단말이 DNS64에서 받은 합성 주소로 접속합니다.'],
      apm:['협력사 직원이 외부 계정으로 포털에 로그인합니다.','APM이 직원 계정과 회사 지급 단말의 보안 상태를 확인합니다.'],
-     'ai-gateway':['업무 앱이 게이트웨이에 문서 요약을 요청합니다.','상담 에이전트가 재고 조회 도구를 요청합니다.'],
      'xc-network-connect':['개발 VPC에서 공통 DNS로 질의합니다.',last?'운영 VPC에서도 공통 DNS를 사용합니다.':'운영 VPC에서 전용 DB로 연결을 요청합니다.'],
      'xc-waap':['웹 이용자가 로그인 정보를 전송합니다.','모바일 앱이 주문 API를 호출합니다.']
    }[id];
    const egress={
      cgnat:['매핑을 조회해 목적지를 원래 단말의 사설 IPv4 주소와 포트로 되돌립니다.','IPv4 응답을 IPv6로 변환해 요청을 보낸 단말에 전달합니다.'],
      apm:['허용된 포털의 응답만 협력사 직원에게 전달합니다.','허용된 업무망에서 온 응답을 VPN으로 직원 단말에 보냅니다.'],
-     'ai-gateway':['언어 모델이 생성한 요약문을 업무 앱에 보냅니다.','도구가 조회한 수량을 상담 에이전트에 전달합니다.'],
      'xc-network-connect':['공통 DNS의 응답을 개발 VPC로 보냅니다.',last?'공통 DNS의 응답을 운영 VPC로 보냅니다.':'DB 조회 결과가 운영 VPC로 돌아옵니다.'],
      'xc-waap':['회원 서비스의 로그인 결과를 브라우저에 전달합니다.','주문 처리 결과를 모바일 앱에 전달합니다.']
    }[id];
@@ -784,10 +791,97 @@ function createArchitecture({rect,label,glyph}){
      apm:['@APM','BIG-IP APM','접근 정책','협력사 포털','사내 업무망','웹 포털','SSL VPN · ACL'],
      cgnat:['@CGNAT','BIG-IP CGNAT','주소 변환','IPv4 서버 A','IPv4 서버 B','NAT44','NAT64'],
      'xc-network-connect':['~XC','Network Connect','세그먼트 분리','공통 서비스망','운영 DB망','사내 DNS','운영 전용'],
-     'ai-gateway':['~AI GW','AI Gateway','인가와 라우팅','언어 모델','MCP 서버','문서 요약','재고 조회'],
      adsp:['~HTTP LB','F5 XC','원본 그룹 선택','BIG-IP VIP','NGINX','웹 페이지','/api'],
      'xc-waap':['~WAAP','XC HTTP LB','보안 정책','회원 서비스','주문 API','WAF + Bot','API 명세 검사']
    };
+   // The gateway is a set of capabilities, not a series of network hops.
+   function gatewayPanel(small){
+     const w=small?350:406, head=small?42:52, pitch=small?54:65;
+     const bands=[
+       ['lock','접근 제어','팀별 역할과 모델·도구 이용 권한',tone,true],
+       ['ltm','Model Gateway','모델 선택 · 부하 분산 · 응답 캐시',blue,a],
+       ['inspect','AI Guardrails','프롬프트 인젝션 탐지 · 민감정보 가림',blue,a],
+       ['chain','MCP Gateway','도구별 권한 · 재고 조회 허용, 변경 차단',tone,b],
+       ['chart','비용 관리','모델별 토큰 집계 · 팀별 예산 한도',tone,true],
+       ['activity','모니터링과 감사','호출 주체 · 대상 · 처리 이력',tone,true]
+     ];
+     const h=head+pitch*bands.length+12;
+     const shell=rect(0,0,w,h,white,'#aa9bdc',16,1.6)+block(0,0,w,head,'#483297',15)+
+       block(0,head-15,w,15,'#483297',0)+glyph(30,head/2,'layers',25,white)+
+       label(53,head/2+7,p.full,small?18:21,white,760,'start')+
+       label(w-19,head/2+5,mode[0],small?13:15,'#ede9ff',650,'end');
+     return shell+bands.map(([icon,title,detail,c,on],j)=>{
+       const y=head+6+pitch*j,mid=y+pitch/2,accent=on?c:gray;
+       const lane=j===1||j===2||j===3;
+       const bg=!on?'#f6f7f9':c===blue?'#edf6ff':'#f4f1ff';
+       return (lane?block(9,y+2,w-18,pitch-4,bg,9):'')+
+         (j===5?block(18,y,w-36,1,'#dfdcec',0):'')+
+         (on&&lane?block(9,y+10,4,pitch-20,c):'')+
+         glyph(36,mid,icon,small?22:26,accent)+
+         label(61,mid-3,title,small?15:18,on?(lane?c:ink):gray,740,'start')+
+         label(61,mid+(small?16:19),detail,small?13.5:16,gray,500,'start');
+     }).join('');
+   }
+   function gateway(){
+     height=474;
+     zones+=group(297,10,1,gatewayPanel(false));
+     put('mid',500,230,N[2]);
+     const labels=['요약 요청','모델 호출','요약문','요약 전달','조회 요청','도구 호출','재고 수량','결과 전달'];
+     for(const j of [0,1]){
+       const on=j?b:a, y=j?339:136, c=j?tone:blue, color=on?c:gray;
+       const u='u'+j,dest='d'+j,suffix=j?'b':'a';
+       put(u,87,y,N[j],c);
+       put(dest,913,y,N[j+3],c);
+       for(const [x,n] of [[87,N[j]],[913,N[j+3]]]){
+         const [icon,name,detail]=n;
+         const tint=!on?'#edf0f5':j?'#efeaff':'#e9f4ff';
+         zones+=rect(x-80,y-78,160,156,on?white:'#f8f9fb',on?c:'#dce2ea',14,on?1.6:1);
+         if(x<500){
+           zones+=glyph(x-38,y-32,'user',28,color)+path('M'+(x-16)+' '+(y-32)+'h18m-5-5l5 5-5 5','none',color,2)+
+             dot(x+34,y-32,25,tint)+glyph(x+34,y-32,icon,30,color)+
+             label(x,y+21,name,18,on?ink:gray,720)+fit(x,y+49,detail,15,color,540,149);
+         }else{
+           zones+=glyph(x-51,y-49,icon,24,color)+label(x+13,y-43,name,17,color,720);
+           const options=j?[['search','재고 조회'],['list','수량 변경']]:
+             [['cloud','외부 모델 API'],['server','자체 호스팅 모델']];
+           options.forEach(([mark,text],k)=>{
+             const yy=y-3+44*k;
+             zones+=block(x-70,yy-19,140,38,tint,7)+glyph(x-53,yy,mark,18,color)+
+               fit(x+12,yy+5,text,14,on?ink:gray,620,107);
+           });
+         }
+       }
+       if(!on)continue;
+       const leg=(n,from,to,x1,x2)=>{
+         const back=n>2, yy=y+(back?23:-23);
+         wire(from,to,n+suffix+' '+labels[4*j+n-1],c,[[x1,yy],[x2,yy]],[(x1+x2)/2,yy+(back?19:-19),112]);
+       };
+       leg(1,u,'mid',168,296);
+       leg(2,'mid',dest,704,832);
+       leg(3,dest,'mid',832,704);
+       leg(4,'mid',u,296,168);
+     }
+     zones+=label(87,31,'사용자와 앱',16,gray,680)+label(913,31,'모델과 도구',16,gray,680);
+   }
+   function mobileGateway(){
+     // Reflow the two lanes into columns. Keep the same link keys in both views.
+     let body=group(5,115,1,gatewayPanel(true));
+     for(const j of [0,1]){
+       const x=j?269:91,on=j?b:a,c=on?(j?tone:blue):gray;
+       for(const [y,n] of [[34,N[j]],[575,N[j+3]]]){
+         body+=rect(x-84,y-30,168,60,on?white:'#f8f9fb',on?c:'#dce2ea',10,1.2)+
+           glyph(x-61,y,n[0],24,c)+fit(x+14,y-3,n[1],14,c,710,116)+fit(x+14,y+16,n[2],12.5,gray,500,118);
+       }
+       if(!on)continue;
+       for(const e of links.filter(l=>l.raw.endsWith(j?'b':'a'))){
+         const step=Number(e.raw[0]),forward=step<3,top=step===1||step===4;
+         const xx=x+(forward?-41:41),from=top?65:494,to=top?114:544;
+         body+=flow(e.key,arrow([[xx,forward?from:to],[xx,forward?to:from]],c)+
+           tag(xx,(from+to)/2,e.t,c,75,0,12));
+       }
+     }
+     return svg('small',360,610,body);
+   }
    function fork(){
      const [k,title,why,t1,t2,q1,q2]=forks[id],fan=d.layout==='fan',stack=id==='xc-app-stack',nat=id==='cgnat';
      const load=id==='nginx-gcp',plus=id==='nginx-plus',net=id==='xc-network-connect';
@@ -802,10 +896,10 @@ function createArchitecture({rect,label,glyph}){
          zones+=block(374,304,310,12,'#e6edf4',2)+block(374,304,310*old,12,blue,2)+block(374+310*old,304,310*(1-old),12,rear,2);
          note(528,342,'기존 '+Math.round(old*100)+'%    /    신규 '+Math.round((1-old)*100)+'%',ink,300);
        }
-     }else if(stack||id==='xc-lb'||id==='adsp'||id==='ai-gateway'){
-       area(340,29,246,355,stack?'배포 제어':id==='ai-gateway'?'AI 접근 제어':'원본 그룹 선택',blue);
-       area(681,29,303,168,stack?'사전 검증':id==='ai-gateway'?'모델 서비스':id==='adsp'?'데이터센터':'클라우드',rear);
-       zones+=rect(681,213,303,169,white,rear,5,1)+block(749,367,168,28,white)+label(833,388,stack?'운영 환경':id==='ai-gateway'?'도구 호출':id==='adsp'?'클러스터':'본사 전산센터',17,rear,730);
+     }else if(stack||id==='xc-lb'||id==='adsp'){
+       area(340,29,246,355,stack?'배포 제어':'원본 그룹 선택',blue);
+       area(681,29,303,168,stack?'사전 검증':id==='adsp'?'데이터센터':'클라우드',rear);
+       zones+=rect(681,213,303,169,white,rear,5,1)+block(749,367,168,28,white)+label(833,388,stack?'운영 환경':id==='adsp'?'클러스터':'본사 전산센터',17,rear,730);
      }else if(nat||id==='apm'){
        area(16,28,968,166,nat?'IPv4 가입자망':'협력사  ·  포털만 허용',blue);
        zones+=rect(16,220,968,165,white,rear,5,1)+block(365,371,270,25,white)+label(500,391,nat?'IPv6 가입자망':'임직원  ·  네트워크 접근',17,rear,730);
@@ -821,13 +915,13 @@ function createArchitecture({rect,label,glyph}){
      const c=stack?control:blue;
      put('mid',458,178,[k,title,nat?(alt?'NAT64':'NAT44'):why]);
      if(fan){
-       const ks=net?['net','net']:id==='ai-gateway'?['app','agent']:nat?['mobile','mobile']:['pc',id==='xc-waap'?'mobile':'pc'];
+       const ks=net?['net','net']:nat?['mobile','mobile']:['pc',id==='xc-waap'?'mobile':'pc'];
        for(let j=0;j<2;j++){
          const on=j?alt||mix||spread:!alt;
          put('u'+j,118,95+163*j,item(j,ks[j],on?'':'off'),blue);
          if(on){
            const ask=nat?(j?'IPv6':'IPv4'):id==='apm'?(j?'계정 · 단말 확인':'협력사 인증'):net?'분리 경로':N[j][2];
-           const reply=nat?(j?'IPv6 응답':'역변환'):net?j&&!mix?'조회 결과':'DNS 응답':id==='ai-gateway'?(j?'재고 수량':'요약문'):id==='apm'?(j?'VPN 응답':'포털 응답'):j?'주문 결과':'로그인 결과';
+           const reply=nat?(j?'IPv6 응답':'역변환'):net?j&&!mix?'조회 결과':'DNS 응답':id==='apm'?(j?'VPN 응답':'포털 응답'):j?'주문 결과':'로그인 결과';
            pair('u'+j,'mid',(j?'1b ':'1a ')+ask,(j?'4b ':'4a ')+reply,blue);
          }
        }
@@ -839,7 +933,7 @@ function createArchitecture({rect,label,glyph}){
        const active=j?b:a,fail=cfg.stop===j+3;
        const text=load?(j?['0%','5%','100%']:['100%','95%','0%'])[i]:plus?(fail?'점검 실패':!active?'정비 중':'정상'):
          stack?N[3+j][2]:nat?'공인 IPv4':id==='adsp'?(j?'쿠버네티스':'데이터센터'):N[3+j][2];
-       const kind=id==='adsp'?(j?'@NGINX':'@LTM'):stack?'#Pod':net?(j?'db':'dns'):id==='ai-gateway'&&!j?'brain':id==='pem'&&!j?'net':'srv';
+       const kind=id==='adsp'?(j?'@NGINX':'@LTM'):stack?'#Pod':net?(j?'db':'dns'):id==='pem'&&!j?'net':'srv';
        put('d'+j,859,95+163*j,[kind,j?t2:t1,text,fail?'bad':active?'':'off']);
        const ask=(j?'2b ':'2a ')+(load?text+' 분배':plus?'새 요청':j?q2:q1);
        if(active){
@@ -1134,6 +1228,7 @@ function createArchitecture({rect,label,glyph}){
    else if(id==='sslo')sslo();
    else if(id==='dns')dns();
    else if(id==='local-api')localApi();
+   else if(id==='ai-gateway')gateway();
    else if(id==='ai-guardrails')guard();
    else if(id==='pqc')tls();
    else if(id==='xc-network'||(id==='xc-waap'&&cfg.art==='areas'))edges(a,b,id==='xc-waap');
@@ -1174,7 +1269,11 @@ function createArchitecture({rect,label,glyph}){
 
    const desc=mode[0]+'. '+mode[1]+' '+links.map(e=>nodes[e.a].name+' → '+nodes[e.b].name+' ('+e.t+')').join('. ');
    const svg=(kind,w,h,s)=>'<svg class="map-'+kind+'" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+esc(desc)+'" xmlns="http://www.w3.org/2000/svg">'+s+'</svg>';
-   const wide=svg('wide',1000,height,zones+wires+stamps+Object.values(nodes).map(n=>device(n)).join('')+extras);
+   const gatewayView=id==='ai-gateway';
+   const devices=gatewayView?'':Object.values(nodes).map(n=>device(n)).join('');
+   const wide=svg('wide',1000,height,zones+wires+stamps+devices+extras);
+   const result=narrow=>compact==='scene'?{html:wide+narrow,steps}:compact?narrow:wide+narrow;
+   if(gatewayView)return result(mobileGateway());
    // Collapse opposite directions into a single row, preserving both step numbers.
    const rows=[];
    for(const e of links){
@@ -1223,7 +1322,7 @@ function createArchitecture({rect,label,glyph}){
    }else if(active.length<=3&&links.length>=3&&!['pqc'].includes(id)){
      narrow=timeline(active);
    }else narrow=svg('small',360,base+idle.length*43,mobile+states);
-   return compact==='scene'?{html:wide+narrow,steps}:compact?narrow:wide+narrow;
+   return result(narrow);
  }
  return draw;
 }
