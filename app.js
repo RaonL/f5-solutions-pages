@@ -2133,16 +2133,20 @@ function equipment(params='',ids=''){
 // The guide is part of the existing public bundle. Only mount it when requested.
 function edgeGuide(chapter, part) {
   const root = $('page');
-  const lab = chapter === 'ce-discovery';
+  const oob = chapter === 'ce-oob';
+  const lab = oob || chapter === 'ce-discovery';
   const active = lab ? part : chapter;
-  const base = lab ? '#re-ce/ce-discovery' : '#re-ce';
-  const template = lab ? 'ce-discovery-template' : 'edge-template';
+  const base = lab ? '#re-ce/' + chapter : '#re-ce';
+  const template = lab ? chapter + '-template' : 'edge-template';
   const current = root.querySelector('.eg-guide');
   if (!current || current.dataset.source !== template) {
     root.textContent = '';
     root.append($(template).content.cloneNode(true));
     root.querySelector('.eg-guide').dataset.source = template;
-    if (lab) bindCeLab(root);
+    if (lab) {
+      bindCeLab(root, oob ? 'ob' : 'cd');
+      if (oob) bindOobCalculator(root);
+    }
     root.querySelectorAll('i[data-icon]').forEach(i => i.outerHTML = icon(i.dataset.icon));
     root.querySelector('.eg-guide').addEventListener('click', edgeCode);
     root.querySelector('.eg-select select').onchange = e => { location.hash = e.target.value };
@@ -2151,13 +2155,15 @@ function edgeGuide(chapter, part) {
   const selected = Math.max(0, sections.findIndex(el => el.dataset.chapter === active));
   const url = i => base + (i ? '/' + sections[i].dataset.chapter : '');
   const name = i => esc(sections[i].dataset.label);
-  const groups = lab ? {0:'구성 이해',3:'구축과 데이터 보호',7:'실습과 검증',10:'운영'} : {0:'구성 선택',4:'구축 순서',7:'검증과 운영'};
+  const groups = oob ? {0:'배치와 지원 범위',3:'수집 준비',5:'구축과 운영',9:'검증과 도입'} : lab ? {0:'구성 이해',3:'구축과 데이터 보호',7:'실습과 검증',10:'운영'} : {0:'구성 선택',4:'구축 순서',7:'검증과 운영'};
   const menu = root.querySelector('.eg-index');
   const select = root.querySelector('.eg-select select');
   if (!menu.children.length) {
     if (!lab) {
       menu.insertAdjacentHTML('beforeend','<a class="cd-index-link" href="#re-ce/ce-discovery">'+icon('shield')+' CE 단독 API Discovery<br>구축 가이드</a>');
       select.add(new Option('CE 단독 API Discovery 구축 가이드','#re-ce/ce-discovery'));
+      menu.insertAdjacentHTML('beforeend','<a class="ob-index-link" href="#re-ce/ce-oob">'+icon('layers')+'<div>CE Out-of-Band<br>API Discovery 구축 가이드<br><em class="ob-ea">Early Access</em></div></a>');
+      select.add(new Option('CE Out-of-Band API Discovery 구축 가이드 · Early Access','#re-ce/ce-oob'));
     }
     sections.forEach((section, i) => {
       const num = String(i + 1).padStart(2, '0');
@@ -2177,7 +2183,7 @@ function edgeGuide(chapter, part) {
   root.querySelector('.eg-pager').innerHTML =
     (selected ? `<a href="${url(selected-1)}">${icon('back')} ${name(selected-1)}</a>` : '') +
     `<a href="${url(next)}">${name(next)} ${icon('arrow')}</a>`;
-  document.title = name(selected) + (lab ? ' | CE 단독 API Discovery 구축 가이드' : ' | RE·CE 구축 방안') + ' | F5 Solution Hub';
+  document.title = name(selected) + ' | ' + root.querySelector('.eg-top h1').textContent + (oob ? ' · Early Access' : '') + ' | F5 Solution Hub';
   sections[selected].querySelector('h2').focus({preventScroll:true});
 }
 async function edgeCode(event) {
@@ -2207,14 +2213,18 @@ async function edgeCode(event) {
   }
 }
 
-function bindCeLab(root) {
-  const map = root.querySelector('.cd-map');
-  map.querySelectorAll('[data-cd-path]').forEach(button => {
+function bindCeLab(root, prefix) {
+  const map = root.querySelector('.' + prefix + '-map');
+  const path = 'data-' + prefix + '-path';
+  const desc = 'data-' + prefix + '-desc';
+  const buttons = map.querySelectorAll('[' + path + ']');
+  const descriptions = map.querySelectorAll('[' + desc + ']');
+  buttons.forEach(button => {
     button.addEventListener('click', () => {
-      const selected = button.dataset.cdPath;
+      const selected = button.getAttribute(path);
       map.dataset.state = selected;
-      map.querySelectorAll('[data-cd-path]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
-      map.querySelectorAll('[data-cd-desc]').forEach(p => p.hidden = p.dataset.cdDesc !== selected);
+      buttons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+      descriptions.forEach(p => p.hidden = p.getAttribute(desc) !== selected);
     });
   });
   const list = root.querySelector('.cd-checks');
@@ -2228,6 +2238,36 @@ function bindCeLab(root) {
     count();
   };
   count();
+}
+
+function bindOobCalculator(root) {
+  const box = root.querySelector('.ob-calc');
+  const fields = Array.from(box.querySelectorAll('input[data-ob-field]'));
+  const results = box.querySelectorAll('[data-ob-result]');
+  const format = new Intl.NumberFormat('ko-KR',{maximumFractionDigits:4});
+  const update = () => {
+    const valid = fields.every(f => f.validity.valid);
+    box.querySelector('.ob-err').hidden = valid;
+    if (!valid) {
+      results.forEach(el => el.textContent = '—');
+      return;
+    }
+    const values = {};
+    fields.forEach(f => values[f.dataset.obField] = f.valueAsNumber);
+    // Decimal units. An average transaction includes one request and one response.
+    const mb = values.tps * (values.req + values.rsp) * values.rate / 100000;
+    const stats = {mb:[mb,'MB/s'], mbps:[mb*8,'Mbps'], gb:[mb*3.6,'GB'], tb:[mb*0.0864,'TB']};
+    results.forEach(el => {
+      const [v,unit] = stats[el.dataset.obResult];
+      el.textContent = (v>0 && v<0.0001 ? '<0.0001' : format.format(v)) + ' ' + unit;
+    });
+  };
+  box.addEventListener('input', update);
+  box.querySelector('[data-ob-reset]').onclick = () => {
+    fields.forEach(f => f.value = f.defaultValue);
+    update();
+  };
+  update();
 }
 
 'use strict';
@@ -2454,8 +2494,10 @@ function catalog(){
     /^(?:f5)?(?:xc)?(?:re(?:\+?ce)?|ce|apidiscovery|api디스커버리|shadowapi)(?:구축방안|구축|단독|구성|하이브리드)?$/.test(norm(query)));
  const ceLab=!favorites && (category==='all'||category==='xc') &&
    /^(?:f5)?(?:xc)?(?:ce(?:단독)?)?(?:apidiscovery|apidiscover|api디스커버리|디스커버리|api보안|api보안구축|apipoc|ce단독|ce|api|xc)(?:구축|구축방안|구축가이드|가이드|테스트|실습)?$/.test(norm(query));
- caseResults.hidden=!related.length&&!isHw&&!edge&&!ceLab;
- caseResults.innerHTML=(ceLab?`<a href="#re-ce/ce-discovery"><span>XC 실습</span><b>CE 단독 API Discovery 구축 가이드</b>${icon('arrow')}</a>`:'')+(edge?`<a href="#re-ce"><span>API Discovery</span><b>RE·CE 구축 방안</b>${icon('arrow')}</a>`:'')+(isHw?`<a href="#hardware${device?'/'+device.model:''}"><span>장비 간단 스펙</span><b>${device?'BIG-IP '+device.model:'rSeries 모델 비교'}</b>${icon('arrow')}</a>`:'')+related.map(s=>`<a href="${guideURL(s.guide)}"><span>도입 시나리오</span><b>${esc(s.title)}</b>${icon('arrow')}</a>`).join('');
+ const oob=!favorites && (category==='all'||category==='xc') &&
+   /^(?:f5)?(?:xc)?(?:ce)?(?:oob|outofband|아웃오브밴드|universallogcollector|타사연동|로그수집|earlyaccess|ea|apidiscovery|api디스커버리|디스커버리|api보안|ce)(?:apidiscovery|api디스커버리|디스커버리)?(?:구축|구축방안|구축가이드|가이드|실습|테스트)?$/.test(norm(query));
+ caseResults.hidden=!related.length&&!isHw&&!edge&&!ceLab&&!oob;
+ caseResults.innerHTML=(oob?`<a href="#re-ce/ce-oob"><span>Early Access</span><b>CE Out-of-Band API Discovery 구축 가이드</b>${icon('arrow')}</a>`:'')+(ceLab?`<a href="#re-ce/ce-discovery"><span>XC 실습</span><b>CE 단독 API Discovery 구축 가이드</b>${icon('arrow')}</a>`:'')+(edge?`<a href="#re-ce"><span>API Discovery</span><b>RE·CE 구축 방안</b>${icon('arrow')}</a>`:'')+(isHw?`<a href="#hardware${device?'/'+device.model:''}"><span>장비 간단 스펙</span><b>${device?'BIG-IP '+device.model:'rSeries 모델 비교'}</b>${icon('arrow')}</a>`:'')+related.map(s=>`<a href="${guideURL(s.guide)}"><span>도입 시나리오</span><b>${esc(s.title)}</b>${icon('arrow')}</a>`).join('');
  const relatedProducts=new Set(related.flatMap(s=>s.steps.map(([id])=>id)));
  const results=items.filter((p,i)=>(!favorites||saved.includes(p.id))&&(relatedProducts.has(p.id)||tokens.every(t=>keywords[i].includes(t))));
  const oldScroll=$('filters').scrollLeft;

@@ -9,9 +9,9 @@
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="field.webp?v=adsp-1228" as="image">
-<link rel="stylesheet" href="style.css?v=ce-lab-1229">
+<link rel="stylesheet" href="style.css?v=ce-oob-1230">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<script defer src="app.js?v=ce-lab-1229"></script>
+<script defer src="app.js?v=ce-oob-1230"></script>
 </head>
 <body>
 <a href="#main" class="skip">본문으로 이동</a>
@@ -504,9 +504,12 @@
       </div>
 <section class="eg-chapter eg-overview" data-chapter="overview" data-label="세 가지 구성 비교" aria-labelledby="edge-title-1">
 <div class="eg-stamp">F5 XC &nbsp; / &nbsp; API DISCOVERY &nbsp; · &nbsp; 01</div>
-<h2 id="edge-title-1" tabindex="-1">세 가지 구축 방식 비교</h2>
+<h2 id="edge-title-1" tabindex="-1">세 가지 인라인 구축 방식 비교</h2>
 <p class="eg-lead">외부 고객이 같은 재고 API를 호출해도 접속하는 VIP와 원본 서버에 연결하는 위치는 다릅니다. 세 구성 모두 API 서버를 Origin Pool에 직접 등록합니다.</p>
-<a class="cd-entry" href="#re-ce/ce-discovery"><i data-icon="shield"></i><span><b>CE 단독 API Discovery 구축 가이드</b><small>상세 구성도 · 콘솔 설정 · PowerShell 테스트 · 명세서 추출</small></span><i data-icon="arrow"></i></a>
+<div class="ob-choices">
+<a class="cd-entry" href="#re-ce/ce-discovery"><i data-icon="shield"></i><span><b>CE 단독 API Discovery 구축 가이드</b><small>Inline · CE VIP에서 직접 수신하고 검사</small></span><i data-icon="arrow"></i></a>
+<a class="ob-entry" href="#re-ce/ce-oob"><i data-icon="layers"></i><span><b>CE Out-of-Band API Discovery 구축 가이드</b><small><em class="ob-ea">Early Access</em> 기존 서비스 유지 · 로그 수집</small></span><i data-icon="arrow"></i></a>
+</div>
 <div class="eg-choices">
 <a class="eg-row eg-re" href="#re-ce/re"><span class="eg-label"><strong>① RE 단독</strong><span>공인 원본에 연결</span></span><span class="eg-path"><span class="eg-node"><span class="eg-mark"><i data-icon="terminal"></i></span><b>외부 고객</b></span>
 <span class="eg-wire"><span>HTTPS</span></span>
@@ -573,7 +576,10 @@
 <section class="eg-chapter eg-ce" data-chapter="ce" data-label="CE 단독" aria-labelledby="edge-title-3">
 <div class="eg-stamp">F5 XC &nbsp; / &nbsp; API DISCOVERY &nbsp; · &nbsp; 03</div>
 <h2 id="edge-title-3" tabindex="-1">CE 단독으로 고객사에서 HTTPS 받기</h2>
-<a class="cd-entry" href="#re-ce/ce-discovery"><i data-icon="shield"></i><span><b>CE 단독 API Discovery 구축 가이드</b><small>상세 구성도 · 콘솔 설정 · PowerShell 테스트 · 명세서 추출</small></span><i data-icon="arrow"></i></a>
+<div class="ob-choices">
+<a class="cd-entry" href="#re-ce/ce-discovery"><i data-icon="shield"></i><span><b>CE 단독 API Discovery 구축 가이드</b><small>Inline · CE VIP에서 직접 수신하고 검사</small></span><i data-icon="arrow"></i></a>
+<a class="ob-entry" href="#re-ce/ce-oob"><i data-icon="layers"></i><span><b>CE Out-of-Band API Discovery 구축 가이드</b><small><em class="ob-ea">Early Access</em> 기존 서비스 유지 · 로그 수집</small></span><i data-icon="arrow"></i></a>
+</div>
 <p class="eg-lead">고객사가 기존 공인 IP를 유지하면서 API를 직접 받는 구성입니다. 아래 예시에서는 방화벽이 443 포트의 목적지를 CE VIP로 바꾸고 CE가 실제 API 서버에 연결합니다.</p>
 <figure class="eg-drawing"><span class="eg-path"><span class="eg-node"><span class="eg-mark"><i data-icon="terminal"></i></span><b>외부 고객</b><small>서비스 도메인</small></span>
 <span class="eg-wire"><span>HTTPS</span></span>
@@ -581,7 +587,7 @@
 <span class="eg-wire"><span>DNAT</span></span>
 <span class="eg-node eg-active"><span class="eg-mark"><i data-icon="cube"></i><em><i data-icon="shield"></i><span class="eg-sr">API Discovery 수집 지점</span></em></span><b>CE 사설 VIP</b><small>10.10.10.100</small></span>
 <span class="eg-wire"><span>원본 HTTPS</span></span>
-<span class="eg-node"><span class="eg-mark"><i data-icon="server"></i></span><b>API 서버</b><small>172.16.135.101</small></span></span><figcaption>기본 예시는 SLO 주소를 VIP로 씁니다. 위 상세 가이드에서는 SLO와 VIP를 분리하고 원본 두 대를 연결합니다.</figcaption></figure>
+<span class="eg-node"><span class="eg-mark"><i data-icon="server"></i></span><b>API 서버</b><small>172.16.135.101</small></span></span><figcaption>기본 예시는 SLO 주소를 VIP로 씁니다. CE 단독 실습에서는 SLO와 VIP를 분리하고 원본 두 대를 연결합니다.</figcaption></figure>
 <div class="eg-heading"><h3>기존 공인 IP를 유지하는 경우</h3><a href="https://www.youtube.com/watch?v=aUcTqUY8D70&amp;t=2238s" target="_blank" rel="noopener">영상 37:18 · CE의 두 역할 <i data-icon="outside"></i></a></div>
 <ol class="eg-steps">
 <li><h4>공용 DNS가 고객사 공인 IP를 반환합니다.</h4><p>api-ce.example.com의 A 레코드는 203.0.113.10입니다. 기존에 이 IP로 서비스했다면 DNS를 유지하고 방화벽의 DNAT 대상을 바꿀 수 있습니다.</p></li>
@@ -872,7 +878,7 @@ paths:
 <tr><th scope="row">API 서버</th><td data-head="주소 예시">172.16.135.101 / .102</td><td data-head="담당하는 일">두 서버 모두 HTTPS 443으로 서비스합니다.</td></tr>
 </tbody></table></div>
 <div class="eg-note"><strong>이 가이드에서는 노드 IP와 서비스 VIP를 구분합니다.</strong><p>기본 예시의 SLO 주소를 VIP로 쓰는 방식과 달리 별도 VIP를 지정했습니다. 04번에서 상단 라우터의 경로를 설정하고 05번에서 VIP를 지정하세요. 주소와 결과는 설명용이며 실제 고객 환경의 측정값이 아닙니다.</p></div>
-<div class="eg-related"><a href="#re-ce/ce-discovery/site">CE 배포와 라우팅 <i data-icon="arrow"></i></a><a href="#re-ce/ce-discovery/test">PowerShell 테스트 <i data-icon="arrow"></i></a><a href="#re-ce/ce-discovery/privacy">로그 반출과 마스킹 <i data-icon="arrow"></i></a></div>
+<div class="eg-related"><a href="#re-ce/ce-oob">기존 VIP 유지 · CE Out-of-Band <em class="ob-ea">Early Access</em> <i data-icon="arrow"></i></a><a href="#re-ce/ce-discovery/site">CE 배포와 라우팅 <i data-icon="arrow"></i></a><a href="#re-ce/ce-discovery/test">PowerShell 테스트 <i data-icon="arrow"></i></a><a href="#re-ce/ce-discovery/privacy">로그 반출과 마스킹 <i data-icon="arrow"></i></a></div>
 <div class="eg-sources"><b>F5 자료</b><a href="https://docs.f5.com/distributed-cloud/how-to/app-networking/http-load-balancer/" target="_blank" rel="noopener">HTTP LB <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/how-to/app-networking/origin-pools/" target="_blank" rel="noopener">Origin Pool·TLS <i data-icon="outside"></i></a><a href="https://community.f5.com/t/customer-edge-site-high-availability-for-application-delivery-reference-architecture/74613" target="_blank" rel="noopener">VIP 라우팅·VRRP <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/ves-concepts/observability/" target="_blank" rel="noopener">로그 마스킹 <i data-icon="outside"></i></a></div>
 </section>
 <section class="eg-chapter eg-ce cd-flow" data-chapter="flow" data-label="잔액 조회 처리 순서" aria-labelledby="cd-title-2">
@@ -1176,6 +1182,319 @@ rsp_code   200</code></pre></div>
 </tbody></table></div>
 <div class="eg-note"><strong>도입 검토에서 남길 세 가지 결과</strong><p>명세 없이 발견한 API 목록, 개발팀이 검토한 OpenAPI 파일, 고객사의 로그 반출 조건을 충족하는지 확인한 근거를 함께 남기세요.</p></div>
 <div class="eg-sources"><b>F5 자료</b><a href="https://docs.f5.com/distributed-cloud/how-to/app-security/apiep-discovery-control/" target="_blank" rel="noopener">API 학습 주기와 스키마 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/ves-concepts/observability/" target="_blank" rel="noopener">로그 마스킹 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/how-to/api-security/disc-apis/" target="_blank" rel="noopener">Inventory·Shadow <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/reference/access-logs-ref/" target="_blank" rel="noopener">로그 필드 <i data-icon="outside"></i></a></div>
+</section>
+      <div class="eg-pager" role="navigation" aria-label="이전 및 다음 항목"></div>
+    </div>
+  </div>
+</div>
+</template>
+
+<template id="ce-oob-template">
+<div class="eg-guide cd-guide ob-guide">
+  <div class="eg-top">
+    <div><a class="eg-back" href="#re-ce"><i data-icon="back"></i> RE·CE 구축 방안</a>
+    <h1>CE Out-of-Band API Discovery 구축 가이드</h1>
+    <p class="ob-status"><b class="ob-ea">Early Access (EA)</b> 타사 Gateway·Proxy 로그 연동 <a href="https://docs.f5.com/distributed-cloud/quick-start/oob-api-dis/" rel="noopener" target="_blank">F5 공개 가이드 기준 <i data-icon="outside"></i></a></p></div>
+    <div class="eg-actions">
+      <button type="button" class="btn" data-action="copy"><i data-icon="link"></i> 링크 복사</button>
+      <button type="button" class="btn dark" data-action="print"><i data-icon="print"></i> OOB 가이드 인쇄 / PDF</button>
+    </div>
+  </div>
+  <div class="eg-layout">
+    <div class="eg-index" role="navigation" aria-label="CE OOB 가이드 목차"></div>
+    <div class="eg-reading">
+      <label class="eg-select">목차 <select aria-label="CE OOB 가이드 목차"></select><i data-icon="down"></i></label>
+      <div class="eg-tabs" role="navigation" aria-label="OOB 실습 바로가기">
+        <a href="#re-ce/ce-oob">구성도</a><a href="#re-ce/ce-oob/setup">설정</a><a href="#re-ce/ce-oob/sizing">용량</a><a href="#re-ce/ce-oob/test">검증</a>
+      </div>
+<section class="eg-chapter ob-overview" data-chapter="overview" data-label="서비스와 로그 경로" aria-labelledby="ob-title-1">
+<div class="eg-stamp">F5 XC &nbsp; / &nbsp; CE Out-of-Band API Discovery &nbsp; · &nbsp; 타사 연동 <b>Early Access (EA)</b> &nbsp; · &nbsp; 01 / 12</div>
+<h2 id="ob-title-1" tabindex="-1">기존 VS 50개를 유지하면서 API를 찾는 방법</h2>
+<p class="eg-lead">20개가 넘는 도메인을 운영하는 은행을 가정합니다. 고객은 기존 VIP로 접속하고, NGINX가 요청·응답 정보를 별도 CE로 보냅니다. 이 방식에서는 CE에 고객용 VIP나 서버 Pool을 다시 만들 필요가 없습니다.</p>
+<figure class="ob-map" data-state="service" aria-label="기존 서비스와 CE를 통한 API 로그 수집 경로">
+  <div class="ob-switch" role="group" aria-label="구성도에서 강조할 경로">
+    <button type="button" data-ob-path="service" aria-pressed="true">고객 요청·응답</button>
+    <button type="button" data-ob-path="logs" aria-pressed="false">로그 수집</button>
+    <button type="button" data-ob-path="fault" aria-pressed="false">CE 장애 시</button>
+  </div>
+  <div class="ob-grid">
+    <div class="ob-point ob-client"><i data-icon="phone"></i><b>고객</b><small>HTTPS</small></div>
+    <div class="ob-pair" aria-hidden="true"></div>
+    <div class="ob-point ob-edge"><i data-icon="wafer"></i><b>방화벽 · L4</b><small>기존 VIP</small></div>
+    <div class="ob-pair" aria-hidden="true"></div>
+    <div class="ob-point ob-waf"><i data-icon="shield"></i><b>WAF</b><small>고객 TLS 종료</small></div>
+    <div class="ob-pair" aria-hidden="true"></div>
+    <div class="ob-point ob-proxy"><i data-icon="nginx"></i><b>NGINX 게이트웨이</b><small>HTTPS 수신 · 로그 생성</small></div>
+    <div class="ob-pair ob-last" aria-hidden="true"></div>
+    <div class="ob-point ob-origin"><i data-icon="server"></i><b>API 서버</b><small>기존 서버 풀</small></div>
+    <div class="ob-export"><span>mTLS</span><strong>전송 중단</strong></div>
+    <div class="ob-point ob-ce"><i data-icon="cube"></i><b>수집용 CE</b><small>정책에 따라 익명화</small><strong>수신 불가</strong></div>
+    <div class="ob-egress" aria-hidden="true"></div>
+    <div class="ob-point ob-xc"><i data-icon="cloud"></i><b>F5 XC SaaS</b><small>API Discovery</small><strong>새 로그 없음</strong></div>
+    <div class="ob-legend">
+      <span>기존 요청·응답</span>
+      <span>학습용 로그</span>
+    </div>
+  </div>
+  <figcaption aria-live="polite" aria-atomic="true">
+    <p data-ob-desc="service"><b>기존 서비스</b> 고객은 기존 VIP로 접속합니다. API 서버가 보낸 응답은 같은 경로로 돌아오며 CE를 거치지 않습니다.</p>
+    <p data-ob-desc="logs" hidden><b>로그 수집</b> NGINX가 요청과 응답 정보를 정해진 형식으로 CE에 보냅니다. CE에서 지정 필드를 마스킹하도록 설정하면 XC는 처리된 로그로 API를 학습합니다.</p>
+    <p data-ob-desc="fault" hidden><b>CE 장애 시</b> 수집이 중단돼도 기존 서비스 경로는 유지됩니다. 로그 전송 재시도와 대기열 적체가 NGINX의 응답시간에 영향을 주는지 시험하세요.</p>
+  </figcaption>
+</figure>
+
+<ol class="eg-steps">
+<li><h4>고객의 잔액 조회는 기존 경로로 처리합니다.</h4><p>기존 공용 DNS, 방화벽 NAT, L4, WAF와 서비스 인증서를 유지합니다. 이 예시에서는 WAF가 고객 TLS를 종료한 뒤 NGINX에 HTTPS로 다시 연결합니다. NGINX는 이 연결을 복호화해 API 서버에 전달합니다.</p></li>
+<li><h4>프록시에서 수집 범위를 정합니다.</h4><p>승인한 서비스부터 메서드, Host, 경로, 응답 상태와 학습에 필요한 필드만 지정 형식으로 보냅니다. NGINX 연동에는 모듈과 로그 전송 설정이 필요합니다.</p></li>
+<li><h4>CE에서 전송할 로그를 처리합니다.</h4><p>Universal Log Collector가 로그를 수신합니다. 사이트 익명화 설정과 대상 필드를 확인한 후 분석용 로그를 XC에 전송합니다.</p></li>
+<li><h4>XC에서 발견 결과를 확인합니다.</h4><p>XC SaaS가 엔드포인트와 스키마를 학습합니다. 승인 목록과 대조해 Shadow API를 찾습니다. 로그를 받는 CE가 고객 요청을 즉시 차단할 수는 없습니다.</p></li>
+</ol>
+<div class="eg-note eg-caution"><strong>Early Access (EA) 적용 범위</strong><p>F5 공개 Quick Start는 타사 Gateway·Proxy를 통한 OOB 연동을 EA로 표시합니다. 상용 제안 전에 F5에 GA 전환 여부와 해당 테넌트의 사용 권한·지원 범위를 확인하세요.</p></div>
+<div class="eg-related"><a href="#re-ce/ce-oob/compare">Inline과 비교 <i data-icon="arrow"></i></a><a href="#re-ce/ce-oob/gateways">장비별 연동 조건 <i data-icon="arrow"></i></a><a href="#re-ce/ce-oob/setup">CE 수집 설정 <i data-icon="arrow"></i></a></div>
+<div class="eg-sources"><b>F5 자료</b><a href="https://docs.f5.com/distributed-cloud/quick-start/oob-api-dis/" target="_blank" rel="noopener">OOB Quick Start · EA 표기 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/changelog/saas-rel-notes/" target="_blank" rel="noopener">릴리스 노트 · 수집과 익명화 <i data-icon="outside"></i></a><a href="https://clouddocs.f5.com/training/community/f5xc-emea-workshop/html/class4/module2/lab8/lab8.html" target="_blank" rel="noopener">NGINX 연동 실습 <i data-icon="outside"></i></a></div>
+</section>
+<section class="eg-chapter ob-compare" data-chapter="compare" data-label="Inline과 OOB 비교" aria-labelledby="ob-title-2">
+<div class="eg-stamp">F5 XC &nbsp; / &nbsp; CE Out-of-Band API Discovery &nbsp; · &nbsp; 타사 연동 <b>Early Access (EA)</b> &nbsp; · &nbsp; 02 / 12</div>
+<h2 id="ob-title-2" tabindex="-1">어떤 변경이 서비스에 영향을 줄까요?</h2>
+<p class="eg-lead">BIG-IP 없이 운영하는 계좌 조회 API를 예로 두 방식을 비교합니다. API 목록과 명세가 필요할 때는 로그 수집 가능성을 먼저 살펴보고, 요청을 실시간으로 거부해야 할 때는 정책을 적용할 장비까지 정합니다.</p>
+<div class="eg-table"><table><thead><tr><th scope="col">검토 항목</th><th scope="col">CE Inline</th><th scope="col">CE Out-of-Band · 타사 연동 EA</th></tr></thead><tbody>
+<tr><th scope="row">고객 접속</th><td data-head="CE Inline">고객 요청이 CE HTTP LB를 통과합니다.</td><td data-head="CE Out-of-Band · 타사 연동 EA">고객은 기존 서비스에 접속합니다.</td></tr>
+<tr><th scope="row">DNS·VIP·NAT</th><td data-head="CE Inline">광고 위치와 경로에 따라 변경합니다.</td><td data-head="CE Out-of-Band · 타사 연동 EA">운영 주소와 DNS 레코드를 유지합니다.</td></tr>
+<tr><th scope="row">TLS 인증서</th><td data-head="CE Inline">CE에서 고객 TLS를 종료합니다.</td><td data-head="CE Out-of-Band · 타사 연동 EA">서비스 인증서는 기존 장비에 둡니다. 로그 전송용 mTLS 인증서는 별도로 관리합니다.</td></tr>
+<tr><th scope="row">CE 구성</th><td data-head="CE Inline">서비스 HTTP LB와 Origin Pool이 필요합니다.</td><td data-head="CE Out-of-Band · 타사 연동 EA">로그 수집용 CE와 애플리케이션 소스를 설정합니다.</td></tr>
+<tr><th scope="row">기존 장비 작업</th><td data-head="CE Inline">경로 전환, 원본 방화벽, TLS와 반환 경로를 점검합니다.</td><td data-head="CE Out-of-Band · 타사 연동 EA">수집 모듈·필터와 전송 대상 설정을 검토합니다.</td></tr>
+<tr><th scope="row">발견·Shadow</th><td data-head="CE Inline">경유한 호출과 승인 목록을 비교합니다.</td><td data-head="CE Out-of-Band · 타사 연동 EA">수집된 호출과 승인 목록을 비교합니다.</td></tr>
+<tr><th scope="row">스키마·민감정보</th><td data-head="CE Inline">CE가 해석 가능한 요청·응답을 학습합니다.</td><td data-head="CE Out-of-Band · 타사 연동 EA">방향별 본문 수집, 마스킹 및 잘림에 따라 달라집니다.</td></tr>
+<tr><th scope="row">실시간 차단</th><td data-head="CE Inline">Schema Validation과 Rate Limiting 정책을 적용할 수 있습니다.</td><td data-head="CE Out-of-Band · 타사 연동 EA">로그 전송만으로 원래 요청을 거부하거나 호출 횟수를 제한할 수 없습니다.</td></tr>
+<tr><th scope="row">CE 장애</th><td data-head="CE Inline">서비스 영향과 절체 시간을 측정합니다.</td><td data-head="CE Out-of-Band · 타사 연동 EA">수집이 중단될 수 있습니다. 전송 대기와 재시도가 기존 프록시에 미치는 영향을 시험합니다.</td></tr>
+</tbody></table></div>
+<div class="eg-heading"><h3>기존 장비 기준으로 결정하기</h3></div>
+<ol class="eg-steps">
+<li><h4>명세서 확보가 우선이면</h4><p>기존 프록시 한 곳에서 지정 형식으로 로그를 전송할 수 있는지 확인합니다. 환경별 지원 여부를 먼저 검증합니다.</p></li>
+<li><h4>실시간 보호까지 필요하면</h4><p>기존 WAF나 Gateway의 정책 적용 범위를 검토합니다. XC에서 차단해야 한다면 승인된 일부 업무만 별도로 인라인 검증합니다.</p></li>
+</ol>
+<div class="eg-related"><a href="#re-ce/ce-discovery">CE 단독 Inline 실습 <i data-icon="arrow"></i></a><a href="#re-ce/ce-oob/rollout">단계별 도입안 <i data-icon="arrow"></i></a></div>
+<div class="eg-sources"><b>F5 자료</b><a href="https://docs.f5.com/distributed-cloud/quick-start/oob-api-dis/" target="_blank" rel="noopener">OOB Quick Start · EA 표기 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/quick-start/api-protection/" target="_blank" rel="noopener">Inline API Protection <i data-icon="outside"></i></a><a href="https://clouddocs.f5.com/training/community/f5xc-emea-workshop/html/class4/module2/lab8/lab8.html" target="_blank" rel="noopener">NGINX 연동 실습 <i data-icon="outside"></i></a></div>
+</section>
+<section class="eg-chapter ob-gateways" data-chapter="gateways" data-label="지원 장비와 EA 범위" aria-labelledby="ob-title-3">
+<div class="eg-stamp">F5 XC &nbsp; / &nbsp; CE Out-of-Band API Discovery &nbsp; · &nbsp; 타사 연동 <b>Early Access (EA)</b> &nbsp; · &nbsp; 03 / 12</div>
+<h2 id="ob-title-3" tabindex="-1">어디에서 API 정보를 가져올 수 있을까요?</h2>
+<p class="eg-lead">50개 VS가 모두 같은 프록시를 통과하면 수집 설정을 공통으로 적용할 여지가 있습니다. 반대로 경로가 여러 개라면 각 업무의 TLS 종료 위치와 로그 송신 장비를 따로 조사합니다.</p>
+<div class="eg-note eg-caution"><strong>타사 Gateway·Proxy 연동은 공개 가이드 기준 Early Access입니다.</strong><p>Quick Start에는 F5 Beta를 통한 접근 신청 방법과 콘솔에 EA 표시가 누락될 수 있다는 안내가 있습니다. 문서의 2026년 1월은 당시 GA 예상 시점입니다. 현재 GA 여부는 별도 확인하세요.</p></div>
+<div class="eg-heading"><h3>제품별로 먼저 확인할 사항</h3></div>
+<div class="eg-table"><table><thead><tr><th scope="col">기존 장비</th><th scope="col">근거와 판단</th><th scope="col">PoC 준비</th></tr></thead><tbody>
+<tr><th scope="row">NGINX OSS / Plus</th><td data-head="근거와 판단">F5 릴리스 노트에 명시되어 있으며 NGINX 실습이 공개되어 있습니다.</td><td data-head="PoC 준비">버전과 JS 모듈 호환성, 설정 반영·원복 방법을 확인합니다.</td></tr>
+<tr><th scope="row">Kong / Apigee</th><td data-head="근거와 판단">F5가 연동 대상으로 명시했습니다.</td><td data-head="PoC 준비">해당 제품용 내보내기 방법과 허용 필드를 확인합니다. NGINX 설정은 공용 절차가 아닙니다.</td></tr>
+<tr><th scope="row">Citrix ADC·A10·PIOLINK</th><td data-head="근거와 판단">이 가이드에서 검증된 커넥터로 간주하지 않습니다.</td><td data-head="PoC 준비">모델·버전과 지원 로그 형식을 F5 및 제조사에 확인합니다.</td></tr>
+<tr><th scope="row">국산 WAF·Apache·IIS</th><td data-head="근거와 판단">지정 형식과 전송 인증을 지원하는지 검토합니다.</td><td data-head="PoC 준비">지원되지 않으면 앞뒤의 다른 L7 수집 지점을 찾습니다.</td></tr>
+<tr><th scope="row">일반 L4 스위치</th><td data-head="근거와 판단">IP와 포트만으로 JSON 필드를 복원할 수 없습니다.</td><td data-head="PoC 준비">TLS가 종료된 뒤 HTTP를 볼 수 있는 프록시를 찾습니다.</td></tr>
+<tr><th scope="row">BIG-IP TMOS</th><td data-head="근거와 판단">별도의 BIG-IP 연동 절차가 있습니다.</td><td data-head="PoC 준비">이번 예시에는 BIG-IP가 필요하지 않습니다.</td></tr>
+</tbody></table></div>
+<div class="eg-heading"><h3>제안 전에 F5에 확인할 사항</h3></div>
+<ol class="eg-steps">
+<li><h4>사용 권한과 제품 지원 범위</h4><p>테넌트에서 타사 연동 기능을 사용할 수 있는지, 제품·버전별 지원과 장애 대응 범위, 운영 허용 조건을 서면으로 받습니다.</p></li>
+<li><h4>기술 한도와 계약 조건</h4><p>지원하는 로그 포맷과 수집량, 소스·앱 한도, CE 크기와 가용성, 과금 단위를 확인합니다. VS 개수만으로 견적을 정하지 않습니다.</p></li>
+</ol>
+<div class="eg-sources"><b>F5 자료</b><a href="https://docs.f5.com/distributed-cloud/quick-start/oob-api-dis/" target="_blank" rel="noopener">OOB Quick Start · EA 표기 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/changelog/saas-rel-notes/" target="_blank" rel="noopener">릴리스 노트 · 수집과 익명화 <i data-icon="outside"></i></a><a href="https://www.f5.com/company/blog/api-security-without-compromise-introducing-flexible-new-discovery" target="_blank" rel="noopener">배포 방식별 API Discovery <i data-icon="outside"></i></a><a href="https://clouddocs.f5.com/training/community/f5xc-emea-workshop/html/class4/module2/lab8/lab8.html" target="_blank" rel="noopener">NGINX 연동 실습 <i data-icon="outside"></i></a></div>
+</section>
+<section class="eg-chapter ob-survey" data-chapter="survey" data-label="사전 조사 10항목" aria-labelledby="ob-title-4">
+<div class="eg-stamp">F5 XC &nbsp; / &nbsp; CE Out-of-Band API Discovery &nbsp; · &nbsp; 타사 연동 <b>Early Access (EA)</b> &nbsp; · &nbsp; 04 / 12</div>
+<h2 id="ob-title-4" tabindex="-1">고객사 기술 미팅에서 확인할 10가지</h2>
+<p class="eg-lead">업무 한 건을 골라 실제 운영 경로를 먼저 확인하세요. 체크 결과는 이 가이드 화면에만 유지됩니다. 확인한 항목은 선택 후 PDF에 남길 수 있습니다.</p>
+<div class="cd-checks ob-audit"><div><strong>사전 조사</strong><output aria-live="polite">0 / 10</output><button type="button" data-cd-reset>선택 초기화</button></div><label><input type="checkbox"><b>01　TLS 종료 위치</b><span>복호화된 Host·URI 및 요청·응답 본문을 볼 수 있는 지점은 어디입니까?</span></label><label><input type="checkbox"><b>02　장비와 버전</b><span>모델, 버전, 담당자와 지원 모듈, 테넌트 EA 권한을 확인했습니까?</span></label><label><input type="checkbox"><b>03　도입 목적</b><span>API 목록, 명세, 민감정보 탐지, 실시간 차단 중 우선순위는 무엇입니까?</span></label><label><input type="checkbox"><b>04　외부 반출</b><span>본문·헤더의 수집 범위, 익명화, 처리 리전과 승인 조건은 무엇입니까?</span></label><label><input type="checkbox"><b>05　앱 자체 암호화</b><span>TLS를 종료한 뒤에도 암호화된 필드는 무엇입니까?</span></label><label><input type="checkbox"><b>06　평균·최대 TPS</b><span>평시, 월말, 이벤트 시간의 초당 처리량을 각각 확보했습니까?</span></label><label><input type="checkbox"><b>07　본문 크기</b><span>요청·응답 평균과 최댓값, 대용량 파일·스트리밍 비율은 얼마입니까?</span></label><label><input type="checkbox"><b>08　수집 범위</b><span>인터넷·내부·제휴사 API와 프록시를 우회하는 업무를 구분했습니까?</span></label><label><input type="checkbox"><b>09　변경 가능 시간</b><span>모듈 설치, 설정 검사, Reload 승인과 작업 창을 확보했습니까?</span></label><label><input type="checkbox"><b>10　장애 대응</b><span>CE 단절 시 대기열, 재시도, 유실, 성능 기준과 원복 책임자를 정했습니까?</span></label></div>
+<div class="eg-heading"><h3>업무별로 남겨야 할 매핑 예시</h3></div>
+<div class="eg-table"><table><thead><tr><th scope="col">업무·기존 VS</th><th scope="col">TLS 및 수집 위치</th><th scope="col">결정</th></tr></thead><tbody>
+<tr><th scope="row">조회 · vs-account</th><td data-head="TLS 및 수집 위치">NGINX에서 복호화와 로그 전송 가능</td><td data-head="결정">가상 계좌로 1차 PoC</td></tr>
+<tr><th scope="row">이체 · vs-transfer</th><td data-head="TLS 및 수집 위치">별도 Gateway에서 본문 암호화</td><td data-head="결정">수집 승인 전 제외</td></tr>
+<tr><th scope="row">제휴 · vs-partner</th><td data-head="TLS 및 수집 위치">직접 연결로 공통 프록시 우회</td><td data-head="결정">별도 경로 조사</td></tr>
+</tbody></table></div>
+<p class="eg-tip">같은 와일드카드 인증서를 쓰더라도 수집 경로는 달라질 수 있습니다. 동일 트랜잭션이 두 프록시에서 중복 수집되지 않는지도 확인하세요.</p>
+<div class="eg-related"><a href="#re-ce/ce-oob/sizing">수집량 계산 <i data-icon="arrow"></i></a><a href="#re-ce/ce-oob/fault">장애 시험과 원복 <i data-icon="arrow"></i></a></div>
+<div class="eg-sources"><b>F5 자료</b><a href="https://docs.f5.com/distributed-cloud/quick-start/oob-api-dis/" target="_blank" rel="noopener">OOB Quick Start · EA 표기 <i data-icon="outside"></i></a><a href="https://clouddocs.f5.com/training/community/f5xc-emea-workshop/html/class4/module2/lab8/lab8.html" target="_blank" rel="noopener">NGINX 연동 실습 <i data-icon="outside"></i></a></div>
+</section>
+<section class="eg-chapter ob-payload" data-chapter="payload" data-label="로그와 미러링 차이" aria-labelledby="ob-title-5">
+<div class="eg-stamp">F5 XC &nbsp; / &nbsp; CE Out-of-Band API Discovery &nbsp; · &nbsp; 타사 연동 <b>Early Access (EA)</b> &nbsp; · &nbsp; 05 / 12</div>
+<h2 id="ob-title-5" tabindex="-1">일반 Access Log만으로는 어떤 정보가 빠질까요?</h2>
+<p class="eg-lead">잔액 조회 한 건을 기준으로 수집 범위를 정합니다. 일반 로그에 경로와 상태만 있다면 계좌번호 필드의 존재나 잔액의 데이터 타입은 알 수 없습니다.</p>
+<div class="eg-code"><div><b>일반 웹 로그에 남은 정보 예시</b><button type="button" data-eg-copy>코드 복사</button></div><pre tabindex="0" aria-label="일반 웹 로그에 남은 정보 예시"><code>POST /api/v1/account/balance HTTP/1.1 200</code></pre></div>
+<div class="eg-code"><div><b>프록시가 본 요청과 응답 예시 · 가상 거래 · 전송 포맷과 무관</b><button type="button" data-eg-copy>코드 복사</button></div><pre tabindex="0" aria-label="프록시가 본 요청과 응답 예시 · 가상 거래 · 전송 포맷과 무관"><code>Host: account.bank.example.com
+POST /api/v1/account/balance
+{"customerId":"TEST001","accountNo":"TEST-ACCOUNT-001","bankCode":"039"}
+
+HTTP/1.1 200 OK
+{"accountNo":"TEST-ACCOUNT-001","balance":1500000,"currency":"KRW"}</code></pre></div>
+<div class="eg-heading"><h3>목적에 맞는 최소 데이터</h3></div>
+<div class="eg-table"><table><thead><tr><th scope="col">고객 요구</th><th scope="col">확보할 항목</th></tr></thead><tbody>
+<tr><th scope="row">API 목록·호출량</th><td data-head="확보할 항목">Host, Method, URI, 시각과 표본 비율이 필요합니다. 표본 수와 전체 호출 수를 구분합니다.</td></tr>
+<tr><th scope="row">오류율·인증 방식</th><td data-head="확보할 항목">실제 서비스 응답 코드와 필요한 인증 헤더의 종류를 확인합니다. 토큰 원문은 제외합니다.</td></tr>
+<tr><th scope="row">요청·응답 Schema</th><td data-head="확보할 항목">방향별 Content-Type과 해석 가능한 본문이 필요합니다. 예시에서는 bankCode는 문자열이고 balance는 숫자입니다.</td></tr>
+<tr><th scope="row">개인정보 탐지</th><td data-head="확보할 항목">탐지할 키와 값의 형식을 확인합니다. 앱 내부 암호화나 수집 전 삭제로 사라진 값은 복원할 수 없습니다.</td></tr>
+<tr><th scope="row">Shadow API</th><td data-head="확보할 항목">관측한 메서드·경로를 도메인별 승인 목록과 비교합니다.</td></tr>
+</tbody></table></div>
+<div class="eg-heading"><h3>수집 방식별 차이</h3></div>
+<div class="eg-table"><table><thead><tr><th scope="col">방식</th><th scope="col">적용 전 판단</th></tr></thead><tbody>
+<tr><th scope="row">SPAN / TAP</th><td data-head="적용 전 판단">암호화된 패킷에는 바로 읽을 수 있는 JSON이 없습니다. 일반 CE에 미러 포트를 연결하는 절차는 이 연동 가이드에 없습니다.</td></tr>
+<tr><th scope="row">HTTP 요청 복제</th><td data-head="적용 전 판단">요청만 복제하면 원본의 실제 응답 본문, 상태와 거래 시간을 입증할 수 없습니다.</td></tr>
+<tr><th scope="row">구조화 로그</th><td data-head="적용 전 판단">요청과 실제 응답을 연결해 지정 형식으로 전송합니다. 누락, 잘림과 마스킹을 별도 확인합니다.</td></tr>
+</tbody></table></div>
+<p class="eg-tip">위 JSON은 설명용입니다. CE에 보낼 실제 로그는 승인받은 버전의 연동 규격을 사용하세요.</p>
+<div class="eg-sources"><b>F5 자료</b><a href="https://docs.f5.com/distributed-cloud/quick-start/oob-api-dis/" target="_blank" rel="noopener">OOB Quick Start · EA 표기 <i data-icon="outside"></i></a><a href="https://clouddocs.f5.com/training/community/f5xc-emea-workshop/html/class4/module2/lab8/lab8.html" target="_blank" rel="noopener">NGINX 연동 실습 <i data-icon="outside"></i></a><a href="https://community.f5.com/t/how-to-use-f5-distributed-cloud-for-api-discovery/74772" target="_blank" rel="noopener">요청 미러링의 한계 <i data-icon="outside"></i></a></div>
+</section>
+<section class="eg-chapter ob-setup" data-chapter="setup" data-label="CE와 XC 콘솔 설정" aria-labelledby="ob-title-6">
+<div class="eg-stamp">F5 XC &nbsp; / &nbsp; CE Out-of-Band API Discovery &nbsp; · &nbsp; 타사 연동 <b>Early Access (EA)</b> &nbsp; · &nbsp; 06 / 12</div>
+<h2 id="ob-title-6" tabindex="-1">수집용 CE와 애플리케이션을 연결합니다</h2>
+<p class="eg-lead">목표는 기존 NGINX 한 곳에서 선택한 업무의 로그를 받는 것입니다. 아래 값은 F5 NGINX 실습을 은행 조회 업무에 맞춘 예시입니다. 실제 콘솔의 EA 메뉴와 입력 요건을 먼저 확인하세요.</p>
+<div class="eg-heading"><h3>01　수집 경로 열기</h3></div>
+<ol class="eg-steps">
+<li><h4>CE 사이트를 등록합니다.</h4><p>로그 수집용 CE를 준비하고 등록 상태와 XC 연결을 확인합니다. NGINX가 CE 수신 주소로 접속할 수 있도록 내부망 경로를 엽니다. 외부 고객에게 이 주소를 공개할 필요는 없습니다.</p></li>
+<li><h4>방화벽에서 로그 송신원과 목적지를 제한합니다.</h4><p>NGINX에서 실제 CE 수신 주소·포트로 가는 경로와 응답 경로를 확인합니다. CE에서 XC까지는 설치 방식과 리전별 공식 허용 목록을 따릅니다. 고객 서비스 포트나 Local Edition의 포트를 임의로 사용하지 않습니다.</p></li>
+</ol>
+<div class="eg-heading"><h3>02　타사 서비스와 송신원을 등록합니다</h3></div>
+<div class="cd-path">Multi-Cloud App Connect → Manage → Service Discoveries → 타사 서비스용 프로필 생성</div>
+<div class="eg-table"><table><thead><tr><th scope="col">설정 항목</th><th scope="col">예시 값</th><th scope="col">확인 사항</th></tr></thead><tbody>
+<tr><th scope="row">Name / Site</th><td data-head="예시 값">nginx-sd / bank-oob-ce</td><td data-head="확인 사항">로그를 받을 사이트를 선택합니다.</td></tr>
+<tr><th scope="row">Network Type</th><td data-head="예시 값">Site Local Inside Network</td><td data-head="확인 사항">이 예시에서는 프록시가 CE 내부망에 접속합니다.</td></tr>
+<tr><th scope="row">Application Source Name</th><td data-head="예시 값">bank-account</td><td data-head="확인 사항">수집할 업무를 구별할 이름입니다.</td></tr>
+<tr><th scope="row">Source Subnet IP</th><td data-head="예시 값">192.0.2.16/28</td><td data-head="확인 사항">예시 주소입니다. 실제 CE에 보이는 송신원과 NAT를 확인하고 범위를 제한합니다.</td></tr>
+<tr><th scope="row">Generate</th><td data-head="예시 값">로그 전송용 인증서 발급</td><td data-head="확인 사항">클라이언트 인증서·키와 서버 CA를 승인된 경로로 전달합니다.</td></tr>
+</tbody></table></div>
+<div class="eg-heading"><h3>03　API Discovery를 활성화합니다</h3></div>
+<div class="cd-path">Web App & API Protection → Third-Party Applications → 등록한 애플리케이션</div>
+<ol class="eg-steps">
+<li><h4>대상과 API 정의를 확인합니다.</h4><p>예시 앱은 nginx-sd-bank-account입니다. F5 실습에서는 API Definition을 연결합니다. 기존 명세가 없다면 해당 테넌트에서 명세 없이 시작할 수 있는지 확인한 뒤 진행합니다.</p></li>
+<li><h4>정책을 검토하고 토큰을 발급합니다.</h4><p>API Discovery를 켜고 Sensitive Data Detection Policy를 선택합니다. 익명화 적용 범위까지 검토한 후 저장합니다. 앱 메뉴에서 Generate Token을 선택하고 비밀 저장소에 보관합니다.</p></li>
+</ol>
+<div class="eg-related"><a href="#re-ce/ce-oob/nginx">NGINX 설정 <i data-icon="arrow"></i></a><a href="#re-ce/ce-oob/privacy">마스킹과 반출 확인 <i data-icon="arrow"></i></a></div>
+<div class="eg-sources"><b>F5 자료</b><a href="https://docs.f5.com/distributed-cloud/quick-start/oob-api-dis/" target="_blank" rel="noopener">OOB Quick Start · EA 표기 <i data-icon="outside"></i></a><a href="https://clouddocs.f5.com/training/community/f5xc-emea-workshop/html/class4/module2/lab8/lab8.html" target="_blank" rel="noopener">NGINX 연동 실습 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/how-to/site-management/create-secure-mesh-site-v2/" target="_blank" rel="noopener">Secure Mesh Site v2 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/reference/ce-ip-dom-ref/" target="_blank" rel="noopener">CE 방화벽 목적지 <i data-icon="outside"></i></a></div>
+</section>
+<section class="eg-chapter ob-nginx" data-chapter="nginx" data-label="NGINX 연동 순서" aria-labelledby="ob-title-7">
+<div class="eg-stamp">F5 XC &nbsp; / &nbsp; CE Out-of-Band API Discovery &nbsp; · &nbsp; 타사 연동 <b>Early Access (EA)</b> &nbsp; · &nbsp; 07 / 12</div>
+<h2 id="ob-title-7" tabindex="-1">기존 NGINX에 로그 전송 기능을 추가합니다</h2>
+<p class="eg-lead">고객용 인증서와 서버 Pool은 기존 장비에 유지합니다. F5 공개 실습은 수집 스크립트가 미리 구성된 환경입니다. 실제 고객 환경은 버전에 맞는 모듈과 설정 예제를 F5에서 확보해야 합니다.</p>
+<ol class="eg-steps">
+<li><h4>변경할 블록과 원복 파일을 정합니다.</h4><p>선택한 업무의 server와 location, include 목록을 확인합니다. 운영 설정을 보호된 위치에 백업하고 이전 버전으로 되돌릴 담당자를 지정합니다.</p></li>
+<li><h4>모듈 적용 가능 여부를 확인합니다.</h4><p>NGINX 버전, 패키지 출처, njs 호환 버전과 동적 모듈을 확인합니다. 인증·응답 필터, 압축, 스트리밍과의 충돌 여부를 스테이징에서 먼저 봅니다.</p></li>
+<li><h4>전송용 인증서와 토큰을 연결합니다.</h4><p>클라이언트 인증서와 키, 서버 CA를 설치하고 키 읽기 권한을 최소화합니다. 수신 서버 이름과 신뢰 체인을 검증합니다. 발급한 앱 토큰은 승인된 비밀 관리 방식을 사용합니다.</p></li>
+<li><h4>수집을 허용한 업무에만 적용합니다.</h4><p>F5 예시의 JS 헤더·본문 필터와 전송용 내부 경로를 검토합니다. 고객용 proxy_pass는 유지합니다. 로그 전송 자체가 재수집되지 않도록 분리하고, 수집 경로의 외부 접근을 제한합니다.</p></li>
+</ol>
+<div class="eg-heading"><h3>변경 전후 명령 예시</h3></div>
+<div class="eg-code"><div><b>기존 NGINX 버전과 설정 문법 확인 · Linux</b><button type="button" data-eg-copy>코드 복사</button></div><pre tabindex="0" aria-label="기존 NGINX 버전과 설정 문법 확인 · Linux"><code>nginx -v
+sudo nginx -t</code></pre></div>
+<p class="eg-tip">nginx -t는 설정과 참조 파일을 검사합니다. 실제 로그 전송 성공은 별도로 확인해야 합니다.</p>
+<div class="eg-code"><div><b>설정 검사가 성공하고 작업 승인이 끝난 뒤에만 적용</b><button type="button" data-eg-copy>코드 복사</button></div><pre tabindex="0" aria-label="설정 검사가 성공하고 작업 승인이 끝난 뒤에만 적용"><code>sudo nginx -t &amp;&amp; sudo nginx -s reload</code></pre></div>
+<div class="eg-note eg-caution"><strong>배포 전에 의도하지 않은 변경을 확인하세요.</strong><p>기존 Host, URI, 응답 코드, 쿠키, 압축, Content-Type과 지연시간을 비교합니다. NGINX 실습의 토큰, 테스트 포트나 인증서 이름을 운영 설정에 복제하지 않습니다.</p></div>
+<div class="eg-related"><a href="#re-ce/ce-oob/test">원래 도메인으로 검증 <i data-icon="arrow"></i></a><a href="#re-ce/ce-oob/fault">장애 시험과 원복 <i data-icon="arrow"></i></a></div>
+<div class="eg-sources"><b>F5 자료</b><a href="https://clouddocs.f5.com/training/community/f5xc-emea-workshop/html/class4/module2/lab8/lab8.html" target="_blank" rel="noopener">NGINX 연동 실습 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/quick-start/oob-api-dis/" target="_blank" rel="noopener">OOB Quick Start · EA 표기 <i data-icon="outside"></i></a></div>
+</section>
+<section class="eg-chapter ob-privacy" data-chapter="privacy" data-label="개인정보와 로그 반출" aria-labelledby="ob-title-8">
+<div class="eg-stamp">F5 XC &nbsp; / &nbsp; CE Out-of-Band API Discovery &nbsp; · &nbsp; 타사 연동 <b>Early Access (EA)</b> &nbsp; · &nbsp; 08 / 12</div>
+<h2 id="ob-title-8" tabindex="-1">어떤 정보가 고객망을 벗어나는지 확인합니다</h2>
+<p class="eg-lead">CE는 고객망에서 로그를 받습니다. API Discovery 분석은 XC SaaS에서 수행합니다. 민감정보 분류, 익명화 실행, 필드별 마스킹을 각각 확인한 뒤 실제 데이터 수집 여부를 결정하세요.</p>
+<ol class="eg-steps">
+<li><h4>프록시에서 보내는 항목부터 줄입니다.</h4><p>계좌 조회 업무에 필요한 헤더와 필드만 선정합니다. 실제 인증 토큰과 쿠키는 수집 대상에서 제외합니다. Base64로 변환한 값도 원문을 복원할 수 있으므로 마스킹 근거로 쓰면 안 됩니다.</p></li>
+<li><h4>CE 사이트의 로그 익명화 설정을 확인합니다.</h4><p>해당 Secure Mesh Site의 Network Security → Log Anonymization과 연동 객체의 익명화 대상 필드를 확인합니다. 사이트 설정이 엔진 실행을 제어하고 객체 설정이 처리 대상을 결정합니다.</p></li>
+<li><h4>민감정보 정책과 마스킹 결과를 구분합니다.</h4><p>테스트 값으로 탐지 여부와 가려진 범위를 따로 봅니다. 콘솔의 민감정보 분류가 반출 전에 해당 값이 가려졌다는 증거를 대신할 수는 없습니다.</p></li>
+<li><h4>고객사의 반출 승인을 받습니다.</h4><p>처리 위치, 영구 저장 리전, 접근 권한, 보존·삭제 조건을 확인합니다. 반출 전 처리 근거가 부족하면 합성 데이터로만 검증을 계속합니다.</p></li>
+</ol>
+<div class="eg-heading"><h3>금융권 PoC에서 남겨야 할 증적</h3></div>
+<div class="eg-table"><table><thead><tr><th scope="col">구분</th><th scope="col">확인할 내용</th></tr></thead><tbody>
+<tr><th scope="row">주민번호·카드번호</th><td data-head="확인할 내용">가상 값으로 탐지, 오탐과 전체·부분 마스킹 범위를 비교합니다.</td></tr>
+<tr><th scope="row">계좌번호·고객 ID</th><td data-head="확인할 내용">은행별 길이와 구분자, 앞뒤 미마스킹 자리, 다른 유형으로의 오분류를 확인합니다.</td></tr>
+<tr><th scope="row">인증·세션</th><td data-head="확인할 내용">Authorization, Cookie, Set-Cookie와 쿼리·경로에 있는 토큰의 노출을 확인합니다.</td></tr>
+<tr><th scope="row">요청·응답 본문</th><td data-head="확인할 내용">동일 필드가 양방향에 나타나는지, 오류 응답과 중첩 객체도 처리되는지 봅니다.</td></tr>
+<tr><th scope="row">저장·처리</th><td data-head="확인할 내용">운영팀과 보안팀이 승인한 로그 필드 목록, 반출 근거와 처리·보존 조건을 함께 남깁니다.</td></tr>
+</tbody></table></div>
+<div class="eg-note eg-caution"><strong>익명화한 로그도 외부로 보낼 수 없다면</strong><p>운영 로그 연결을 보류합니다. 내부 분석 방안을 별도 검토하세요. API Security Local Edition 1.3.0의 공식 설치 요건에는 BIG-IP 연동이 포함되어 있어 현재 가정에 그대로 적용할 수 없습니다.</p></div>
+<div class="eg-sources"><b>F5 자료</b><a href="https://docs.f5.com/distributed-cloud/changelog/saas-rel-notes/" target="_blank" rel="noopener">릴리스 노트 · 수집과 익명화 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/ves-concepts/observability/" target="_blank" rel="noopener">로그 마스킹 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/reference/data-residency-locations/" target="_blank" rel="noopener">데이터 저장·처리 위치 <i data-icon="outside"></i></a><a href="https://docs.f5.com/api-security-local-edition/1.3.0/admin_guide/installation/" target="_blank" rel="noopener">Local Edition 1.3 설치 요건 <i data-icon="outside"></i></a></div>
+</section>
+<section class="eg-chapter ob-sizing" data-chapter="sizing" data-label="로그 전송량 계산" aria-labelledby="ob-title-9">
+<div class="eg-stamp">F5 XC &nbsp; / &nbsp; CE Out-of-Band API Discovery &nbsp; · &nbsp; 타사 연동 <b>Early Access (EA)</b> &nbsp; · &nbsp; 09 / 12</div>
+<h2 id="ob-title-9" tabindex="-1">평균 3,000 TPS라면 얼마나 전송할까요?</h2>
+<p class="eg-lead">요청 2 kB와 응답 10 kB를 매초 3,000건씩 수집하면 본문만 초당 36 MB입니다. 아래 입력값을 바꿔 평시와 피크를 각각 계산하세요. 입력값은 브라우저 안에서만 계산합니다.</p>
+<div class="ob-calc"><div class="ob-calc-top"><strong>본문 기준 예상 전송량</strong><button type="button" data-ob-reset>예시로 초기화</button></div>
+<div class="ob-inputs"><label>초당 거래 수 (TPS)<input type="number" inputmode="decimal" required min="0" max="1000000000" step="any" data-ob-field="tps" value="3000"></label><label>요청 (kB)<input type="number" inputmode="decimal" required min="0" max="100000000" step="any" data-ob-field="req" value="2"></label><label>응답 (kB)<input type="number" inputmode="decimal" required min="0" max="100000000" step="any" data-ob-field="rsp" value="10"></label><label>수집 비율 (%)<input type="number" inputmode="decimal" required min="0" max="100" step="any" data-ob-field="rate" value="100"></label></div>
+<div class="ob-results" aria-live="polite" aria-atomic="true"><div><span>초당 본문</span><b data-ob-result="mb">36 MB/s</b></div><div><span>전송 대역폭</span><b data-ob-result="mbps">288 Mbps</b></div><div><span>한 시간</span><b data-ob-result="gb">129.6 GB</b></div><div><span>하루</span><b data-ob-result="tb">3.1104 TB</b></div></div><p class="ob-err" role="alert" hidden>모든 항목에 0 이상의 숫자를 입력하고 수집 비율은 0~100% 범위로 지정하세요.</p></div>
+<p class="eg-tip">초당 본문(MB/s) = TPS × (요청 kB + 응답 kB) × 수집 비율(%) ÷ 100 ÷ 1,000. 1 kB는 1,000바이트이며 하루는 86,400초입니다. 시간·일 수치는 입력한 부하가 계속된다고 가정합니다.</p>
+<div class="eg-heading"><h3>실제 회선과 장비 용량을 정하는 방법</h3></div>
+<ol class="eg-steps">
+<li><h4>평균과 피크를 분리합니다.</h4><p>평균 TPS로 일일량을 구하고 최대 TPS로 초당 대역폭을 다시 확인합니다. 월말, 대량 조회, 파일 응답이 몰리는 시간도 따로 봅니다.</p></li>
+<li><h4>두 구간을 실측합니다.</h4><p>프록시에서 CE로, CE에서 XC로 전송되는 양을 각각 측정합니다. 인코딩, 헤더, TLS, 압축, 마스킹, 잘림과 재전송 때문에 다를 수 있습니다.</p></li>
+<li><h4>수집률과 발견 범위를 같이 봅니다.</h4><p>낮은 수집률에서는 드물게 호출되는 API와 예외 응답이 누락될 수 있습니다. 입력한 비율은 계산 가정이며 실제 연동 모듈의 설정 가능 범위를 확인하세요.</p></li>
+</ol>
+<div class="eg-note"><strong>예상치는 CE 처리 성능이나 청구량을 보장하지 않습니다.</strong><p>수집 전후 CPU, 메모리, 지연시간, 로그 유실률을 비교하고 측정 결과로 CE 사양과 회선 규모를 결정합니다.</p></div>
+<div class="eg-related"><a href="#re-ce/ce-oob/fault">장애와 적체 시험 <i data-icon="arrow"></i></a></div>
+<div class="eg-sources"><b>F5 자료</b><a href="https://clouddocs.f5.com/training/community/f5xc-emea-workshop/html/class4/module2/lab8/lab8.html" target="_blank" rel="noopener">NGINX 연동 실습 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/changelog/saas-rel-notes/" target="_blank" rel="noopener">릴리스 노트 · 수집과 익명화 <i data-icon="outside"></i></a></div>
+</section>
+<section class="eg-chapter ob-test" data-chapter="test" data-label="PoC 호출과 결과 검증" aria-labelledby="ob-title-10">
+<div class="eg-stamp">F5 XC &nbsp; / &nbsp; CE Out-of-Band API Discovery &nbsp; · &nbsp; 타사 연동 <b>Early Access (EA)</b> &nbsp; · &nbsp; 10 / 12</div>
+<h2 id="ob-title-10" tabindex="-1">서비스 성공, 로그 수신, API 학습을 따로 확인합니다</h2>
+<p class="eg-lead">테스트 PC에서 기존 조회 도메인을 호출합니다. 사설 CE 수신 주소로 고객 요청을 보내지 않습니다. 아래 도메인과 조회 경로를 승인된 실습 환경의 값으로 바꾸세요. 웹페이지에서 요청을 실행하지 않습니다.</p>
+<div class="eg-heading"><h3>01　기존 DNS와 서비스 응답 확인</h3></div>
+<div class="eg-code"><div><b>Windows PowerShell · 합성 데이터 전용 읽기 요청</b><button type="button" data-eg-copy>코드 복사</button></div><pre tabindex="0" aria-label="Windows PowerShell · 합성 데이터 전용 읽기 요청"><code>$Domain = 'account.bank.example.com'
+$Path = '/api/account/list'
+Resolve-DnsName -Name $Domain -Type A
+Get-Date -Format o
+$Format = 'HTTP=%{http_code} type=%{content_type} time=%{time_total}s\n'
+curl.exe -q -sS --connect-timeout 5 --max-time 15 -o NUL -w $Format "https://$Domain$Path"
+if ($LASTEXITCODE -ne 0) { throw "curl exit=$LASTEXITCODE" }</code></pre></div>
+<p class="eg-tip">본문을 저장하지 않는 GET 예시입니다. 인증이 필요하면 승인된 테스트 클라이언트를 사용합니다. 401·403이나 로그인 HTML을 정상 API 응답으로 기록하지 마세요.</p>
+<div class="eg-heading"><h3>02　수집 결과와 비교</h3></div>
+<div class="eg-table"><table><thead><tr><th scope="col">확인 위치</th><th scope="col">성공 판단</th><th scope="col">실패 시 우선 확인</th></tr></thead><tbody>
+<tr><th scope="row">기존 프록시·원본</th><td data-head="성공 판단">같은 시각의 Host, 경로와 실제 API 성공 응답을 확인합니다.</td><td data-head="실패 시 우선 확인">인증, 원본 연결, 캐시, 리다이렉트</td></tr>
+<tr><th scope="row">로그 송신부·CE</th><td data-head="성공 판단">같은 거래의 로그 전송 성공과 수신을 확인합니다. 요청 ID가 있다면 함께 비교합니다.</td><td data-head="실패 시 우선 확인">소스 서브넷, NAT, mTLS, 인증서 만료, 토큰과 포맷</td></tr>
+<tr><th scope="row">XC 콘솔</th><td data-head="성공 판단">대상 앱에 해당 메서드와 경로가 발견되고 요청·응답 필드가 예상대로 학습됩니다.</td><td data-head="실패 시 우선 확인">다른 앱 연결, 필드 누락, 표본 부족, 분석 주기</td></tr>
+</tbody></table></div>
+<div class="eg-note eg-caution"><strong>고객 응답 200과 로그 전송 500이 동시에 나올 수 있습니다.</strong><p>F5 실습에도 실제 거래의 응답 상태와 로그 수신 요청의 상태가 다른 예가 나옵니다. 두 상태를 같은 값으로 집계하지 마세요.</p></div>
+<div class="eg-heading"><h3>03　발견 결과와 미등록 API 확인</h3></div>
+<div class="cd-path">Web App & API Protection → Third-Party Applications → 대상 애플리케이션</div>
+<p class="eg-tip">Inventory, 인증 상태, Sensitive Data, 스키마를 확인합니다. 가상 데이터로 두 Host의 동일 경로도 비교합니다. 승인 목록에 없는 테스트 API가 Shadow로 식별되는지 봅니다. 실습의 약 2시간은 예시이며 반영 시간 보장은 없습니다.</p>
+<div class="eg-related"><a href="#re-ce/ce-oob/fault">누락과 장애 점검 <i data-icon="arrow"></i></a><a href="#re-ce/ce-oob/rollout">명세 검토와 적용 <i data-icon="arrow"></i></a></div>
+<div class="eg-sources"><b>F5 자료</b><a href="https://clouddocs.f5.com/training/community/f5xc-emea-workshop/html/class4/module2/lab8/lab8.html" target="_blank" rel="noopener">NGINX 연동 실습 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/changelog/saas-rel-notes/" target="_blank" rel="noopener">릴리스 노트 · 수집과 익명화 <i data-icon="outside"></i></a></div>
+</section>
+<section class="eg-chapter ob-fault" data-chapter="fault" data-label="장애 시험과 원복" aria-labelledby="ob-title-11">
+<div class="eg-stamp">F5 XC &nbsp; / &nbsp; CE Out-of-Band API Discovery &nbsp; · &nbsp; 타사 연동 <b>Early Access (EA)</b> &nbsp; · &nbsp; 11 / 12</div>
+<h2 id="ob-title-11" tabindex="-1">CE가 멈췄을 때 기존 프록시는 어떻게 동작할까요?</h2>
+<p class="eg-lead">고객 요청은 CE를 경유하지 않습니다. 다만 기존 프록시가 로그를 전송하므로 재시도와 대기열 적체가 서비스 성능에 영향을 줄 수 있습니다. 아래 시험은 격리한 검증 환경에서만 진행합니다.</p>
+<div class="eg-heading"><h3>작업 전 기준값과 중단 기준을 합의합니다</h3></div>
+<p class="eg-tip">동일한 요청 수와 데이터에서 수집 전후의 응답시간 p95·p99, 오류율, 프록시 CPU·메모리와 로그 수신 건수를 기록합니다. 고객의 허용 지연·오류·유실 기준을 초과하면 시험을 중단합니다.</p>
+<div class="eg-table"><table><thead><tr><th scope="col">시험 조건</th><th scope="col">고객 서비스</th><th scope="col">수집·복구 확인</th></tr></thead><tbody>
+<tr><th scope="row">정상 연동</th><td data-head="고객 서비스">응답 코드, 내용과 지연시간을 기존 기준과 비교합니다.</td><td data-head="수집·복구 확인">송신 대상 건수와 CE 수신 건수를 시간대별로 비교합니다.</td></tr>
+<tr><th scope="row">수집용 CE 종료</th><td data-head="고객 서비스">기존 조회 호출과 장기 연결이 유지되는지 봅니다.</td><td data-head="수집·복구 확인">송신 실패, 타임아웃, 재시도 간격과 알림을 기록합니다.</td></tr>
+<tr><th scope="row">로그망 단절</th><td data-head="고객 서비스">NGINX 워커, CPU·메모리, 고객 응답 지연을 관찰합니다.</td><td data-head="수집·복구 확인">대기열 상한, 폐기 또는 재전송 동작, 디스크 사용량을 봅니다.</td></tr>
+<tr><th scope="row">피크 부하</th><td data-head="고객 서비스">최대 TPS에서 지연·오류율 증가량을 측정합니다.</td><td data-head="수집·복구 확인">표본 추출을 제외한 실제 유실, 본문 잘림, 부하 회복 시간을 봅니다.</td></tr>
+<tr><th scope="row">연결 복구</th><td data-head="고객 서비스">재전송이 몰릴 때 정상 응답 여부를 확인합니다.</td><td data-head="수집·복구 확인">수집 재개 시각, 누락 구간과 중복을 대조합니다.</td></tr>
+</tbody></table></div>
+<p class="eg-tip">유실률은 동일한 기간과 수집 대상에서 (송신 대상으로 선정한 건수 − 중복을 뺀 수신 건수) ÷ 선정 건수 × 100으로 추정합니다. 재처리 대기 후 비교하며 선정 건수가 0이면 산출하지 않습니다.</p>
+<div class="eg-heading"><h3>원복 순서</h3></div>
+<ol class="eg-steps">
+<li><h4>신규 수집 기능을 중단합니다.</h4><p>변경한 수집 모듈·필터·전송 설정을 백업 상태로 되돌립니다. 기존 서비스 설정은 그대로 유지합니다. 문법 검사 후 승인된 방식으로 설정을 반영합니다.</p></li>
+<li><h4>서비스 정상과 수집 중단을 확인합니다.</h4><p>동일 조건으로 기존 URL을 다시 호출하고 오류율과 지연이 회복되는지 봅니다. 프록시에서 신규 전송이 멈췄는지 확인합니다.</p></li>
+<li><h4>PoC 전용 자원을 정리합니다.</h4><p>필요한 증적을 안전하게 보존한 뒤 테스트 토큰과 전용 인증서를 폐기하고 전송 허용 정책을 정리합니다. 이전에 전송한 로그의 보존·삭제는 별도 확인합니다.</p></li>
+</ol>
+<div class="eg-sources"><b>F5 자료</b><a href="https://clouddocs.f5.com/training/community/f5xc-emea-workshop/html/class4/module2/lab8/lab8.html" target="_blank" rel="noopener">NGINX 연동 실습 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/quick-start/oob-api-dis/" target="_blank" rel="noopener">OOB Quick Start · EA 표기 <i data-icon="outside"></i></a></div>
+</section>
+<section class="eg-chapter ob-rollout" data-chapter="rollout" data-label="단계별 도입과 차단" aria-labelledby="ob-title-12">
+<div class="eg-stamp">F5 XC &nbsp; / &nbsp; CE Out-of-Band API Discovery &nbsp; · &nbsp; 타사 연동 <b>Early Access (EA)</b> &nbsp; · &nbsp; 12 / 12</div>
+<h2 id="ob-title-12" tabindex="-1">발견한 API를 운영 정책으로 옮기는 순서</h2>
+<p class="eg-lead">로그 기반 Discovery로 사용 중인 API를 파악한 뒤, 보안 정책을 어디에서 적용할지 결정합니다. 신규 수집 경로와 실시간 보호 적용은 별도의 변경 작업으로 관리합니다.</p>
+<div class="eg-heading"><h3>고객사에 제안할 단계와 산출물</h3></div>
+<div class="eg-table"><table><thead><tr><th scope="col">단계</th><th scope="col">진행할 작업</th><th scope="col">다음 단계의 조건</th></tr></thead><tbody>
+<tr><th scope="row">1. 환경 조사</th><td data-head="진행할 작업">도메인, VS, 장비 버전, TLS 종료 지점과 우회 경로를 매핑합니다.</td><td data-head="다음 단계의 조건">연동 권한, 로그 포맷과 반출 조건 확인</td></tr>
+<tr><th scope="row">2. 1~2개 업무 PoC</th><td data-head="진행할 작업">가상 계좌로 조회 업무부터 수집합니다.</td><td data-head="다음 단계의 조건">서비스·수집·학습 증적 및 장애 시험 통과</td></tr>
+<tr><th scope="row">3. 범위 확대</th><td data-head="진행할 작업">기존 VS를 유지하며 승인받은 업무별로 송신원을 추가합니다.</td><td data-head="다음 단계의 조건">미수집 경로와 피크 부하 확인</td></tr>
+<tr><th scope="row">4. 위험 분석</th><td data-head="진행할 작업">미등록 API, 인증 여부와 민감정보 탐지 결과를 검토합니다.</td><td data-head="다음 단계의 조건">담당자 검토와 오탐·미탐 기록</td></tr>
+<tr><th scope="row">5. 명세 검토</th><td data-head="진행할 작업">학습한 OpenAPI 초안에서 동적 경로, 타입과 응답 코드를 확인합니다.</td><td data-head="다음 단계의 조건">개발팀이 승인한 항목만 Inventory에 반영</td></tr>
+<tr><th scope="row">6. 보호 위치 결정</th><td data-head="진행할 작업">기존 WAF·Gateway로 가능한 항목과 XC 인라인이 필요한 업무를 구분합니다.</td><td data-head="다음 단계의 조건">차단 대상과 원복 경로 승인</td></tr>
+<tr><th scope="row">7. 정책 적용</th><td data-head="진행할 작업">별도 인라인 환경에서 Schema Validation을 Report로 검증하고 필요한 항목만 Block으로 전환합니다.</td><td data-head="다음 단계의 조건">정상 거래 영향, 위반 탐지와 오탐 점검</td></tr>
+</tbody></table></div>
+<div class="eg-heading"><h3>OOB 연동이 불가능하다면</h3></div>
+<ol class="eg-steps">
+<li><h4>프록시가 지정 형식을 지원하지 않는 경우</h4><p>지원되는 다른 수집 지점을 조사합니다. 적합한 곳이 없으면 운영 DNS를 유지하고 테스트 환경의 별도 CE VIP에서 일부 API만 인라인 검증합니다.</p></li>
+<li><h4>실시간 차단이 필요하지 않은 경우</h4><p>발견된 API를 주기적으로 검토합니다. 미호출·저빈도 API 누락을 보완하고 신규·폐기 목록을 업무 담당자와 대조합니다.</p></li>
+</ol>
+<div class="eg-note"><strong>고객 설명 예시</strong><p>기존 VIP와 서버 구성을 유지하고, 대상 프록시의 로그 연동 가능성부터 검토합니다. Early Access 권한과 반출 요건을 확인한 뒤 일부 조회 업무로 시작합니다. 이후 실시간 보호가 필요한 업무만 별도 변경 계획에 따라 전환합니다.</p></div>
+<div class="eg-related"><a href="#re-ce">세 가지 인라인 구성 비교 <i data-icon="arrow"></i></a><a href="#re-ce/ce-discovery/test">별도 CE VIP 시험 <i data-icon="arrow"></i></a><a href="#re-ce/ce-oob/survey">사전 조사표 <i data-icon="arrow"></i></a></div>
+<div class="eg-sources"><b>F5 자료</b><a href="https://docs.f5.com/distributed-cloud/quick-start/oob-api-dis/" target="_blank" rel="noopener">OOB Quick Start · EA 표기 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/changelog/saas-rel-notes/" target="_blank" rel="noopener">릴리스 노트 · 수집과 익명화 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/quick-start/api-protection/" target="_blank" rel="noopener">Inline API Protection <i data-icon="outside"></i></a></div>
 </section>
       <div class="eg-pager" role="navigation" aria-label="이전 및 다음 항목"></div>
     </div>
