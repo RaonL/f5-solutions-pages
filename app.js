@@ -2130,6 +2130,70 @@ function equipment(params='',ids=''){
 }
 
 
+// The guide is part of the existing public bundle. Only mount it when requested.
+function edgeGuide(chapter) {
+  const root = $('page');
+  if (!root.querySelector('.eg-guide')) {
+    root.textContent = '';
+    root.append($('edge-template').content.cloneNode(true));
+    root.querySelectorAll('i[data-icon]').forEach(i => i.outerHTML = icon(i.dataset.icon));
+    root.querySelector('.eg-guide').addEventListener('click', edgeCode);
+    root.querySelector('.eg-select select').onchange = e => { location.hash = e.target.value };
+  }
+  const sections = Array.from(root.querySelectorAll('[data-chapter]'));
+  const selected = Math.max(0, sections.findIndex(el => el.dataset.chapter === chapter));
+  const url = i => i ? '#re-ce/' + sections[i].dataset.chapter : '#re-ce';
+  const name = i => esc(sections[i].dataset.label);
+  const groups = {0:'구성 선택',4:'구축 순서',7:'검증과 운영'};
+  const menu = root.querySelector('.eg-index');
+  const select = root.querySelector('.eg-select select');
+  if (!menu.children.length) {
+    sections.forEach((section, i) => {
+      const num = String(i + 1).padStart(2, '0');
+      if (groups[i]) menu.insertAdjacentHTML('beforeend','<strong>'+groups[i]+'</strong>');
+      menu.insertAdjacentHTML('beforeend',`<a href="${url(i)}"><span>${num}</span>${name(i)}</a>`);
+      select.add(new Option(num + '　' + section.dataset.label, url(i)));
+    });
+  }
+  select.value = url(selected);
+  sections.forEach((s, i) => s.classList.toggle('eg-current', i === selected));
+  root.querySelector('.eg-tabs').hidden = selected > 3;
+  root.querySelectorAll('.eg-index a, .eg-tabs a').forEach(a => {
+    if (a.getAttribute('href') === url(selected)) a.setAttribute('aria-current','page');
+    else a.removeAttribute('aria-current');
+  });
+  const next = (selected + 1) % sections.length;
+  root.querySelector('.eg-pager').innerHTML =
+    (selected ? `<a href="${url(selected-1)}">${icon('back')} ${name(selected-1)}</a>` : '') +
+    `<a href="${url(next)}">${name(next)} ${icon('arrow')}</a>`;
+  document.title = name(selected) + ' | RE·CE 구축 방안 | F5 Solution Hub';
+  sections[selected].querySelector('h2').focus({preventScroll:true});
+}
+async function edgeCode(event) {
+  const button = event.target.closest('[data-eg-copy], [data-eg-download]');
+  if (!button) return;
+  const block = button.closest('.eg-code').querySelector('code');
+  if (button.hasAttribute('data-eg-download')) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([block.textContent + '\n'], {type:'application/yaml;charset=utf-8'}));
+    link.download = 'stock.yaml';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(block.textContent);
+    notify('코드를 복사했습니다.');
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(block);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    notify('선택한 코드를 복사하세요.');
+  }
+}
+
 'use strict';
 const $ = id => document.getElementById(id);
 const all = selector => Array.from(document.querySelectorAll(selector));
@@ -2217,7 +2281,7 @@ function updateCounts(){
    b.setAttribute('aria-pressed',selected);
    if(b.classList.contains('btn'))b.innerHTML=icon(selected?'check':'plus')+(selected?'비교 해제':'비교 추가')
  });
- $('tray').hidden=!chosen.length||page==='compare'||page==='cases'||page==='hardware';
+ $('tray').hidden=!chosen.length||page==='compare'||page==='cases'||page==='hardware'||page==='re-ce';
  $('tray').innerHTML=`<div class="tray-info"><strong>비교 선택 ${chosen.length} / 3</strong>${chosen.map(id=>`<button data-compare="${id}" aria-label="${esc(byId.get(id).name)} 비교 해제">${esc(byId.get(id).name)} ${icon('x')}</button>`).join('')}</div><a class="btn primary" href="#compare">비교하기 ${icon('arrow')}</a>`
 }
 // AI security overview is an illustration in the catalog, not a product slot.
@@ -2349,8 +2413,11 @@ function catalog(){
  const caseResults=$('case-results');
  const device=tokens.length===1&&hardware.models.find(m=>norm(m.model)===tokens[0]||norm(m.model)===('r'+tokens[0]));
  const isHw=device||['rseries','장비스펙','장비간단스펙'].includes(norm(query));
- caseResults.hidden=!related.length&&!isHw;
- caseResults.innerHTML=(isHw?`<a href="#hardware${device?'/'+device.model:''}"><span>장비 간단 스펙</span><b>${device?'BIG-IP '+device.model:'rSeries 모델 비교'}</b>${icon('arrow')}</a>`:'')+related.map(s=>`<a href="${guideURL(s.guide)}"><span>도입 시나리오</span><b>${esc(s.title)}</b>${icon('arrow')}</a>`).join('');
+ const edge=!favorites && (category==='all'||category==='xc') &&
+   (['re','ce','rece','re+ce','xc','f5xc','api','api보안','하이브리드','디스커버리'].includes(norm(query)) ||
+    /^(?:f5)?(?:xc)?(?:re(?:\+?ce)?|ce|apidiscovery|api디스커버리|shadowapi)(?:구축방안|구축|단독|구성|하이브리드)?$/.test(norm(query)));
+ caseResults.hidden=!related.length&&!isHw&&!edge;
+ caseResults.innerHTML=(edge?`<a href="#re-ce"><span>API Discovery</span><b>RE·CE 구축 방안</b>${icon('arrow')}</a>`:'')+(isHw?`<a href="#hardware${device?'/'+device.model:''}"><span>장비 간단 스펙</span><b>${device?'BIG-IP '+device.model:'rSeries 모델 비교'}</b>${icon('arrow')}</a>`:'')+related.map(s=>`<a href="${guideURL(s.guide)}"><span>도입 시나리오</span><b>${esc(s.title)}</b>${icon('arrow')}</a>`).join('');
  const relatedProducts=new Set(related.flatMap(s=>s.steps.map(([id])=>id)));
  const results=items.filter((p,i)=>(!favorites||saved.includes(p.id))&&(relatedProducts.has(p.id)||tokens.every(t=>keywords[i].includes(t))));
  const oldScroll=$('filters').scrollLeft;
@@ -2554,12 +2621,12 @@ function route(){
  }
  const closing=$('detail').open;
  if(closing){resetToast();$('detail').close();fromDialog=false}
- page=['cases','saved','compare','hardware'].includes(path)?path:'explore';
+ page=['cases','saved','compare','hardware','re-ce'].includes(path)?path:'explore';
  if(page==='compare'&&params&&!closing){
    chosen=validIds(params.split(',')).slice(0,3);write('compare',chosen);
  }
  if(page==='compare')syncCompareURL();
- document.title=({explore:'F5 솔루션 가이드',cases:'도입 시나리오',hardware:'장비 간단 스펙',saved:'저장함',compare:'솔루션 비교'})[page]+' | F5 Solution Hub';
+ document.title=({explore:'F5 솔루션 가이드',cases:'도입 시나리오',hardware:'장비 간단 스펙','re-ce':'RE·CE 구축 방안',saved:'저장함',compare:'솔루션 비교'})[page]+' | F5 Solution Hub';
  const browsing=page==='explore'||page==='saved';
  $('hero').hidden=page!=='explore';$('catalog').hidden=!browsing;$('page').hidden=browsing;
  all('[data-page]').forEach(el=>el.dataset.page===page?el.setAttribute('aria-current','page'):el.removeAttribute('aria-current'));
@@ -2575,7 +2642,7 @@ function route(){
      highlightAI(/^[1-4]$/.test(params)?params:'');
    }
  }
- if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else compare();
+ if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else if(page==='re-ce')edgeGuide(params);else compare();
  updateCounts();
  if(!closing&&aiPage){
    if(path==='ai-delivery')(storage.hidden?dlMap:storage).scrollIntoView({block:'start'});
