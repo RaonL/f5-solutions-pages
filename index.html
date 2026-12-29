@@ -9,9 +9,9 @@
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="field.webp?v=adsp-1228" as="image">
-<link rel="stylesheet" href="style.css?v=edge-1229">
+<link rel="stylesheet" href="style.css?v=ce-lab-1229">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<script defer src="app.js?v=edge-1229"></script>
+<script defer src="app.js?v=ce-lab-1229"></script>
 </head>
 <body>
 <a href="#main" class="skip">본문으로 이동</a>
@@ -506,6 +506,7 @@
 <div class="eg-stamp">F5 XC &nbsp; / &nbsp; API DISCOVERY &nbsp; · &nbsp; 01</div>
 <h2 id="edge-title-1" tabindex="-1">세 가지 구축 방식 비교</h2>
 <p class="eg-lead">외부 고객이 같은 재고 API를 호출해도 접속하는 VIP와 원본 서버에 연결하는 위치는 다릅니다. 세 구성 모두 API 서버를 Origin Pool에 직접 등록합니다.</p>
+<a class="cd-entry" href="#re-ce/ce-discovery"><i data-icon="shield"></i><span><b>CE 단독 API Discovery 구축 가이드</b><small>상세 구성도 · 콘솔 설정 · PowerShell 테스트 · 명세서 추출</small></span><i data-icon="arrow"></i></a>
 <div class="eg-choices">
 <a class="eg-row eg-re" href="#re-ce/re"><span class="eg-label"><strong>① RE 단독</strong><span>공인 원본에 연결</span></span><span class="eg-path"><span class="eg-node"><span class="eg-mark"><i data-icon="terminal"></i></span><b>외부 고객</b></span>
 <span class="eg-wire"><span>HTTPS</span></span>
@@ -572,6 +573,7 @@
 <section class="eg-chapter eg-ce" data-chapter="ce" data-label="CE 단독" aria-labelledby="edge-title-3">
 <div class="eg-stamp">F5 XC &nbsp; / &nbsp; API DISCOVERY &nbsp; · &nbsp; 03</div>
 <h2 id="edge-title-3" tabindex="-1">CE 단독으로 고객사에서 HTTPS 받기</h2>
+<a class="cd-entry" href="#re-ce/ce-discovery"><i data-icon="shield"></i><span><b>CE 단독 API Discovery 구축 가이드</b><small>상세 구성도 · 콘솔 설정 · PowerShell 테스트 · 명세서 추출</small></span><i data-icon="arrow"></i></a>
 <p class="eg-lead">고객사가 기존 공인 IP를 유지하면서 API를 직접 받는 구성입니다. 아래 예시에서는 방화벽이 443 포트의 목적지를 CE VIP로 바꾸고 CE가 실제 API 서버에 연결합니다.</p>
 <figure class="eg-drawing"><span class="eg-path"><span class="eg-node"><span class="eg-mark"><i data-icon="terminal"></i></span><b>외부 고객</b><small>서비스 도메인</small></span>
 <span class="eg-wire"><span>HTTPS</span></span>
@@ -579,7 +581,7 @@
 <span class="eg-wire"><span>DNAT</span></span>
 <span class="eg-node eg-active"><span class="eg-mark"><i data-icon="cube"></i><em><i data-icon="shield"></i><span class="eg-sr">API Discovery 수집 지점</span></em></span><b>CE 사설 VIP</b><small>10.10.10.100</small></span>
 <span class="eg-wire"><span>원본 HTTPS</span></span>
-<span class="eg-node"><span class="eg-mark"><i data-icon="server"></i></span><b>API 서버</b><small>172.16.135.101</small></span></span><figcaption>고객의 TLS 연결은 CE에서 종료됩니다. 정책 동기화와 로그 전송은 별도 경로를 사용합니다.</figcaption></figure>
+<span class="eg-node"><span class="eg-mark"><i data-icon="server"></i></span><b>API 서버</b><small>172.16.135.101</small></span></span><figcaption>기본 예시는 SLO 주소를 VIP로 씁니다. 위 상세 가이드에서는 SLO와 VIP를 분리하고 원본 두 대를 연결합니다.</figcaption></figure>
 <div class="eg-heading"><h3>기존 공인 IP를 유지하는 경우</h3><a href="https://www.youtube.com/watch?v=aUcTqUY8D70&amp;t=2238s" target="_blank" rel="noopener">영상 37:18 · CE의 두 역할 <i data-icon="outside"></i></a></div>
 <ol class="eg-steps">
 <li><h4>공용 DNS가 고객사 공인 IP를 반환합니다.</h4><p>api-ce.example.com의 A 레코드는 203.0.113.10입니다. 기존에 이 IP로 서비스했다면 DNS를 유지하고 방화벽의 DNAT 대상을 바꿀 수 있습니다.</p></li>
@@ -790,6 +792,390 @@ paths:
 <div class="eg-heading"><h3>시험 종료 후 원복 순서</h3></div>
 <p>변경 전 백업과 대조해 기존 API Definition과 Discovery 설정을 복구합니다. 서비스 경로를 바꿨다면 기존 경로의 상태를 확인한 뒤 DNS와 DNAT를 원복합니다. DNS TTL과 잔여 연결을 확인하고 시험 전용 LB, Pool, 명세 순으로 정리합니다. 마지막으로 고객 도메인에서 정상 응답과 원본 로그를 확인합니다.</p>
 <div class="eg-sources"><b>참고 자료</b><a href="https://community.f5.com/t/customer-edge-site-high-availability-for-application-delivery-reference-architecture/74613" target="_blank" rel="noopener">CE 이중화 구성 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/ves-concepts/ce-deploy-mods/" target="_blank" rel="noopener">장애 대응 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/how-to/site-management/create-secure-mesh-site-v2/" target="_blank" rel="noopener">Secure Mesh Site v2 <i data-icon="outside"></i></a><a href="https://community.f5.com/t/leveraging-bgp-and-ecmp-for-f5-distributed-cloud-customer-edge-part-one/76730" target="_blank" rel="noopener">BGP 절체 사례 <i data-icon="outside"></i></a></div>
+</section>
+      <div class="eg-pager" role="navigation" aria-label="이전 및 다음 항목"></div>
+    </div>
+  </div>
+</div>
+</template>
+
+<template id="ce-discovery-template">
+<div class="eg-guide cd-guide">
+  <div class="eg-top">
+    <div><a class="eg-back" href="#re-ce"><i data-icon="back"></i> RE·CE 구축 방안</a>
+    <h1>CE 단독 API Discovery 구축 가이드</h1><p>F5 Distributed Cloud <span> / </span> 은행 API 실습 예시</p></div>
+    <div class="eg-actions">
+      <button type="button" class="btn" data-action="copy"><i data-icon="link"></i> 링크 복사</button>
+      <button type="button" class="btn dark" data-action="print"><i data-icon="print"></i> CE 가이드 인쇄 / PDF</button>
+    </div>
+  </div>
+  <div class="eg-layout">
+    <div class="eg-index" role="navigation" aria-label="CE 단독 가이드 목차"></div>
+    <div class="eg-reading">
+      <label class="eg-select">목차 <select aria-label="CE 단독 가이드 목차"></select><i data-icon="down"></i></label>
+      <div class="eg-tabs" role="navigation" aria-label="CE 실습 바로가기">
+        <a href="#re-ce/ce-discovery">구성도</a><a href="#re-ce/ce-discovery/site">구축</a><a href="#re-ce/ce-discovery/settings">설정</a><a href="#re-ce/ce-discovery/test">테스트</a>
+      </div>
+<section class="eg-chapter eg-ce cd-overview" data-chapter="overview" data-label="상세 구축 개념도" aria-labelledby="cd-title-1">
+<div class="eg-stamp">F5 XC &nbsp; / &nbsp; CE 단독 API Discovery 구축 가이드 &nbsp; · &nbsp; 01</div>
+<h2 id="cd-title-1" tabindex="-1">고객이 접속하는 VIP와 API를 학습하는 위치</h2>
+<p class="eg-lead">모바일뱅킹의 잔액 조회를 예로 듭니다. 고객사에 CE 한 대를 두고 두 API 서버에 직접 연결합니다. BIG-IP 없이 기존 도메인을 유지하며, 명세서가 없는 상태에서 실제 호출을 학습합니다.</p>
+<div class="cd-map" data-state="request">
+<div class="cd-choices" role="group" aria-label="구성도에서 따라갈 경로">
+<button type="button" data-cd-path="request" aria-pressed="true">고객 요청</button>
+<button type="button" data-cd-path="response" aria-pressed="false">서버 응답</button>
+<button type="button" data-cd-path="logs" aria-pressed="false">학습 로그</button>
+<button type="button" data-cd-path="test" aria-pressed="false">PoC 직접 접속</button>
+</div>
+<div class="cd-plot">
+<div class="cd-lane">
+<div class="cd-left">
+<div class="cd-client">
+<span class="cd-client-prod"><i data-icon="phone"></i><strong>모바일 고객</strong><small>api.bank.example.com</small></span>
+<span class="cd-client-lab"><i data-icon="terminal"></i><strong>사내 PoC PC</strong><small>curl.exe --resolve</small></span>
+</div>
+<div class="cd-dns"><span>HTTPS · 443</span></div>
+<div class="cd-fw"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 4h20v16H2zM2 9h20M2 15h20M9 4v5m7 0v6m-7 0v5"/></svg><strong>고객사 방화벽</strong><small>203.0.113.10</small><small>목적지 NAT</small></div>
+<div class="cd-bypass">도메인과 SNI 유지<br>공인 DNAT 미경유</div>
+</div>
+<div class="cd-bridge cd-ingress"><span>DNAT</span></div>
+<div class="cd-site">
+<div class="cd-site-head"><i data-icon="cube"></i><strong>bank-ce-poc</strong></div>
+<div class="cd-interface"><b>SLO</b>10.10.10.11</div>
+<div class="cd-vip"><i data-icon="shield"></i><div><b>bank-api-lb</b><strong>10.10.10.100:443</strong><small>TLS 종료 · API Discovery</small></div></div>
+<div class="cd-interface"><b>SLI</b>172.16.135.60</div>
+</div>
+<div class="cd-bridge cd-backend"><span>HTTPS</span></div>
+<div class="cd-pool">
+<b>bank-api-pool</b><small>정상 서버 중 한 대</small>
+<div><i data-icon="server"></i><strong>API 서버 1</strong><small>172.16.135.101:443</small></div>
+<div><i data-icon="server"></i><strong>API 서버 2</strong><small>172.16.135.102:443</small></div>
+</div>
+</div>
+<div class="cd-telemetry"><div class="cd-mask"><i data-icon="lock"></i><div><b>CE · Log Anonymization</b><small>활성화한 경우 대상 필드 마스킹</small></div></div>
+<div class="cd-sync"><span>학습용 표본</span><span>정책 동기화</span></div>
+<div class="cd-cloud"><i data-icon="cloud"></i><div><b>F5 Distributed Cloud</b><small>분석 · API Endpoints</small></div></div></div>
+</div>
+<div class="cd-explain" aria-live="polite" aria-atomic="true">
+<p data-cd-desc="request"><b>고객 요청</b> 방화벽이 공인 IP를 CE VIP로 변환합니다. CE가 고객 TLS를 종료하고, 선택한 API 서버에 별도 HTTPS 연결로 요청을 보냅니다.</p>
+<p data-cd-desc="response" hidden><b>서버 응답</b> 선택된 서버가 CE에 JSON을 반환합니다. CE가 고객 측 TLS 연결로 응답하고 방화벽이 역변환합니다. 고객 요청과 응답은 RE를 경유하지 않습니다.</p>
+<p data-cd-desc="logs" hidden><b>학습 로그</b> CE에서 수집한 요청·응답 표본에는 본문이 포함될 수 있습니다. 반출 전 마스킹을 설정하고 대상 필드를 확인합니다. XC가 분석한 결과는 API Endpoints에서 봅니다.</p>
+<p data-cd-desc="test" hidden><b>PoC 직접 접속</b> VIP까지 라우팅되는 테스트 PC가 서비스 도메인을 10.10.10.100으로 지정합니다. DNS와 공인 DNAT를 변경하지 않고 CE와 원본 구간을 확인합니다. <a href="#re-ce/ce-discovery/test">테스트 코드 보기</a></p>
+</div>
+</div><div class="eg-heading"><h3>주소별 역할</h3></div>
+<div class="eg-table"><table><thead><tr><th scope="col">구간</th><th scope="col">주소 예시</th><th scope="col">담당하는 일</th></tr></thead><tbody>
+<tr><th scope="row">고객 접속</th><td data-head="주소 예시">api.bank.example.com</td><td data-head="담당하는 일">공용 DNS는 기존 공인 IP 203.0.113.10을 반환합니다.</td></tr>
+<tr><th scope="row">방화벽</th><td data-head="주소 예시">203.0.113.10:443</td><td data-head="담당하는 일">외부 443을 10.10.10.100:443으로 DNAT합니다.</td></tr>
+<tr><th scope="row">CE 외부망</th><td data-head="주소 예시">SLO · 10.10.10.11</td><td data-head="담당하는 일">상단 장비가 서비스 VIP로 가는 패킷을 보내는 CE 인터페이스입니다.</td></tr>
+<tr><th scope="row">CE 서비스</th><td data-head="주소 예시">VIP · 10.10.10.100</td><td data-head="담당하는 일">HTTP LB에서 서비스 인증서를 제시하고 API 표본을 수집합니다.</td></tr>
+<tr><th scope="row">CE 내부망</th><td data-head="주소 예시">SLI · 172.16.135.60</td><td data-head="담당하는 일">사설망을 통해 원본 서버로 연결합니다.</td></tr>
+<tr><th scope="row">API 서버</th><td data-head="주소 예시">172.16.135.101 / .102</td><td data-head="담당하는 일">두 서버 모두 HTTPS 443으로 서비스합니다.</td></tr>
+</tbody></table></div>
+<div class="eg-note"><strong>이 가이드에서는 노드 IP와 서비스 VIP를 구분합니다.</strong><p>기본 예시의 SLO 주소를 VIP로 쓰는 방식과 달리 별도 VIP를 지정했습니다. 04번에서 상단 라우터의 경로를 설정하고 05번에서 VIP를 지정하세요. 주소와 결과는 설명용이며 실제 고객 환경의 측정값이 아닙니다.</p></div>
+<div class="eg-related"><a href="#re-ce/ce-discovery/site">CE 배포와 라우팅 <i data-icon="arrow"></i></a><a href="#re-ce/ce-discovery/test">PowerShell 테스트 <i data-icon="arrow"></i></a><a href="#re-ce/ce-discovery/privacy">로그 반출과 마스킹 <i data-icon="arrow"></i></a></div>
+<div class="eg-sources"><b>F5 자료</b><a href="https://docs.f5.com/distributed-cloud/how-to/app-networking/http-load-balancer/" target="_blank" rel="noopener">HTTP LB <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/how-to/app-networking/origin-pools/" target="_blank" rel="noopener">Origin Pool·TLS <i data-icon="outside"></i></a><a href="https://community.f5.com/t/customer-edge-site-high-availability-for-application-delivery-reference-architecture/74613" target="_blank" rel="noopener">VIP 라우팅·VRRP <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/ves-concepts/observability/" target="_blank" rel="noopener">로그 마스킹 <i data-icon="outside"></i></a></div>
+</section>
+<section class="eg-chapter eg-ce cd-flow" data-chapter="flow" data-label="잔액 조회 처리 순서" aria-labelledby="cd-title-2">
+<div class="eg-stamp">F5 XC &nbsp; / &nbsp; CE 단독 API Discovery 구축 가이드 &nbsp; · &nbsp; 02</div>
+<h2 id="cd-title-2" tabindex="-1">잔액 조회 요청 한 건을 따라가면</h2>
+<p class="eg-lead">예시 거래는 POST /api/v1/account/balance입니다. 네트워크에서 확인할 경로와 API Discovery에서 학습할 항목을 한 건의 요청과 응답으로 연결합니다.</p>
+<ol class="eg-steps">
+<li><h4>기존 도메인으로 접속합니다.</h4><p>모바일 앱은 DNS가 반환한 203.0.113.10:443에 연결합니다. 서비스 도메인과 공인 IP를 유지하는 예시입니다.</p></li>
+<li><h4>방화벽이 목적지를 CE VIP로 바꿉니다.</h4><p>기존 DNAT가 172.16.135.101:443을 가리켰다면 승인된 전환 시점에 10.10.10.100:443으로 변경합니다. 이 예시에서 방화벽은 TLS를 종료하지 않습니다.</p></li>
+<li><h4>CE가 복호화해 메서드와 경로를 읽습니다.</h4><p>bank-api-lb가 api.bank.example.com의 서비스 인증서를 제시합니다. CE는 Host, 메서드, URI, 인증 방식과 JSON 구조를 볼 수 있습니다. TLS Passthrough만 사용하면 HTTP 본문을 학습할 수 없습니다.</p></li>
+</ol>
+<div class="eg-code"><div><b>고객 → CE · 예시 요청</b><button type="button" data-eg-copy>코드 복사</button></div><pre tabindex="0" aria-label="고객 → CE · 예시 요청"><code>POST /api/v1/account/balance HTTP/1.1
+Host: api.bank.example.com
+Content-Type: application/json
+Authorization: Bearer &lt;test-token&gt;
+
+{"customerId":"TEST001","accountNo":"TEST-ACCOUNT-001","bankCode":"039"}</code></pre></div>
+<ol class="eg-steps cd-step4" start="4"><li><h4>CE가 정상 원본 중 한 곳에 새 연결을 맺습니다.</h4><p>예를 들어 bank-api-pool에서 172.16.135.101:443을 선택합니다. 고객과 CE 사이의 TLS와 CE와 서버 사이의 TLS는 서로 독립적입니다. 원본에서 관측한 출발지 주소를 방화벽 정책과 비교합니다.</p></li><li><h4>원본의 응답은 CE를 거쳐 고객에게 돌아갑니다.</h4><p>고객 응답은 방화벽을 통해 반환됩니다. Discovery는 표본을 바탕으로 요청과 응답의 구조를 나중에 학습합니다. XC가 분석을 끝낼 때까지 고객이 기다리는 방식은 아닙니다.</p></li></ol><div class="eg-code"><div><b>API 서버 → CE · HTTP 200 응답 예시</b><button type="button" data-eg-copy>코드 복사</button></div><pre tabindex="0" aria-label="API 서버 → CE · HTTP 200 응답 예시"><code>{
+  "resultCode": "0000",
+  "accountNo": "TEST-ACCOUNT-001",
+  "customerName": "테스트고객",
+  "balance": 1500000,
+  "currency": "KRW"
+}</code></pre></div>
+<div class="eg-heading"><h3>학습 결과에서 확인할 필드</h3></div>
+<div class="eg-table"><table><thead><tr><th scope="col">방향</th><th scope="col">필드</th><th scope="col">예상 형식</th></tr></thead><tbody>
+<tr><th scope="row">Request</th><td data-head="필드">customerId, accountNo, bankCode</td><td data-head="예상 형식">문자열 3개. 은행 코드의 선행 0을 보존합니다.</td></tr>
+<tr><th scope="row">Response</th><td data-head="필드">resultCode, accountNo, customerName, currency</td><td data-head="예상 형식">문자열 4개. accountNo는 양방향에 나타납니다.</td></tr>
+<tr><th scope="row">Response</th><td data-head="필드">balance</td><td data-head="예상 형식">정수 예시입니다. 표본에 소수 값이 있으면 형식이 달라질 수 있습니다.</td></tr>
+</tbody></table></div>
+<div class="eg-sources"><b>F5 자료</b><a href="https://docs.f5.com/distributed-cloud/ves-concepts/load-balancing-and-proxy/" target="_blank" rel="noopener">프록시와 VIP <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/ves-concepts/snat-op/" target="_blank" rel="noopener">SNAT <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/how-to/app-security/apiep-discovery-control/" target="_blank" rel="noopener">API 학습 주기와 스키마 <i data-icon="outside"></i></a></div>
+</section>
+<section class="eg-chapter eg-ce cd-mapping" data-chapter="mapping" data-label="ADC 기능 대응표" aria-labelledby="cd-title-3">
+<div class="eg-stamp">F5 XC &nbsp; / &nbsp; CE 단독 API Discovery 구축 가이드 &nbsp; · &nbsp; 03</div>
+<h2 id="cd-title-3" tabindex="-1">BIG-IP LTM 용어로 이해하는 CE</h2>
+<p class="eg-lead">장비 구성에 BIG-IP가 필요하지 않습니다. 아래 표는 LTM에서 익숙한 역할을 XC 콘솔에서 찾기 위한 비교입니다. 주소 소유 방식과 절체 동작은 별도로 확인합니다.</p>
+<div class="eg-table"><table><thead><tr><th scope="col">BIG-IP LTM</th><th scope="col">F5 XC CE</th><th scope="col">이 구성에서의 역할</th></tr></thead><tbody>
+<tr><th scope="row">External VLAN</th><td data-head="F5 XC CE">SLO · Site Local Outside</td><td data-head="이 구성에서의 역할">방화벽에서 받은 HTTPS와 XC 연결을 처리합니다.</td></tr>
+<tr><th scope="row">Internal VLAN</th><td data-head="F5 XC CE">SLI · Site Local Inside</td><td data-head="이 구성에서의 역할">원본 서버가 연결된 내부망입니다.</td></tr>
+<tr><th scope="row">Self IP</th><td data-head="F5 XC CE">Interface IP</td><td data-head="이 구성에서의 역할">노드별 주소입니다. 예시에서는 외부 .11, 내부 .60입니다.</td></tr>
+<tr><th scope="row">Virtual Server</th><td data-head="F5 XC CE">HTTP Load Balancer</td><td data-head="이 구성에서의 역할">bank-api-lb가 서비스 도메인, 인증서와 경로 정책을 처리합니다.</td></tr>
+<tr><th scope="row">Virtual Address</th><td data-head="F5 XC CE">Advertised VIP</td><td data-head="이 구성에서의 역할">고객사 네트워크에서 10.10.10.100으로 요청을 전달합니다.</td></tr>
+<tr><th scope="row">Pool</th><td data-head="F5 XC CE">Origin Pool</td><td data-head="이 구성에서의 역할">bank-api-pool이 정상 API 서버를 선택합니다.</td></tr>
+<tr><th scope="row">Pool Member</th><td data-head="F5 XC CE">Origin Server</td><td data-head="이 구성에서의 역할">172.16.135.101과 .102의 TCP 443입니다.</td></tr>
+<tr><th scope="row">Client SSL Profile</th><td data-head="F5 XC CE">HTTPS 인증서·TLS 설정</td><td data-head="이 구성에서의 역할">서비스 인증서로 고객 TLS를 종료합니다.</td></tr>
+<tr><th scope="row">Server SSL Profile</th><td data-head="F5 XC CE">Origin TLS</td><td data-head="이 구성에서의 역할">원본 인증서 체인과 서버 이름을 검증합니다.</td></tr>
+<tr><th scope="row">Health Monitor</th><td data-head="F5 XC CE">Health Check</td><td data-head="이 구성에서의 역할">원본이 정상적으로 응답하는지 확인합니다.</td></tr>
+<tr><th scope="row">SNAT</th><td data-head="F5 XC CE">CE 출발지 IP / SNAT Pool</td><td data-head="이 구성에서의 역할">기본적으로 선택한 인터페이스의 노드 주소를 씁니다.</td></tr>
+<tr><th scope="row">Local Traffic Policy</th><td data-head="F5 XC CE">Routes</td><td data-head="이 구성에서의 역할">요청 조건별로 전달할 Origin Pool을 선택합니다.</td></tr>
+<tr><th scope="row">API 트래픽 학습</th><td data-head="F5 XC CE">API Discovery</td><td data-head="이 구성에서의 역할">HTTP LB에서 엔드포인트와 요청·응답 구조를 학습합니다.</td></tr>
+</tbody></table></div>
+<div class="eg-heading"><h3>운영 전 확인할 두 가지</h3></div>
+<ol class="eg-steps">
+<li><h4>서버 방화벽에는 실제 출발지 주소를 허용합니다.</h4><p>이 예시는 172.16.135.60에서 연결하는 경우입니다. 별도 SNAT Pool을 사용하거나 노드가 여러 대라면 실제 출발지 목록을 원본 로그와 대조합니다. 서비스 VIP를 원본 연결 출발지로 간주하지 마세요.</p></li>
+<li><h4>VIP를 별도로 설정해도 단일 노드에는 대체 경로가 없습니다.</h4><p>PoC용 CE 한 대가 멈추면 이 경로의 서비스가 중단됩니다. 운영 이중화 설계는 11번에서 별도 확인합니다.</p></li>
+</ol>
+<div class="eg-sources"><b>F5 자료</b><a href="https://docs.f5.com/distributed-cloud/ves-concepts/load-balancing-and-proxy/" target="_blank" rel="noopener">프록시와 VIP <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/how-to/app-networking/http-load-balancer/" target="_blank" rel="noopener">HTTP LB <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/how-to/app-networking/origin-pools/" target="_blank" rel="noopener">Origin Pool·TLS <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/ves-concepts/snat-op/" target="_blank" rel="noopener">SNAT <i data-icon="outside"></i></a></div>
+</section>
+<section class="eg-chapter eg-ce cd-site" data-chapter="site" data-label="CE 사이트와 방화벽" aria-labelledby="cd-title-4">
+<div class="eg-stamp">F5 XC &nbsp; / &nbsp; CE 단독 API Discovery 구축 가이드 &nbsp; · &nbsp; 04</div>
+<h2 id="cd-title-4" tabindex="-1">CE를 배포하고 VIP와 원본 경로 열기</h2>
+<p class="eg-lead">VMware에 단일 CE를 배포하는 Two-arm 예시입니다. 첫 NIC를 SLO에, 추가 NIC를 SLI에 연결합니다. 테스트 트래픽만 허용한 상태에서 관리 연결과 라우팅을 먼저 확인합니다.</p>
+<p class="cd-path">Multi-Cloud Network Connect → Manage → Site Management → Secure Mesh Sites v2 → Add Secure Mesh Site</p>
+<ol class="eg-steps">
+<li><h4>CE 사이트를 생성합니다.</h4><p>이름은 bank-ce-poc, 인프라는 VMware, Performance Mode는 L7 Enhanced를 선택합니다. 이 실습은 High Availability를 끕니다. HA는 사이트 생성 후 변경할 수 없으므로 운영 클러스터라면 처음부터 HA를 켜고 3노드를 준비합니다.</p></li>
+<li><h4>네트워크를 구분하고 노드를 등록합니다.</h4><p>SLO 10.10.10.11과 SLI 172.16.135.60을 각 포트 그룹에 연결합니다. 실제 서브넷의 게이트웨이와 정적 경로, DNS, NTP를 설정합니다. 노드용 등록 토큰과 VMware 배포 절차로 설치하고 사이트 상태와 RE 터널이 정상인지 확인합니다.</p></li>
+<li><h4>전용 VIP의 도달 경로를 구성합니다.</h4><p>상단 L3 장비에서 10.10.10.100/32의 다음 홉을 SLO 10.10.10.11로 지정하는 예시입니다. VIP 중복과 방화벽의 DNAT 이후 경로를 확인합니다. 단말이 VIP와 같은 서브넷이면 상단 라우터를 통하지 않고 ARP할 수 있으므로 별도 확인합니다.</p></li>
+<li><h4>SLI에서 두 원본까지 통신을 확인합니다.</h4><p>172.16.135.101과 .102의 TCP 443과 응답 경로가 모두 필요합니다. LB 생성 후 각 멤버의 Health Check와 원본 로그에서 실제 CE 출발지 IP를 확인합니다.</p></li>
+</ol>
+<div class="eg-heading"><h3>구간별 방화벽 허용 예시</h3></div>
+<div class="eg-table"><table><thead><tr><th scope="col">출발지 → 목적지</th><th scope="col">프로토콜 / 포트</th><th scope="col">용도</th></tr></thead><tbody>
+<tr><th scope="row">고객 → 방화벽 → CE VIP</th><td data-head="프로토콜 / 포트">TCP 443</td><td data-head="용도">기존 공인 서비스의 HTTPS 요청을 DNAT합니다.</td></tr>
+<tr><th scope="row">PoC PC → CE VIP</th><td data-head="프로토콜 / 포트">TCP 443</td><td data-head="용도">승인된 테스트 PC에서만 사설 VIP로 직접 연결합니다.</td></tr>
+<tr><th scope="row">CE → API 서버 2대</th><td data-head="프로토콜 / 포트">TCP 443</td><td data-head="용도">원본 TLS와 헬스 체크를 허용합니다.</td></tr>
+<tr><th scope="row">CE → F5 XC</th><td data-head="프로토콜 / 포트">TCP 443</td><td data-head="용도">관리, 등록, 업데이트 및 SSL 터널 등에 사용합니다.</td></tr>
+<tr><th scope="row">CE → F5 RE</th><td data-head="프로토콜 / 포트">UDP 4500</td><td data-head="용도">IPsec 터널용입니다. SSL 터널 선택에 따라 달라집니다.</td></tr>
+<tr><th scope="row">CE → DNS / NTP</th><td data-head="프로토콜 / 포트">UDP·TCP 53 / UDP 123</td><td data-head="용도">이름 해석과 시간을 동기화합니다.</td></tr>
+</tbody></table></div>
+<div class="eg-note eg-caution"><strong>위 표는 주요 포트만 보여 줍니다.</strong><p>실제 방화벽 정책은 해당 리전과 배포 방식의 전체 F5 목적지 목록에 맞춥니다. CE에서 고객 요청을 처리해도 XC 관리·분석 연결은 필요합니다. 운영 DNAT는 점검과 원복 준비가 끝난 후 전환하세요.</p></div>
+<div class="eg-sources"><b>F5 자료</b><a href="https://docs.f5.com/distributed-cloud/how-to/site-management/create-secure-mesh-site-v2/" target="_blank" rel="noopener">Secure Mesh Site v2 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/how-to/site-management/deploy-sms-vmw-clickops/" target="_blank" rel="noopener">VMware 배포 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/reference/ce-ip-dom-ref/" target="_blank" rel="noopener">방화벽 허용 목록 <i data-icon="outside"></i></a><a href="https://community.f5.com/t/customer-edge-site-high-availability-for-application-delivery-reference-architecture/74613" target="_blank" rel="noopener">VIP 라우팅·VRRP <i data-icon="outside"></i></a></div>
+</section>
+<section class="eg-chapter eg-ce cd-lb" data-chapter="lb" data-label="Origin Pool과 HTTP LB" aria-labelledby="cd-title-5">
+<div class="eg-stamp">F5 XC &nbsp; / &nbsp; CE 단독 API Discovery 구축 가이드 &nbsp; · &nbsp; 05</div>
+<h2 id="cd-title-5" tabindex="-1">두 API 서버를 CE의 서비스 VIP에 연결하기</h2>
+<p class="eg-lead">같은 애플리케이션 네임스페이스에 원본 풀과 HTTP LB를 만듭니다. 원본까지 TLS가 정상이어야 CE가 복호화한 요청을 서버에 다시 암호화해 전달할 수 있습니다.</p>
+<div class="eg-heading"><h3>01　사설 API 서버를 Origin Pool에 등록합니다</h3></div>
+<p class="cd-path">Multi-Cloud App Connect → Manage → Load Balancers → Origin Pools → Add Origin Pool</p>
+<div class="eg-table"><table><thead><tr><th scope="col">설정 항목</th><th scope="col">예시 값</th><th scope="col">설정 이유</th></tr></thead><tbody>
+<tr><th scope="row">Name</th><td data-head="예시 값">bank-api-pool</td><td data-head="설정 이유">HTTP LB의 기본 경로에서 참조합니다.</td></tr>
+<tr><th scope="row">Origin Server Type</th><td data-head="예시 값">IP address of Origin Server on given Sites</td><td data-head="설정 이유">사설 서버 2대를 각각 추가합니다.</td></tr>
+<tr><th scope="row">Site / Network</th><td data-head="예시 값">bank-ce-poc / Inside Network</td><td data-head="설정 이유">SLI에서 원본에 접속합니다.</td></tr>
+<tr><th scope="row">IP / Port</th><td data-head="예시 값">172.16.135.101, 172.16.135.102 / 443</td><td data-head="설정 이유">공인 서비스 도메인을 원본으로 지정하면 CE로 다시 연결될 수 있습니다.</td></tr>
+<tr><th scope="row">TLS / SNI</th><td data-head="예시 값">TLS 사용 · 인증서 검증</td><td data-head="설정 이유">서버 인증서와 일치하는 SNI와 신뢰할 CA를 지정합니다. 원본 mTLS 사용 시 클라이언트 인증서도 설정합니다.</td></tr>
+<tr><th scope="row">Health Check</th><td data-head="예시 값">HTTPS GET /health</td><td data-head="설정 이유">실제 200을 반환하는 경로와 Host를 사용합니다.</td></tr>
+<tr><th scope="row">분산 방식</th><td data-head="예시 값">Round Robin 예시</td><td data-head="설정 이유">두 원본의 Health 상태를 확인하고 저장합니다.</td></tr>
+</tbody></table></div>
+<div class="eg-heading"><h3>02　CE에 HTTPS 서비스 VIP를 설정합니다</h3></div>
+<p class="cd-path">Web App &amp; API Protection → Manage → Load Balancers → HTTP Load Balancers → Add HTTP Load Balancer</p>
+<div class="eg-table"><table><thead><tr><th scope="col">설정 항목</th><th scope="col">설정값</th></tr></thead><tbody>
+<tr><th scope="row">Name / Domains</th><td data-head="설정값">bank-api-lb / api.bank.example.com</td></tr>
+<tr><th scope="row">Type / Certificate</th><td data-head="설정값">HTTPS 443 · 서비스 도메인이 포함된 인증서, 체인과 개인키를 안전하게 등록합니다.</td></tr>
+<tr><th scope="row">VIP Advertisement</th><td data-head="설정값">Custom → Configure → Add Item → Site → Outside Network → bank-ce-poc</td></tr>
+<tr><th scope="row">VIP Address</th><td data-head="설정값">Show Advanced Fields에서 IPv4 VIP 10.10.10.100을 지정합니다.</td></tr>
+<tr><th scope="row">Default Route</th><td data-head="설정값">bank-api-pool을 선택합니다. 원본이 요구하는 Host와 TLS SNI를 각각 확인합니다.</td></tr>
+</tbody></table></div>
+<div class="eg-note"><strong>서비스 위치는 VIP Advertisement에서 결정합니다.</strong><p>Internet (IPv4)는 RE 공용 VIP를 사용합니다. 여기서는 Custom에서 CE를 지정합니다. Do Not Advertise는 이 서비스의 CE VIP 노출 설정으로 쓰지 않습니다. 외부 전환 전 06~08번으로 검증하세요.</p></div>
+<div class="eg-sources"><b>F5 자료</b><a href="https://docs.f5.com/distributed-cloud/how-to/app-networking/origin-pools/" target="_blank" rel="noopener">Origin Pool·TLS <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/how-to/app-networking/http-load-balancer/" target="_blank" rel="noopener">HTTP LB <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/ves-concepts/load-balancing-and-proxy/" target="_blank" rel="noopener">프록시와 VIP <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/ves-concepts/snat-op/" target="_blank" rel="noopener">SNAT <i data-icon="outside"></i></a></div>
+</section>
+<section class="eg-chapter eg-ce cd-settings" data-chapter="settings" data-label="API Discovery 설정" aria-labelledby="cd-title-6">
+<div class="eg-stamp">F5 XC &nbsp; / &nbsp; CE 단독 API Discovery 구축 가이드 &nbsp; · &nbsp; 06</div>
+<h2 id="cd-title-6" tabindex="-1">명세 없이 실제 호출로 학습 시작하기</h2>
+<p class="eg-lead">먼저 로그 반출과 민감정보 처리 범위를 검토합니다. 이 실습에서는 허가된 합성 데이터만 사용하고, 기존 보호 정책을 유지한 채 새 차단 규칙은 추가하지 않습니다.</p>
+<p class="cd-path">Web App &amp; API Protection → Manage → Load Balancers → HTTP Load Balancers → bank-api-lb → … → Manage Configuration → Edit Configuration → API Protection</p>
+<div class="eg-table"><table><thead><tr><th scope="col">기능</th><th scope="col">초기 PoC 설정</th><th scope="col">의도</th></tr></thead><tbody>
+<tr><th scope="row">API Discovery</th><td data-head="초기 PoC 설정">Enable</td><td data-head="의도">bank-api-lb를 통과하는 표본에서 경로와 스키마를 학습합니다.</td></tr>
+<tr><th scope="row">API Definition</th><td data-head="초기 PoC 설정">미연결</td><td data-head="의도">기존 명세가 없으므로 발견부터 진행합니다. 승인된 명세는 10번에서 연결합니다.</td></tr>
+<tr><th scope="row">Schema Validation</th><td data-head="초기 PoC 설정">신규 검증 비활성화</td><td data-head="의도">학습 단계에서 명세 불일치로 정상 요청을 차단하지 않습니다.</td></tr>
+<tr><th scope="row">API Discovery Policy</th><td data-head="초기 PoC 설정">기본 정책</td><td data-head="의도">제외된 경로가 있는지 확인합니다. 사용자 정책은 위에서부터 첫 일치 규칙이 적용됩니다.</td></tr>
+<tr><th scope="row">Redirect Response Learning</th><td data-head="초기 PoC 설정">비활성화</td><td data-head="의도">기본 2xx 성공 응답부터 확인합니다. 필요 시 3xx도 포함합니다.</td></tr>
+<tr><th scope="row">Purge Duration</th><td data-head="초기 PoC 설정">비활성 API 보존 기간 확인</td><td data-head="의도">실습 기간과 호출 빈도를 고려해 목록에서 사라지는 시점을 확인합니다.</td></tr>
+<tr><th scope="row">Sensitive Data Discovery</th><td data-head="초기 PoC 설정">Default 또는 검토된 Custom</td><td data-head="의도">민감정보 탐지 유형과 마스킹 범위를 확인합니다.</td></tr>
+<tr><th scope="row">API Crawling / Repositories</th><td data-head="초기 PoC 설정">비활성화 / 미설정</td><td data-head="의도">크롤링과 소스 저장소 분석은 이번 트래픽 검증에서 제외합니다.</td></tr>
+<tr><th scope="row">Rate Limiting</th><td data-head="초기 PoC 설정">신규 정책 미적용</td><td data-head="의도">기존 정책에 따른 429가 발생하는지는 확인합니다.</td></tr>
+</tbody></table></div>
+<div class="eg-heading"><h3>Save and Exit 후에는 무엇이 학습될까요?</h3></div>
+<ol class="eg-steps">
+<li><h4>메서드와 URI를 함께 봅니다.</h4><p>GET /api/customer/10001과 /10002가 반복되면 경로 변수가 포함된 하나의 API로 정리될 수 있습니다. 같은 경로라도 GET과 POST는 각각 확인합니다. 실제 변수명과 통합 결과는 표본에 따라 달라집니다.</p></li>
+<li><h4>요청과 응답의 구조를 확인합니다.</h4><p>경로, 쿼리, 지원되는 인증 방식과 JSON·form-urlencoded의 필드 및 데이터 타입을 확인합니다. API 호출량, 지연시간과 오류율은 모니터링 화면에서 함께 확인합니다.</p></li>
+<li><h4>학습에 포함되지 않는 경우를 기록합니다.</h4><p>호출되지 않은 API는 트래픽만으로 발견할 수 없습니다. 정적 파일, 학습 제외 규칙, 오류 응답과 표본 부족을 확인합니다. 애플리케이션이 본문을 별도로 암호화했다면 CE의 TLS 복호화 후에도 내부 필드는 읽을 수 없습니다.</p></li>
+</ol>
+<div class="eg-related"><a href="#re-ce/ce-discovery/privacy">데이터 반출 검토 <i data-icon="arrow"></i></a><a href="#re-ce/ce-discovery/verify">학습 결과 확인 <i data-icon="arrow"></i></a></div>
+<div class="eg-sources"><b>F5 자료</b><a href="https://docs.f5.com/distributed-cloud/quick-start/api-security/" target="_blank" rel="noopener">Discovery 설정 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/how-to/app-security/apiep-discovery-control/" target="_blank" rel="noopener">API 학습 주기와 스키마 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/how-to/app-networking/http-load-balancer/" target="_blank" rel="noopener">HTTP LB <i data-icon="outside"></i></a></div>
+</section>
+<section class="eg-chapter eg-ce cd-privacy" data-chapter="privacy" data-label="개인정보와 로그 반출" aria-labelledby="cd-title-7">
+<div class="eg-stamp">F5 XC &nbsp; / &nbsp; CE 단독 API Discovery 구축 가이드 &nbsp; · &nbsp; 07</div>
+<h2 id="cd-title-7" tabindex="-1">CE가 사내에 있어도 학습 로그는 외부로 나갈 수 있습니다</h2>
+<p class="eg-lead">서비스 요청은 CE와 은행 API 서버에서 처리합니다. Discovery를 켜면 XC에 전송하는 로그에 요청·응답 본문 표본이 포함될 수 있습니다. 로그 저장 전 마스킹과 고객망을 벗어나기 전 마스킹은 시점이 다릅니다.</p>
+<figure class="cd-privacy">
+<div class="cd-src"><i data-icon="shield"></i> 고객사 CE · HTTP LB에서 TLS 종료</div>
+<div class="cd-fork">
+<div><b>고객 서비스</b><span>HTTPS로 원본에 전달</span><span>API 서버의 응답 수신</span><strong>CE → 고객에게 응답</strong></div>
+<div><b>API 학습</b><span>요청·응답 표본 추출</span><span>CE에서 대상 필드 마스킹</span><strong>XC로 로그 전달 · 분석</strong></div>
+</div>
+<figcaption>로그 익명화를 활성화한 예시입니다. 고객이 받는 응답과 학습 로그의 마스킹을 구분하세요.</figcaption>
+</figure><div class="eg-heading"><h3>반출 전에 확인하는 세 가지 설정</h3></div>
+<ol class="eg-steps">
+<li><h4>어떤 데이터를 민감정보로 분류할지 정합니다.</h4><p>Web App &amp; API Protection → Manage → API Management → Sensitive Data Discovery에서 Default 또는 Custom 정책을 검토합니다. Custom은 Key, Value, Key-Value Pattern을 지원합니다. 예를 들어 accountNo 키와 가상 값으로 탐지 범위를 확인하고 Mark as Sensitive Data와 해당 시 Mark as PII를 검토합니다. bank-api-lb의 API Protection에 정책을 연결합니다.</p></li>
+<li><h4>CE에서 반출 전 로그 익명화를 적용합니다.</h4><p>Secure Mesh Site → bank-ce-poc → Network Security → Log Anonymization을 활성화합니다. 주민등록번호, 계좌·카드번호, 고객번호, 전화번호, 이메일, 비밀번호, 인증 토큰, 쿠키를 헤더·경로·쿼리·본문별로 확인합니다. 국내 형식이 기본 정책으로 모두 보호된다고 가정하지 마세요.</p></li>
+<li><h4>영구 저장 리전과 처리 위치를 구분합니다.</h4><p>Administration → Tenant Settings → Tenant Overview → Tenant Information → Persistent storage region에서 영구 저장 위치를 확인합니다. F5의 서비스별 일시 처리 위치와 고객사의 로그 반출 승인 범위까지 확인한 후 진행합니다.</p></li>
+</ol>
+<div class="eg-heading"><h3>커스텀 PII 탐지가 없어도 필드 구조를 학습할 수 있습니다</h3></div>
+<div class="eg-table"><table><thead><tr><th scope="col">기능</th><th scope="col">예시 결과</th></tr></thead><tbody>
+<tr><th scope="row">Discovery / Schema Learning</th><td data-head="예시 결과">accountNo를 문자열로, balance를 숫자로 학습합니다.</td></tr>
+<tr><th scope="row">Sensitive Data Discovery</th><td data-head="예시 결과">계좌번호 등 민감정보가 들어 있는 API와 필드를 정책에 따라 분류합니다.</td></tr>
+<tr><th scope="row">Log Anonymization</th><td data-head="예시 결과">대상 로그 필드를 보호합니다. 실제 고객 응답은 변경하지 않습니다.</td></tr>
+<tr><th scope="row">Data Guard / Schema Validation</th><td data-head="예시 결과">각각 실제 응답의 민감정보 보호와 명세 위반 검증을 담당합니다.</td></tr>
+</tbody></table></div>
+<div class="eg-note eg-caution"><strong>민감정보 분류를 제외해도 본문 수집이 중단되지는 않습니다.</strong><p>콘솔의 마스킹 표시만으로 반출 전 처리를 증명할 수 없습니다. 합성값으로 적용 정책과 필드별 결과를 대조하세요. 익명화된 로그의 외부 전송도 금지된다면 운영 데이터를 연결하기 전에 이 배포 방식의 적합성을 재검토합니다.</p></div>
+<div class="eg-sources"><b>F5 자료</b><a href="https://docs.f5.com/distributed-cloud/ves-concepts/observability/" target="_blank" rel="noopener">로그 마스킹 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/how-to/api-security/sensitive-data/" target="_blank" rel="noopener">민감정보 유형과 정책 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/reference/data-residency-locations/" target="_blank" rel="noopener">데이터 처리 위치 <i data-icon="outside"></i></a></div>
+</section>
+<section class="eg-chapter eg-ce cd-test" data-chapter="test" data-label="PowerShell 테스트" aria-labelledby="cd-title-8">
+<div class="eg-stamp">F5 XC &nbsp; / &nbsp; CE 단독 API Discovery 구축 가이드 &nbsp; · &nbsp; 08</div>
+<h2 id="cd-title-8" tabindex="-1">운영 DNS를 바꾸지 않고 CE로 호출하기</h2>
+<p class="eg-lead">승인된 테스트 PC가 10.10.10.100:443에 직접 접근할 수 있어야 합니다. 예시 도메인과 IP를 실습값으로 바꾸고 정상 응답을 반환하는 읽기 전용 API와 테스트 레코드를 준비하세요. 이 페이지에서는 요청을 실행하지 않습니다.</p>
+<div class="eg-heading"><h3>01　서비스 도메인과 TLS 연결을 확인합니다</h3></div>
+<p>Windows PowerShell에서 curl.exe를 사용합니다. Resolve-DnsName은 기존 레코드 확인용입니다. --resolve는 이 호출의 목적지만 바꾸고 HTTP Host, TLS SNI와 인증서 검증을 유지합니다. --noproxy는 허용된 직접 접속 환경에서 해당 도메인에만 적용합니다.</p>
+<div class="eg-code"><div><b>PowerShell · GET /api/account/list</b><button type="button" data-eg-download="ce-get.ps1">PS1 저장</button><button type="button" data-eg-copy>코드 복사</button></div><pre tabindex="0" aria-label="PowerShell · GET /api/account/list"><code>$Domain = 'api.bank.example.com'
+$VIP = '10.10.10.100'
+Resolve-DnsName -Name $Domain -Type A -ErrorAction Continue
+
+$Format = 'HTTP=%{http_code} type=%{content_type} ip=%{remote_ip} time=%{time_total}s\n'
+curl.exe -q -sS --connect-timeout 5 --max-time 15 `
+    --noproxy $Domain --resolve "${Domain}:443:${VIP}" `
+    -o NUL -w $Format "https://$Domain/api/account/list"
+if ($LASTEXITCODE -ne 0) { throw "curl exit=$LASTEXITCODE" }</code></pre></div>
+<p class="eg-tip">GET은 인증 헤더가 없는 예시입니다. 인증이 필수인 경우 401이 나올 수 있습니다. 아래 코드에는 승인된 단기 테스트 토큰을 CE_TEST_TOKEN 환경변수로 전달할 수 있습니다. Bearer 접두사와 실제 개인 데이터는 코드에 저장하지 마세요.</p>
+<div class="eg-heading"><h3>02　잔액 조회 JSON을 3초 간격으로 반복합니다</h3></div>
+<div class="eg-code"><div><b>PowerShell · POST /api/v1/account/balance</b><button type="button" data-eg-download="ce-balance.ps1">PS1 저장</button><button type="button" data-eg-copy>코드 복사</button></div><pre tabindex="0" aria-label="PowerShell · POST /api/v1/account/balance"><code>$Domain = 'api.bank.example.com'
+$VIP = '10.10.10.100'
+$Url = "https://$Domain/api/v1/account/balance"
+$Count = 20
+$Format = 'HTTP=%{http_code} type=%{content_type} ip=%{remote_ip} time=%{time_total}s\n'
+
+# Use only an approved read-only test endpoint and synthetic records.
+$Body = [ordered]@{
+    customerId = 'TEST001'
+    accountNo  = 'TEST-ACCOUNT-001'
+    bankCode   = '039'
+} | ConvertTo-Json -Compress
+
+# Send the JSON and optional bearer token via stdin, not command-line arguments.
+$Config = @('header = "Content-Type: application/json"')
+$Config += 'data-binary = "' + $Body.Replace('\','\\').Replace('"','\"') + '"'
+if ($env:CE_TEST_TOKEN) {
+    if ($env:CE_TEST_TOKEN -notmatch '\A[A-Za-z0-9._~+/-]+=*\z') {
+        throw 'Check CE_TEST_TOKEN. Supply the token without a Bearer prefix.'
+    }
+    $Config += 'header = "Authorization: Bearer ' + $env:CE_TEST_TOKEN + '"'
+}
+
+for ($i = 1; $i -le $Count; $i++) {
+    $When = Get-Date -Format o
+    $Stats = $Config | curl.exe -q -sS --config - --request POST `
+        --connect-timeout 5 --max-time 15 --noproxy $Domain `
+        --resolve "${Domain}:443:${VIP}" -o NUL -w $Format $Url
+    if ($LASTEXITCODE -ne 0) { throw "Request $i curl exit=$LASTEXITCODE" }
+    Write-Output "$When [$i/$Count] $Stats"
+    if ($Stats -notmatch '^HTTP=2\d\d type=application/(?:[\w.-]+\+)?json\b') {
+        throw 'Expected a 2xx JSON response. Check the path, route and authentication.'
+    }
+    if ($i -lt $Count) { Start-Sleep -Seconds 3 }
+}</code></pre></div>
+<p class="eg-tip">20회는 예시이며 학습 보장 횟수가 아닙니다. 실패하면 중단합니다. 2xx와 JSON Content-Type을 확인하며 응답 본문은 출력하지 않습니다. 가상 사용자와 계좌 조합을 바꾸려면 $Body의 값을 테스트 서버에 등록된 데이터에 맞추세요.</p>
+<div class="eg-related"><a href="#re-ce/ce-discovery/verify">Requests와 학습 결과 비교 <i data-icon="arrow"></i></a><a href="#re-ce/ce-discovery/trouble">연결 오류 진단 <i data-icon="arrow"></i></a></div>
+<div class="eg-sources"><b>F5 자료</b><a href="https://docs.f5.com/distributed-cloud/how-to/observe/monitor-http-load-balancer/" target="_blank" rel="noopener">HTTP LB 모니터링 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/reference/access-logs-ref/" target="_blank" rel="noopener">로그 필드 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/how-to/app-security/apiep-discovery-control/" target="_blank" rel="noopener">API 학습 주기와 스키마 <i data-icon="outside"></i></a></div>
+</section>
+<section class="eg-chapter eg-ce cd-verify" data-chapter="verify" data-label="로그와 학습 결과" aria-labelledby="cd-title-9">
+<div class="eg-stamp">F5 XC &nbsp; / &nbsp; CE 단독 API Discovery 구축 가이드 &nbsp; · &nbsp; 09</div>
+<h2 id="cd-title-9" tabindex="-1">정상 응답과 API 학습을 따로 검증하기</h2>
+<p class="eg-lead">HTTP 200은 서비스 응답을 받은 증거입니다. CE를 통한 원본 전달과 Discovery 학습은 각 화면에서 별도로 확인합니다. 아래 값은 성공했을 때의 예시입니다.</p>
+<div class="eg-heading"><h3>01　PC 출력과 원본 로그를 비교합니다</h3></div>
+<div class="eg-code"><div><b>PowerShell 출력 예시</b><button type="button" data-eg-copy>코드 복사</button></div><pre tabindex="0" aria-label="PowerShell 출력 예시"><code>HTTP=200 type=application/json ip=10.10.10.100 time=0.083s</code></pre></div>
+<p>PC에서 확인한 시각, 메서드, 경로, HTTP 상태를 원본 서버 로그와 대조합니다. 응답이 HTML 로그인 화면이거나 LB 직접 응답, 캐시 응답이라면 원본 연결을 입증하지 못합니다. 직접 VIP 시험은 공인 DNAT 경로를 검증하지 않으므로 승인된 전환 후 외부에서도 별도로 확인합니다.</p>
+<div class="eg-heading"><h3>02　어느 사이트가 받아 원본에 연결했는지 확인합니다</h3></div>
+<p class="cd-path">Web App &amp; API Protection → Overview → Security → bank-api-lb → Requests</p>
+<div class="eg-table"><table><thead><tr><th scope="col">구성</th><th scope="col">src_site · 요청 수신</th><th scope="col">dst_site · 원본 연결</th></tr></thead><tbody>
+<tr><th scope="row">RE 단독</th><td data-head="src_site · 요청 수신">요청을 받은 RE</td><td data-head="dst_site · 원본 연결">원본과 연결한 RE</td></tr>
+<tr><th scope="row">CE 단독</th><td data-head="src_site · 요청 수신">bank-ce-poc</td><td data-head="dst_site · 원본 연결">bank-ce-poc</td></tr>
+<tr><th scope="row">RE + CE</th><td data-head="src_site · 요청 수신">요청을 받은 RE</td><td data-head="dst_site · 원본 연결">bank-ce-poc</td></tr>
+</tbody></table></div>
+<div class="eg-code"><div><b>요청 로그 필드 예시</b><button type="button" data-eg-copy>코드 복사</button></div><pre tabindex="0" aria-label="요청 로그 필드 예시"><code>src_site   bank-ce-poc
+dst_site   bank-ce-poc
+method     POST
+req_path   /api/v1/account/balance
+rsp_code   200</code></pre></div>
+<div class="eg-heading"><h3>03　API Endpoints에서 학습 결과를 확인합니다</h3></div>
+<ol class="eg-steps">
+<li><h4>Discovered API를 조회합니다.</h4><p>동일한 LB의 API Endpoints에서 도메인 api.bank.example.com과 메서드 POST, 잔액 조회 경로를 찾습니다. 상세 화면의 Discovered에서 인증 방식과 요청·응답 스키마를 펼칩니다. Sensitive Data와 API Compliance 열도 필요하면 표시합니다.</p></li>
+<li><h4>필드와 타입을 비교합니다.</h4><p>customerId, accountNo, bankCode가 요청에 있는지, resultCode, accountNo, customerName, balance, currency가 응답에 있는지 확인합니다. 금액이 숫자로 기록되는지와 민감 필드 분류를 구분합니다.</p></li>
+<li><h4>표본과 시간을 확인합니다.</h4><p>Access Log도 샘플링됩니다. 학습은 일반적으로 약 2~4시간 주기로 갱신되며 저빈도 호출은 더 걸릴 수 있습니다. 최소 호출 횟수나 첫 표시 시간을 보장하지 않습니다. 누락 시 12번의 진단 순서를 따르세요.</p></li>
+</ol>
+<div class="eg-related"><a href="#re-ce/ce-discovery/inventory">명세서 추출과 Shadow 검증 <i data-icon="arrow"></i></a></div>
+<div class="eg-sources"><b>F5 자료</b><a href="https://docs.f5.com/distributed-cloud/reference/access-logs-ref/" target="_blank" rel="noopener">로그 필드 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/how-to/observe/monitor-http-load-balancer/" target="_blank" rel="noopener">HTTP LB 모니터링 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/how-to/app-security/apiep-discovery-control/" target="_blank" rel="noopener">API 학습 주기와 스키마 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/how-to/api-security/disc-apis/" target="_blank" rel="noopener">Inventory·Shadow <i data-icon="outside"></i></a></div>
+</section>
+<section class="eg-chapter eg-ce cd-inventory" data-chapter="inventory" data-label="명세서 추출과 Shadow" aria-labelledby="cd-title-10">
+<div class="eg-stamp">F5 XC &nbsp; / &nbsp; CE 단독 API Discovery 구축 가이드 &nbsp; · &nbsp; 10</div>
+<h2 id="cd-title-10" tabindex="-1">발견한 API를 검토해 승인 목록 만들기</h2>
+<p class="eg-lead">목표는 명세서가 없는 서비스에서 사용 중인 API를 파악하고 개발팀이 승인할 수 있는 OpenAPI 초안을 얻는 것입니다. 발견 목록 전체를 승인하면 확인해야 할 미등록 API가 가려집니다.</p>
+<div class="eg-heading"><h3>실제 업무에서 확인할 경로 예시</h3></div>
+<div class="eg-table"><table><thead><tr><th scope="col">호출 예시</th><th scope="col">업무</th><th scope="col">검증 시 주의점</th></tr></thead><tbody>
+<tr><th scope="row">POST /api/login</th><td data-head="업무">로그인</td><td data-head="검증 시 주의점">테스트 계정과 정상 인증 결과를 사용합니다.</td></tr>
+<tr><th scope="row">GET /api/account/list</th><td data-head="업무">계좌 목록</td><td data-head="검증 시 주의점">테스트 데이터만 사용합니다.</td></tr>
+<tr><th scope="row">POST /api/v1/account/balance</th><td data-head="업무">잔액 조회</td><td data-head="검증 시 주의점">08번의 시험 대상입니다. 요청과 응답을 모두 봅니다.</td></tr>
+<tr><th scope="row">POST /api/transfer</th><td data-head="업무">이체</td><td data-head="검증 시 주의점">경로 예시입니다. 실거래와 반복 시험에서 제외합니다.</td></tr>
+<tr><th scope="row">GET /api/customer/info</th><td data-head="업무">고객 조회</td><td data-head="검증 시 주의점">반출 정책 승인 후 가상 고객으로 검증합니다.</td></tr>
+<tr><th scope="row">GET /api/legacy/account</th><td data-head="업무">구형 API</td><td data-head="검증 시 주의점">폐기 대상과 승인 누락을 구분합니다.</td></tr>
+</tbody></table></div>
+<div class="eg-heading"><h3>OpenAPI 추출부터 승인까지</h3></div>
+<ol class="eg-steps">
+<li><h4>명세서 초안을 내려받습니다.</h4><p>bank-api-lb → API Endpoints에서 도메인과 학습 범위를 확인하고 Download API Spec으로 Swagger JSON을 내려받습니다. 다운로드 파일에 민감한 예시가 있는지도 점검합니다.</p></li>
+<li><h4>개발팀이 명세를 검토합니다.</h4><p>업무 시나리오와 대조해 호출되지 않은 경로, 폐기·테스트 API, 동적 URI, 필수·선택 필드, 타입과 응답 코드를 확인합니다. 정상 사례의 표본만으로 전체 계약을 확정하지 않습니다.</p></li>
+<li><h4>승인된 항목만 Inventory에 반영합니다.</h4><p>같은 네임스페이스의 Manage → Files → OpenAPI Files에 검토한 파일을 등록합니다. Manage → API Management → API Definition에서 Add Item으로 연결합니다. bank-api-lb → API Protection → API Definition을 Enable로 바꾸고 해당 정의를 선택해 저장합니다.</p></li>
+<li><h4>다음 학습 주기에 Shadow를 확인합니다.</h4><p>API Endpoints → Filter → API Category → In → Shadow로 조회합니다. 명세에 포함된 잔액 조회와 명세에서 빠진 구형 계좌 조회를 대조합니다. Move to Inventory 사용 시 빈 스키마 여부를 확인하고 필요하면 Update Schema로 보완합니다.</p></li>
+</ol>
+<div class="eg-note"><strong>발견한 120개 중 승인된 API 100개가 모두 관측됐다면 Shadow는 20개입니다.</strong><p>Shadow는 발견된 API 중 승인 목록에 없는 항목입니다. 단순히 두 목록의 총개수를 빼면 틀릴 수 있습니다. Shadow로 분류돼도 자동 차단되지는 않습니다. Schema Validation은 승인 후 별도 정책으로 검증하세요.</p></div>
+<div class="eg-related"><a href="#re-ce/shadow">OpenAPI YAML로 Shadow 실습 <i data-icon="arrow"></i></a></div><div class="eg-sources"><b>F5 자료</b><a href="https://docs.f5.com/distributed-cloud/how-to/observe/monitor-http-load-balancer/" target="_blank" rel="noopener">HTTP LB 모니터링 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/quick-start/api-protection/" target="_blank" rel="noopener">API Definition <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/how-to/api-security/disc-apis/" target="_blank" rel="noopener">Inventory·Shadow <i data-icon="outside"></i></a></div>
+</section>
+<section class="eg-chapter eg-ce cd-check" data-chapter="check" data-label="PoC 체크리스트와 원복" aria-labelledby="cd-title-11">
+<div class="eg-stamp">F5 XC &nbsp; / &nbsp; CE 단독 API Discovery 구축 가이드 &nbsp; · &nbsp; 11</div>
+<h2 id="cd-title-11" tabindex="-1">은행 PoC에서 무엇을 증적으로 남길까요?</h2>
+<p class="eg-lead">직접 확인한 항목만 선택하세요. 체크 결과는 이 화면에서만 유지되며 서버로 보내지 않습니다. 단일 노드에서는 HA 시험을 미검증으로 남깁니다. 인쇄 시 선택한 상태도 함께 표시됩니다.</p>
+<div class="cd-checks"><div><b>검증 기록</b><output aria-live="polite">0 / 12</output><button type="button" data-cd-reset>선택 초기화</button></div><label><input type="checkbox"><b>01　CE 설치</b><span>사이트와 RE 터널이 정상입니다.</span></label><label><input type="checkbox"><b>02　서비스 TLS</b><span>VIP에서 서비스 도메인과 일치하는 인증서를 확인했습니다.</span></label><label><input type="checkbox"><b>03　Origin Pool</b><span>두 원본이 모두 정상이고 실제 요청을 처리합니다.</span></label><label><input type="checkbox"><b>04　트래픽 경로</b><span>직접 전달 요청의 src_site와 dst_site가 모두 bank-ce-poc입니다.</span></label><label><input type="checkbox"><b>05　로그 익명화</b><span>합성값으로 대상 필드와 반출 전 마스킹 설정을 검토했습니다.</span></label><label><input type="checkbox"><b>06　API Discovery</b><span>명세 없이 호출한 테스트 API가 Discovered에 나타납니다.</span></label><label><input type="checkbox"><b>07　Schema Learning</b><span>요청과 응답의 필드 및 타입을 실제 예시와 대조했습니다.</span></label><label><input type="checkbox"><b>08　명세서 추출</b><span>OpenAPI JSON을 내려받아 개발팀이 검토했습니다.</span></label><label><input type="checkbox"><b>09　Inventory</b><span>승인 목록을 API Definition으로 연결했습니다.</span></label><label><input type="checkbox"><b>10　Shadow API</b><span>미등록 경로가 Shadow로 분류되는지 확인했습니다.</span></label><label><input type="checkbox"><b>11　PII 탐지</b><span>합성 계좌번호 등 지정 필드의 탐지, 오탐, 마스킹을 검토했습니다.</span></label><label><input type="checkbox"><b>12　장애 시험</b><span>HA 시험 환경에서 신규 접속과 기존 연결 영향을 각각 기록했습니다.</span></label></div><div class="eg-heading"><h3>운영 전환과 장애 시험</h3></div>
+<ol class="eg-steps">
+<li><h4>PoC와 운영 HA를 구분합니다.</h4><p>단일 노드 장애 시 이 경로는 중단됩니다. 운영 HA 예시는 3노드 사이트와 L2 VRRP입니다. 서비스 VIP를 직접 지정하고 VIP별 리더 절체와 상단 GARP 반영을 확인합니다. 단일 노드로만 향하는 고정 경로를 운영 HA에 그대로 쓰지 않습니다.</p></li>
+<li><h4>신규 접속 복구와 기존 세션을 별도로 측정합니다.</h4><p>승인된 환경에서 장기 요청을 유지하며 새 조회 요청을 보냅니다. 최초 정상 응답 시간, 기존 TCP·TLS의 종료 또는 재접속, 원본 상태를 기록합니다. VIP 유지가 연결 승계를 보장하지는 않습니다. 결제와 이체는 처리 여부를 확인하기 전 자동 재시도하지 마세요.</p></li>
+<li><h4>변경한 범위만 원복합니다.</h4><p>--resolve로만 시험했다면 운영 DNS와 DNAT는 그대로 둡니다. 전환한 경우 기존 원본 정상 여부를 먼저 확인하고 변경 전 NAT와 DNS로 복구합니다. TTL과 잔여 연결을 확인하고 실습 전용 LB·Pool·명세만 정리합니다. 기존 서비스 응답과 로그를 대조합니다.</p></li>
+</ol>
+<div class="eg-related"><a href="#re-ce/ha">CE 이중화 상세 설정 <i data-icon="arrow"></i></a></div><div class="eg-sources"><b>F5 자료</b><a href="https://docs.f5.com/distributed-cloud/how-to/site-management/create-secure-mesh-site-v2/" target="_blank" rel="noopener">Secure Mesh Site v2 <i data-icon="outside"></i></a><a href="https://community.f5.com/t/customer-edge-site-high-availability-for-application-delivery-reference-architecture/74613" target="_blank" rel="noopener">VIP 라우팅·VRRP <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/ves-concepts/ce-deploy-mods/" target="_blank" rel="noopener">CE 장애 대응 <i data-icon="outside"></i></a></div>
+</section>
+<section class="eg-chapter eg-ce cd-trouble" data-chapter="trouble" data-label="장애 진단과 자주 묻는 질문" aria-labelledby="cd-title-12">
+<div class="eg-stamp">F5 XC &nbsp; / &nbsp; CE 단독 API Discovery 구축 가이드 &nbsp; · &nbsp; 12</div>
+<h2 id="cd-title-12" tabindex="-1">요청이 보이는데 API가 학습되지 않는다면</h2>
+<p class="eg-lead">네트워크 도달성, 원본의 정상 응답, Discovery 반영 순서로 확인합니다. 한 건의 로그나 단일 집계 숫자만으로 학습 누락 또는 개인정보 탐지를 확정하지 않습니다.</p>
+<div class="eg-table"><table><thead><tr><th scope="col">증상</th><th scope="col">우선 확인할 내용</th></tr></thead><tbody>
+<tr><th scope="row">VIP 접속 시간 초과</th><td data-head="우선 확인할 내용">PC에서 VIP까지 TCP 443, 상단 /32 경로, 같은 서브넷의 ARP, 방화벽 정책, Outside에 광고한 사이트와 VIP를 순서대로 봅니다.</td></tr>
+<tr><th scope="row">인증서 오류</th><td data-head="우선 확인할 내용">도메인, SNI, 서비스 인증서의 이름·체인·유효기간과 PC 신뢰 저장소를 확인합니다. 인증서 검증을 끄지 않습니다.</td></tr>
+<tr><th scope="row">401·403·429</th><td data-head="우선 확인할 내용">테스트 인증과 권한, 보안 이벤트, 기존 요청 제한을 확인합니다. 보안 정책을 일괄 해제하지 않습니다.</td></tr>
+<tr><th scope="row">502·503 또는 원본 장애</th><td data-head="우선 확인할 내용">풀 멤버 상태, SLI 경로, 실제 CE 출발지 허용, 헬스 체크 Host, 원본 SNI·인증서·mTLS와 반환 경로를 확인합니다.</td></tr>
+<tr><th scope="row">200인데 Requests 누락</th><td data-head="우선 확인할 내용">샘플링, 시간대, 네임스페이스와 LB를 봅니다. 원본 로그에서 동일 요청과 CE 출발지를 확인합니다.</td></tr>
+<tr><th scope="row">Requests만 보임</th><td data-head="우선 확인할 내용">Discovery 시작 시각, 학습 주기, 요청 표본, 2xx JSON 여부, 정적 파일 또는 정책 제외 조건을 확인합니다.</td></tr>
+<tr><th scope="row">필드 누락·오탐</th><td data-head="우선 확인할 내용">요청과 응답을 구분하고 해당 필드와 탐지 정책을 대조합니다. 앱 자체 암호화, 필드별 표본 부족, 마스킹 여부를 확인합니다.</td></tr>
+<tr><th scope="row">Shadow가 없음</th><td data-head="우선 확인할 내용">API Definition 연결, 누락된 API의 정상 호출, 다음 학습 주기, 필터 범위를 확인합니다.</td></tr>
+</tbody></table></div>
+<div class="eg-heading"><h3>설계 단계에서 자주 묻는 질문</h3></div>
+<div class="eg-table"><table><thead><tr><th scope="col">질문</th><th scope="col">답변</th></tr></thead><tbody>
+<tr><th scope="row">CE만 설치하면 되나요?</th><td data-head="답변">이 가이드의 인라인 방식은 실제 호출을 CE HTTP LB로 전달해야 합니다. BIG-IP나 소스코드 연동은 필요하지 않습니다.</td></tr>
+<tr><th scope="row">DNS나 인증서 변경이 필수인가요?</th><td data-head="답변">같은 공인 IP를 쓰면 DNS를 유지할 수 있습니다. CE에서 HTTPS를 종료할 서비스 인증서와 개인키가 필요합니다.</td></tr>
+<tr><th scope="row">Swagger와 PII 정책이 먼저 필요한가요?</th><td data-head="답변">기존 명세나 별도 커스텀 PII 정책 없이도 구조 학습을 시작할 수 있습니다. 반출 범위와 보호 정책은 별도로 확인합니다.</td></tr>
+<tr><th scope="row">모든 API를 찾고 차단하나요?</th><td data-head="답변">미호출·저빈도 API는 누락될 수 있습니다. Discovery 자체는 차단 설정이 아닙니다.</td></tr>
+<tr><th scope="row">은행 내부에서만 처리되나요?</th><td data-head="답변">고객 응답 경로와 외부 분석용 로그 전송을 구분합니다. 로그에 본문 표본이 포함될 수 있습니다.</td></tr>
+</tbody></table></div>
+<div class="eg-note"><strong>도입 검토에서 남길 세 가지 결과</strong><p>명세 없이 발견한 API 목록, 개발팀이 검토한 OpenAPI 파일, 고객사의 로그 반출 조건을 충족하는지 확인한 근거를 함께 남기세요.</p></div>
+<div class="eg-sources"><b>F5 자료</b><a href="https://docs.f5.com/distributed-cloud/how-to/app-security/apiep-discovery-control/" target="_blank" rel="noopener">API 학습 주기와 스키마 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/ves-concepts/observability/" target="_blank" rel="noopener">로그 마스킹 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/how-to/api-security/disc-apis/" target="_blank" rel="noopener">Inventory·Shadow <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/reference/access-logs-ref/" target="_blank" rel="noopener">로그 필드 <i data-icon="outside"></i></a></div>
 </section>
       <div class="eg-pager" role="navigation" aria-label="이전 및 다음 항목"></div>
     </div>

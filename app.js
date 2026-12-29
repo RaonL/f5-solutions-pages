@@ -2131,23 +2131,34 @@ function equipment(params='',ids=''){
 
 
 // The guide is part of the existing public bundle. Only mount it when requested.
-function edgeGuide(chapter) {
+function edgeGuide(chapter, part) {
   const root = $('page');
-  if (!root.querySelector('.eg-guide')) {
+  const lab = chapter === 'ce-discovery';
+  const active = lab ? part : chapter;
+  const base = lab ? '#re-ce/ce-discovery' : '#re-ce';
+  const template = lab ? 'ce-discovery-template' : 'edge-template';
+  const current = root.querySelector('.eg-guide');
+  if (!current || current.dataset.source !== template) {
     root.textContent = '';
-    root.append($('edge-template').content.cloneNode(true));
+    root.append($(template).content.cloneNode(true));
+    root.querySelector('.eg-guide').dataset.source = template;
+    if (lab) bindCeLab(root);
     root.querySelectorAll('i[data-icon]').forEach(i => i.outerHTML = icon(i.dataset.icon));
     root.querySelector('.eg-guide').addEventListener('click', edgeCode);
     root.querySelector('.eg-select select').onchange = e => { location.hash = e.target.value };
   }
   const sections = Array.from(root.querySelectorAll('[data-chapter]'));
-  const selected = Math.max(0, sections.findIndex(el => el.dataset.chapter === chapter));
-  const url = i => i ? '#re-ce/' + sections[i].dataset.chapter : '#re-ce';
+  const selected = Math.max(0, sections.findIndex(el => el.dataset.chapter === active));
+  const url = i => base + (i ? '/' + sections[i].dataset.chapter : '');
   const name = i => esc(sections[i].dataset.label);
-  const groups = {0:'구성 선택',4:'구축 순서',7:'검증과 운영'};
+  const groups = lab ? {0:'구성 이해',3:'구축과 데이터 보호',7:'실습과 검증',10:'운영'} : {0:'구성 선택',4:'구축 순서',7:'검증과 운영'};
   const menu = root.querySelector('.eg-index');
   const select = root.querySelector('.eg-select select');
   if (!menu.children.length) {
+    if (!lab) {
+      menu.insertAdjacentHTML('beforeend','<a class="cd-index-link" href="#re-ce/ce-discovery">'+icon('shield')+' CE 단독 API Discovery<br>구축 가이드</a>');
+      select.add(new Option('CE 단독 API Discovery 구축 가이드','#re-ce/ce-discovery'));
+    }
     sections.forEach((section, i) => {
       const num = String(i + 1).padStart(2, '0');
       if (groups[i]) menu.insertAdjacentHTML('beforeend','<strong>'+groups[i]+'</strong>');
@@ -2157,7 +2168,7 @@ function edgeGuide(chapter) {
   }
   select.value = url(selected);
   sections.forEach((s, i) => s.classList.toggle('eg-current', i === selected));
-  root.querySelector('.eg-tabs').hidden = selected > 3;
+  root.querySelector('.eg-tabs').hidden = !lab && selected > 3;
   root.querySelectorAll('.eg-index a, .eg-tabs a').forEach(a => {
     if (a.getAttribute('href') === url(selected)) a.setAttribute('aria-current','page');
     else a.removeAttribute('aria-current');
@@ -2166,7 +2177,7 @@ function edgeGuide(chapter) {
   root.querySelector('.eg-pager').innerHTML =
     (selected ? `<a href="${url(selected-1)}">${icon('back')} ${name(selected-1)}</a>` : '') +
     `<a href="${url(next)}">${name(next)} ${icon('arrow')}</a>`;
-  document.title = name(selected) + ' | RE·CE 구축 방안 | F5 Solution Hub';
+  document.title = name(selected) + (lab ? ' | CE 단독 API Discovery 구축 가이드' : ' | RE·CE 구축 방안') + ' | F5 Solution Hub';
   sections[selected].querySelector('h2').focus({preventScroll:true});
 }
 async function edgeCode(event) {
@@ -2175,8 +2186,10 @@ async function edgeCode(event) {
   const block = button.closest('.eg-code').querySelector('code');
   if (button.hasAttribute('data-eg-download')) {
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([block.textContent + '\n'], {type:'application/yaml;charset=utf-8'}));
-    link.download = 'stock.yaml';
+    const filename = button.dataset.egDownload || 'stock.yaml';
+    const type = filename.endsWith('.ps1') ? 'text/plain' : 'application/yaml';
+    link.href = URL.createObjectURL(new Blob([block.textContent + '\n'], {type:type+';charset=utf-8'}));
+    link.download = filename;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 30000);
     return;
@@ -2192,6 +2205,29 @@ async function edgeCode(event) {
     selection.addRange(range);
     notify('선택한 코드를 복사하세요.');
   }
+}
+
+function bindCeLab(root) {
+  const map = root.querySelector('.cd-map');
+  map.querySelectorAll('[data-cd-path]').forEach(button => {
+    button.addEventListener('click', () => {
+      const selected = button.dataset.cdPath;
+      map.dataset.state = selected;
+      map.querySelectorAll('[data-cd-path]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+      map.querySelectorAll('[data-cd-desc]').forEach(p => p.hidden = p.dataset.cdDesc !== selected);
+    });
+  });
+  const list = root.querySelector('.cd-checks');
+  const boxes = Array.from(list.querySelectorAll('input'));
+  const count = () => {
+    list.querySelector('output').textContent = boxes.filter(b => b.checked).length + ' / ' + boxes.length;
+  };
+  list.addEventListener('change', count);
+  list.querySelector('[data-cd-reset]').onclick = () => {
+    boxes.forEach(b => b.checked = false);
+    count();
+  };
+  count();
 }
 
 'use strict';
@@ -2416,8 +2452,10 @@ function catalog(){
  const edge=!favorites && (category==='all'||category==='xc') &&
    (['re','ce','rece','re+ce','xc','f5xc','api','api보안','하이브리드','디스커버리'].includes(norm(query)) ||
     /^(?:f5)?(?:xc)?(?:re(?:\+?ce)?|ce|apidiscovery|api디스커버리|shadowapi)(?:구축방안|구축|단독|구성|하이브리드)?$/.test(norm(query)));
- caseResults.hidden=!related.length&&!isHw&&!edge;
- caseResults.innerHTML=(edge?`<a href="#re-ce"><span>API Discovery</span><b>RE·CE 구축 방안</b>${icon('arrow')}</a>`:'')+(isHw?`<a href="#hardware${device?'/'+device.model:''}"><span>장비 간단 스펙</span><b>${device?'BIG-IP '+device.model:'rSeries 모델 비교'}</b>${icon('arrow')}</a>`:'')+related.map(s=>`<a href="${guideURL(s.guide)}"><span>도입 시나리오</span><b>${esc(s.title)}</b>${icon('arrow')}</a>`).join('');
+ const ceLab=!favorites && (category==='all'||category==='xc') &&
+   /^(?:f5)?(?:xc)?(?:ce(?:단독)?)?(?:apidiscovery|apidiscover|api디스커버리|디스커버리|api보안|api보안구축|apipoc|ce단독|ce|api|xc)(?:구축|구축방안|구축가이드|가이드|테스트|실습)?$/.test(norm(query));
+ caseResults.hidden=!related.length&&!isHw&&!edge&&!ceLab;
+ caseResults.innerHTML=(ceLab?`<a href="#re-ce/ce-discovery"><span>XC 실습</span><b>CE 단독 API Discovery 구축 가이드</b>${icon('arrow')}</a>`:'')+(edge?`<a href="#re-ce"><span>API Discovery</span><b>RE·CE 구축 방안</b>${icon('arrow')}</a>`:'')+(isHw?`<a href="#hardware${device?'/'+device.model:''}"><span>장비 간단 스펙</span><b>${device?'BIG-IP '+device.model:'rSeries 모델 비교'}</b>${icon('arrow')}</a>`:'')+related.map(s=>`<a href="${guideURL(s.guide)}"><span>도입 시나리오</span><b>${esc(s.title)}</b>${icon('arrow')}</a>`).join('');
  const relatedProducts=new Set(related.flatMap(s=>s.steps.map(([id])=>id)));
  const results=items.filter((p,i)=>(!favorites||saved.includes(p.id))&&(relatedProducts.has(p.id)||tokens.every(t=>keywords[i].includes(t))));
  const oldScroll=$('filters').scrollLeft;
@@ -2642,7 +2680,7 @@ function route(){
      highlightAI(/^[1-4]$/.test(params)?params:'');
    }
  }
- if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else if(page==='re-ce')edgeGuide(params);else compare();
+ if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else if(page==='re-ce')edgeGuide(params,scenario);else compare();
  updateCounts();
  if(!closing&&aiPage){
    if(path==='ai-delivery')(storage.hidden?dlMap:storage).scrollIntoView({block:'start'});
