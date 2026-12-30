@@ -1143,24 +1143,25 @@ dialog[data-layout=guide]{width:min(1060px,95%);max-height:95dvh}
  #print-sheet .brochure:has(.b-assessment) .b-strengths .ic{display:none}
 }
 
-/* Four header tools stay together. Leave space for comparison and saved counts. */
-.header .bar{max-width:1420px;width:94%;gap:20px}
+/* Five header tools stay together. Leave space for comparison and saved counts. */
+.header .bar{max-width:1570px;width:94%;gap:20px}
 .header .hub-tools{gap:14px}
 .hub-tools .edge-link{color:#075d72}
 .hub-tools .edge-link[aria-current],.hub-tools .edge-link:hover{color:#b50927}
-@media(max-width:1430px){
+@media(max-width:1610px){
  .header .bar{height:auto;flex-wrap:wrap;gap:0;justify-content:space-between}.header{position:relative}
  .header .brand{height:55px}.header nav{width:100%;order:3;height:43px;gap:10px;justify-content:space-between}.header nav a{font-size:14px}
 }
 @media(max-width:940px){
  .header .bar{width:91%}.header .aux{display:contents}.header .favorites{margin-left:auto;border:0;padding-left:0}
- .header .hub-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));order:2;width:100%;gap:6px;padding-bottom:5px}
+ .header .hub-tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));order:2;width:100%;gap:6px;padding-bottom:5px}
  .header .hub-tools a{justify-content:center;min-height:38px;white-space:normal;text-align:center;font-size:13px;line-height:1.25;border-radius:8px}
  .hub-tools .life{background:#f3f5f8}.hub-tools .security{background:#edf2fa}.hub-tools .edge-link{background:#e6f5f4}
  .header .hub-tools .rfq{padding:0 3px}
 }
 @media(max-width:640px){
- .header .hub-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .header .hub-tools{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .header .hub-tools a{grid-column:span 2}.header .hub-tools a:nth-child(-n+2){grid-column:span 3}
  .header .hub-tools a{font-size:12.5px;min-height:34px}
  .header nav a{font-size:13px}.header nav{gap:5px}
 }
@@ -1335,6 +1336,22 @@ dialog[data-layout=guide]{width:min(1060px,95%);max-height:95dvh}
  @media(min-width:941px){.header .hub-tools a+a,.header .favorites{margin-left:13px}}
  @media(min-width:1431px){.header nav,.header nav a+a{margin-left:15px}}
 }
+
+.ow-nav{background:#e4f4f5;border-radius:8px;padding:0 8px}
+.ow .eg-tabs{display:none}
+.ow-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.ow-list a{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid var(--line);border-radius:12px;font-weight:700;line-height:1.45}
+.ow-list a:hover,.ow-list a:focus-visible{background:#eff9fa;border-color:#08747c}
+.ow-list b{color:#086772;font-size:14px;min-width:44px}
+.ow-list small{display:block;color:#55697a;font-size:13px;font-weight:500}
+.ow-list svg{margin-left:auto;flex:none}
+.ow-box{border-top:1px solid var(--line);padding:17px 0;break-inside:avoid}
+.ow-box h3{font-size:18px;margin-bottom:4px}
+.ow-box:nth-of-type(3){background:#edf7f7;padding:16px;border:0;border-radius:10px}
+.ow-links{display:flex;gap:12px 22px;flex-wrap:wrap;margin-top:20px;font-weight:650}
+.ow-links a,.ow .eg-tip a{color:#086772;text-decoration:underline;text-underline-offset:4px}
+@media screen and (max-width:740px){.ow-list{grid-template-columns:1fr}}
+@media print{.ow-links{display:none}.ow-list a{font-size:10pt}}
 
 /* CE-only lab, scoped to the two guide templates. */
 .cd-entry,.eg-index a.cd-index-link{display:flex;align-items:center;color:#00665e;background:#e6f6f2;border:1px solid #a9d9cd;border-radius:10px;font-weight:650}
