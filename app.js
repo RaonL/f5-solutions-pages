@@ -2144,6 +2144,13 @@ function edgeGuide(chapter, part, ow = false, ops = false) {
     root.append($(template).content.cloneNode(true));
     root.querySelector('.eg-guide').dataset.source = template;
     if (ops) {
+      const driftDemo = root.querySelector('.dr-demo');
+      driftDemo.addEventListener('click', event => {
+        const button = event.target.closest('[data-drift]');
+        if (!button) return;
+        driftDemo.querySelectorAll('[data-drift]').forEach(b => b.setAttribute('aria-pressed',String(b===button)));
+        driftDemo.querySelectorAll('[data-stage]').forEach(p => p.hidden = p.dataset.stage !== button.dataset.drift);
+      });
       const demo = root.querySelector('.op-demo');
       demo.addEventListener('click', event => {
         const button = event.target.closest('[data-op]');
@@ -2164,7 +2171,7 @@ function edgeGuide(chapter, part, ow = false, ops = false) {
   const selected = Math.max(0, sections.findIndex(el => el.dataset.chapter === active));
   const url = i => base + (i ? '/' + sections[i].dataset.chapter : '');
   const name = i => esc(sections[i].dataset.label);
-  const groups = ops ? {0:'운영 설계',2:'수집과 식별',6:'자산과 위험 관리',10:'명세와 보호 정책',14:'운영 인수'} : ow ? {0:'OWASP 2023',2:'위험별 사례',12:'비교와 실무 적용'} : oob ? {0:'배치와 지원 범위',3:'수집 준비',5:'구축과 운영',9:'검증과 도입'} : lab ? {0:'구성 이해',3:'구축과 데이터 보호',7:'실습과 검증',10:'운영'} : {0:'구성 선택',4:'구축 순서',7:'검증과 운영'};
+  const groups = ops ? {0:'운영 설계',2:'API Drift · XC와 Local Edition',7:'Local Edition · 수집과 식별',11:'자산과 위험 관리',15:'명세와 보호 정책',19:'운영 인수'} : ow ? {0:'OWASP 2023',2:'위험별 사례',12:'비교와 실무 적용'} : oob ? {0:'배치와 지원 범위',3:'수집 준비',5:'구축과 운영',9:'검증과 도입'} : lab ? {0:'구성 이해',3:'구축과 데이터 보호',7:'실습과 검증',10:'운영'} : {0:'구성 선택',4:'구축 순서',7:'검증과 운영'};
   const menu = root.querySelector('.eg-index');
   const select = root.querySelector('.eg-select select');
   if (!menu.children.length) {
@@ -2515,7 +2522,7 @@ function catalog(){
  const oob=!favorites && (category==='all'||category==='xc') &&
    /^(?:f5)?(?:xc)?(?:ce)?(?:oob|outofband|아웃오브밴드|universallogcollector|타사연동|로그수집|earlyaccess|ea|apidiscovery|api디스커버리|디스커버리|api보안|ce)(?:apidiscovery|api디스커버리|디스커버리)?(?:구축|구축방안|구축가이드|가이드|실습|테스트)?$/.test(norm(query));
  const ow=!favorites && /^(?:.*owasp.*|api(?:security|보안|top10|10|[1-9])?|bola|bopla|bfla|ssrf|top10|와스프|오와스프)$/.test(norm(query));
- const ops=!favorites && /^(?:api|.*(?:api운영|apidiscov|api디스커버|api식별|api관리|api자산|운영프로세스|localedition|로컬에디션|shadowapi|zombieapi|inventory|동적경로|거버넌스).*)$/.test(norm(query));
+ const ops=!favorites && /^(?:api|.*(?:api운영|drift|드리프트|개발팀|보안팀|명세갱신|secops|apidiscov|api디스커버|api식별|api관리|api자산|운영프로세스|localedition|로컬에디션|shadowapi|zombieapi|inventory|동적경로|거버넌스).*)$/.test(norm(query));
  caseResults.hidden=!ops&&!ow&&!related.length&&!isHw&&!edge&&!ceLab&&!oob;
  caseResults.innerHTML=(ops?`<a href="#api-ops"><span>Local Edition</span><b>API Discovery 이후 운영 프로세스 가이드</b>${icon('arrow')}</a>`:'')+(ow?`<a href="#owasp"><span>보안 가이드</span><b>OWASP API Security Top 10</b>${icon('arrow')}</a>`:'')+(oob?`<a href="#re-ce/ce-oob"><span>Early Access</span><b>CE Out-of-Band API Discovery 구축 가이드</b>${icon('arrow')}</a>`:'')+(ceLab?`<a href="#re-ce/ce-discovery"><span>XC 실습</span><b>CE 단독 API Discovery 구축 가이드</b>${icon('arrow')}</a>`:'')+(edge?`<a href="#re-ce"><span>API Discovery</span><b>RE·CE 구축 방안</b>${icon('arrow')}</a>`:'')+(isHw?`<a href="#hardware${device?'/'+device.model:''}"><span>장비 간단 스펙</span><b>${device?'BIG-IP '+device.model:'rSeries 모델 비교'}</b>${icon('arrow')}</a>`:'')+related.map(s=>`<a href="${guideURL(s.guide)}"><span>도입 시나리오</span><b>${esc(s.title)}</b>${icon('arrow')}</a>`).join('');
  const relatedProducts=new Set(related.flatMap(s=>s.steps.map(([id])=>id)));
