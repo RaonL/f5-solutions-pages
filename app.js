@@ -2131,18 +2131,27 @@ function equipment(params='',ids=''){
 
 
 // The guide is part of the existing public bundle. Only mount it when requested.
-function edgeGuide(chapter, part, ow = false) {
+function edgeGuide(chapter, part, ow = false, ops = false) {
   const root = $('page');
-  const oob = !ow && chapter === 'ce-oob';
-  const lab = oob || (!ow && chapter === 'ce-discovery');
+  const oob = !ops && !ow && chapter === 'ce-oob';
+  const lab = oob || (!ops && !ow && chapter === 'ce-discovery');
   const active = lab ? part : chapter;
-  const base = ow ? "#owasp" : lab ? '#re-ce/' + chapter : '#re-ce';
-  const template = ow ? "owasp-template" : lab ? chapter + '-template' : 'edge-template';
+  const base = ops ? "#api-ops" : ow ? "#owasp" : lab ? '#re-ce/' + chapter : '#re-ce';
+  const template = ops ? "ops-template" : ow ? "owasp-template" : lab ? chapter + '-template' : 'edge-template';
   const current = root.querySelector('.eg-guide');
   if (!current || current.dataset.source !== template) {
     root.textContent = '';
     root.append($(template).content.cloneNode(true));
     root.querySelector('.eg-guide').dataset.source = template;
+    if (ops) {
+      const demo = root.querySelector('.op-demo');
+      demo.addEventListener('click', event => {
+        const button = event.target.closest('[data-op]');
+        if (!button) return;
+        demo.querySelectorAll('[data-op]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+        demo.querySelectorAll('[data-example]').forEach(panel => panel.hidden = panel.dataset.example !== button.dataset.op);
+      });
+    }
     if (lab) {
       bindCeLab(root, oob ? 'ob' : 'cd');
       if (oob) bindOobCalculator(root);
@@ -2155,17 +2164,21 @@ function edgeGuide(chapter, part, ow = false) {
   const selected = Math.max(0, sections.findIndex(el => el.dataset.chapter === active));
   const url = i => base + (i ? '/' + sections[i].dataset.chapter : '');
   const name = i => esc(sections[i].dataset.label);
-  const groups = ow ? {0:'OWASP 2023',2:'위험별 사례',12:'비교와 실무 적용'} : oob ? {0:'배치와 지원 범위',3:'수집 준비',5:'구축과 운영',9:'검증과 도입'} : lab ? {0:'구성 이해',3:'구축과 데이터 보호',7:'실습과 검증',10:'운영'} : {0:'구성 선택',4:'구축 순서',7:'검증과 운영'};
+  const groups = ops ? {0:'운영 설계',2:'수집과 식별',6:'자산과 위험 관리',10:'명세와 보호 정책',14:'운영 인수'} : ow ? {0:'OWASP 2023',2:'위험별 사례',12:'비교와 실무 적용'} : oob ? {0:'배치와 지원 범위',3:'수집 준비',5:'구축과 운영',9:'검증과 도입'} : lab ? {0:'구성 이해',3:'구축과 데이터 보호',7:'실습과 검증',10:'운영'} : {0:'구성 선택',4:'구축 순서',7:'검증과 운영'};
   const menu = root.querySelector('.eg-index');
   const select = root.querySelector('.eg-select select');
   if (!menu.children.length) {
-    if (!lab && !ow) {
+    if (!lab && !ow && !ops) {
       menu.insertAdjacentHTML('beforeend','<a class="cd-index-link" href="#re-ce/ce-discovery">'+icon('shield')+' CE 단독 API Discovery<br>구축 가이드</a>');
       select.add(new Option('CE 단독 API Discovery 구축 가이드','#re-ce/ce-discovery'));
       menu.insertAdjacentHTML('beforeend','<a class="ob-index-link" href="#re-ce/ce-oob">'+icon('layers')+'<div>CE Out-of-Band<br>API Discovery 구축 가이드<br><em class="ob-ea">Early Access</em></div></a>');
       select.add(new Option('CE Out-of-Band API Discovery 구축 가이드 · Early Access','#re-ce/ce-oob'));
     }
-    if (!ow) {
+    if (!ops) {
+      menu.insertAdjacentHTML('beforeend','<a href="#api-ops">'+icon('layers')+' API 운영 가이드</a>');
+      select.add(new Option('API 운영 가이드','#api-ops'));
+    }
+    if (!ow && !ops) {
       menu.insertAdjacentHTML('beforeend','<a href="#owasp">'+icon('shield')+' OWASP API Top 10</a>');
       select.add(new Option('OWASP API Top 10','#owasp'));
     }
@@ -2178,7 +2191,7 @@ function edgeGuide(chapter, part, ow = false) {
   }
   select.value = url(selected);
   sections.forEach((s, i) => s.classList.toggle('eg-current', i === selected));
-  root.querySelector('.eg-tabs').hidden = ow || (!lab && selected > 3);
+  root.querySelector('.eg-tabs').hidden = ops || ow || (!lab && selected > 3);
   root.querySelectorAll('.eg-index a, .eg-tabs a').forEach(a => {
     if (a.getAttribute('href') === url(selected)) a.setAttribute('aria-current','page');
     else a.removeAttribute('aria-current');
@@ -2197,8 +2210,9 @@ async function edgeCode(event) {
   if (button.hasAttribute('data-eg-download')) {
     const link = document.createElement('a');
     const filename = button.dataset.egDownload || 'stock.yaml';
-    const type = filename.endsWith('.ps1') ? 'text/plain' : 'application/yaml';
-    link.href = URL.createObjectURL(new Blob([block.textContent + '\n'], {type:type+';charset=utf-8'}));
+    const csv = filename.endsWith('.csv');
+    const type = csv ? 'text/csv' : filename.endsWith('.ps1') ? 'text/plain' : 'application/yaml';
+    link.href = URL.createObjectURL(new Blob([csv ? '\uFEFF' + block.textContent.replace(/\n/g,'\r\n') + '\r\n' : block.textContent + '\n'], {type:type+';charset=utf-8'}));
     link.download = filename;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 30000);
@@ -2361,7 +2375,7 @@ function updateCounts(){
    b.setAttribute('aria-pressed',selected);
    if(b.classList.contains('btn'))b.innerHTML=icon(selected?'check':'plus')+(selected?'비교 해제':'비교 추가')
  });
- $('tray').hidden=!chosen.length||page==='compare'||page==='cases'||page==='hardware'||page==='re-ce'||page==='owasp';
+ $('tray').hidden=!chosen.length||page==='compare'||page==='cases'||page==='hardware'||page==='re-ce'||page==='owasp'||page==='api-ops';
  $('tray').innerHTML=`<div class="tray-info"><strong>비교 선택 ${chosen.length} / 3</strong>${chosen.map(id=>`<button data-compare="${id}" aria-label="${esc(byId.get(id).name)} 비교 해제">${esc(byId.get(id).name)} ${icon('x')}</button>`).join('')}</div><a class="btn primary" href="#compare">비교하기 ${icon('arrow')}</a>`
 }
 // AI security overview is an illustration in the catalog, not a product slot.
@@ -2501,8 +2515,9 @@ function catalog(){
  const oob=!favorites && (category==='all'||category==='xc') &&
    /^(?:f5)?(?:xc)?(?:ce)?(?:oob|outofband|아웃오브밴드|universallogcollector|타사연동|로그수집|earlyaccess|ea|apidiscovery|api디스커버리|디스커버리|api보안|ce)(?:apidiscovery|api디스커버리|디스커버리)?(?:구축|구축방안|구축가이드|가이드|실습|테스트)?$/.test(norm(query));
  const ow=!favorites && /^(?:.*owasp.*|api(?:security|보안|top10|10|[1-9])?|bola|bopla|bfla|ssrf|top10|와스프|오와스프)$/.test(norm(query));
- caseResults.hidden=!ow&&!related.length&&!isHw&&!edge&&!ceLab&&!oob;
- caseResults.innerHTML=(ow?`<a href="#owasp"><span>보안 가이드</span><b>OWASP API Security Top 10</b>${icon('arrow')}</a>`:'')+(oob?`<a href="#re-ce/ce-oob"><span>Early Access</span><b>CE Out-of-Band API Discovery 구축 가이드</b>${icon('arrow')}</a>`:'')+(ceLab?`<a href="#re-ce/ce-discovery"><span>XC 실습</span><b>CE 단독 API Discovery 구축 가이드</b>${icon('arrow')}</a>`:'')+(edge?`<a href="#re-ce"><span>API Discovery</span><b>RE·CE 구축 방안</b>${icon('arrow')}</a>`:'')+(isHw?`<a href="#hardware${device?'/'+device.model:''}"><span>장비 간단 스펙</span><b>${device?'BIG-IP '+device.model:'rSeries 모델 비교'}</b>${icon('arrow')}</a>`:'')+related.map(s=>`<a href="${guideURL(s.guide)}"><span>도입 시나리오</span><b>${esc(s.title)}</b>${icon('arrow')}</a>`).join('');
+ const ops=!favorites && /^(?:api|.*(?:api운영|apidiscov|api디스커버|api식별|api관리|api자산|운영프로세스|localedition|로컬에디션|shadowapi|zombieapi|inventory|동적경로|거버넌스).*)$/.test(norm(query));
+ caseResults.hidden=!ops&&!ow&&!related.length&&!isHw&&!edge&&!ceLab&&!oob;
+ caseResults.innerHTML=(ops?`<a href="#api-ops"><span>Local Edition</span><b>API Discovery 이후 운영 프로세스 가이드</b>${icon('arrow')}</a>`:'')+(ow?`<a href="#owasp"><span>보안 가이드</span><b>OWASP API Security Top 10</b>${icon('arrow')}</a>`:'')+(oob?`<a href="#re-ce/ce-oob"><span>Early Access</span><b>CE Out-of-Band API Discovery 구축 가이드</b>${icon('arrow')}</a>`:'')+(ceLab?`<a href="#re-ce/ce-discovery"><span>XC 실습</span><b>CE 단독 API Discovery 구축 가이드</b>${icon('arrow')}</a>`:'')+(edge?`<a href="#re-ce"><span>API Discovery</span><b>RE·CE 구축 방안</b>${icon('arrow')}</a>`:'')+(isHw?`<a href="#hardware${device?'/'+device.model:''}"><span>장비 간단 스펙</span><b>${device?'BIG-IP '+device.model:'rSeries 모델 비교'}</b>${icon('arrow')}</a>`:'')+related.map(s=>`<a href="${guideURL(s.guide)}"><span>도입 시나리오</span><b>${esc(s.title)}</b>${icon('arrow')}</a>`).join('');
  const relatedProducts=new Set(related.flatMap(s=>s.steps.map(([id])=>id)));
  const results=items.filter((p,i)=>(!favorites||saved.includes(p.id))&&(relatedProducts.has(p.id)||tokens.every(t=>keywords[i].includes(t))));
  const oldScroll=$('filters').scrollLeft;
@@ -2706,7 +2721,7 @@ function route(){
  }
  const closing=$('detail').open;
  if(closing){resetToast();$('detail').close();fromDialog=false}
- page=['cases','saved','compare','hardware','re-ce','owasp'].includes(path)?path:'explore';
+ page=['cases','saved','compare','hardware','re-ce','owasp','api-ops'].includes(path)?path:'explore';
  if(page==='compare'&&params&&!closing){
    chosen=validIds(params.split(',')).slice(0,3);write('compare',chosen);
  }
@@ -2727,7 +2742,7 @@ function route(){
      highlightAI(/^[1-4]$/.test(params)?params:'');
    }
  }
- if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else if(page==='owasp')edgeGuide(params,scenario,true);else if(page==='re-ce')edgeGuide(params,scenario);else compare();
+ if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else if(page==='api-ops')edgeGuide(params,scenario,false,true);else if(page==='owasp')edgeGuide(params,scenario,true);else if(page==='re-ce')edgeGuide(params,scenario);else compare();
  updateCounts();
  if(!closing&&aiPage){
    if(path==='ai-delivery')(storage.hidden?dlMap:storage).scrollIntoView({block:'start'});
