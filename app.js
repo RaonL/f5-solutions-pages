@@ -2130,19 +2130,55 @@ function equipment(params='',ids=''){
 }
 
 
+function bindApiIntro(root) {
+  const one = sel => root.querySelector(sel);
+  const places = { changwon:['창원',18], seoul:['서울',15], busan:['부산',20] };
+  const replies = {
+    '200':['OK','{"city":"changwon","temperature":18}','요청이 성공했습니다. 앱은 본문에서 기온을 꺼내 화면에 표시합니다.'],
+    '400':['Bad Request','{"error":"city_required"}','이 예시에서는 도시 이름이 빠졌습니다. 요청 조건을 확인합니다.'],
+    '401':['Unauthorized','{"error":"authentication_required"}','인증 정보가 없거나 유효하지 않습니다. 로그인이나 키 설정을 확인합니다.'],
+    '403':['Forbidden','{"error":"access_denied"}','이 예시에서는 로그인했지만 접근 권한이 없습니다. 필요한 권한과 허용 범위를 확인합니다.'],
+    '404':['Not Found','{"error":"not_found"}','요청한 자원을 찾을 수 없습니다. 주소, 버전과 대상 ID를 확인합니다.'],
+    '429':['Too Many Requests','{"error":"rate_limited"}','짧은 시간에 요청이 너무 많았습니다. 이 응답은 Retry-After에서 30초 뒤 재시도를 안내합니다.'],
+    '500':['Internal Server Error','{"error":"server_error"}','서버에서 처리 중 오류가 발생했습니다. 발생 시각과 요청 ID를 남기고 처리 여부를 확인합니다.']
+  };
+  function showStatus(code) {
+    const [reason,body,tip] = replies[code];
+    one('[data-response]').textContent = 'HTTP/1.1 '+code+' '+reason+'\nContent-Type: application/json\n'+(code==='429'?'Retry-After: 30\n':'')+'\n'+body;
+    one('[data-reason]').textContent = tip;
+  }
+  showStatus('200');
+  root.addEventListener('click',e=>{
+    const b=e.target.closest('.ai-choices button');
+    if(!b)return;
+    for(const choice of b.parentNode.querySelectorAll('button'))choice.setAttribute('aria-pressed',String(choice===b));
+    const {city,req,status,answer}=b.dataset;
+    if(city){
+      const [name,temperature]=places[city];
+      one('[data-url]').textContent='GET /weather?city='+city;
+      one('[data-json]').textContent=JSON.stringify({city,temperature});
+      one('[data-temp]').textContent=name+' '+temperature+'°C';
+    }
+    if(req)root.querySelectorAll('[data-http]').forEach(el=>el.hidden=el.dataset.http!==req);
+    if(status)showStatus(status);
+    if(answer)one('[data-feedback]').textContent=answer==='deny'?'맞습니다. 업무 서버는 조회 권한이 없으므로 잔액을 반환하지 않아야 합니다. 이 예시에서는 403을 사용합니다.':'명세에 맞아도 고객의 권한은 별도입니다. 계좌 소유 관계나 위임 권한을 확인하고, 권한이 없으면 조회를 거부합니다.';
+  });
+}
+
 // The guide is part of the existing public bundle. Only mount it when requested.
-function edgeGuide(chapter, part, ow = false, ops = false) {
+function edgeGuide(chapter, part, ow = false, ops = false, intro = false) {
   const root = $('page');
-  const oob = !ops && !ow && chapter === 'ce-oob';
-  const lab = oob || (!ops && !ow && chapter === 'ce-discovery');
+  const oob = !intro && !ops && !ow && chapter === 'ce-oob';
+  const lab = oob || (!intro && !ops && !ow && chapter === 'ce-discovery');
   const active = lab ? part : chapter;
-  const base = ops ? "#api-ops" : ow ? "#owasp" : lab ? '#re-ce/' + chapter : '#re-ce';
-  const template = ops ? "ops-template" : ow ? "owasp-template" : lab ? chapter + '-template' : 'edge-template';
+  const base = intro ? "#api-intro" : ops ? "#api-ops" : ow ? "#owasp" : lab ? '#re-ce/' + chapter : '#re-ce';
+  const template = intro ? "api-intro-template" : ops ? "ops-template" : ow ? "owasp-template" : lab ? chapter + '-template' : 'edge-template';
   const current = root.querySelector('.eg-guide');
   if (!current || current.dataset.source !== template) {
     root.textContent = '';
     root.append($(template).content.cloneNode(true));
     root.querySelector('.eg-guide').dataset.source = template;
+    if (intro) bindApiIntro(root);
     if (ops) {
       const files = JSON.parse($('ops-files').textContent);
       root.querySelectorAll('.fo-files a[download]').forEach(a => {
@@ -2178,11 +2214,11 @@ function edgeGuide(chapter, part, ow = false, ops = false) {
   const selected = Math.max(0, sections.findIndex(el => el.dataset.chapter === active));
   const url = i => base + (i ? '/' + sections[i].dataset.chapter : '');
   const name = i => esc(sections[i].dataset.label);
-  const groups = ops ? {"0":"운영 개요","2":"보호 구성","4":"API Discovery","7":"Inventory 관리","10":"위험 분석","11":"개발팀 협업","13":"OpenAPI 관리","14":"다계층 보호","15":"정책 적용","18":"API Drift","21":"DevSecOps","22":"정기 운영","24":"금융권 실습","25":"운영 산출물"} : ow ? {0:'OWASP 2023',2:'위험별 사례',12:'비교와 실무 적용'} : oob ? {0:'배치와 지원 범위',3:'수집 준비',5:'구축과 운영',9:'검증과 도입'} : lab ? {0:'구성 이해',3:'구축과 데이터 보호',7:'실습과 검증',10:'운영'} : {0:'구성 선택',4:'구축 순서',7:'검증과 운영'};
+  const groups = intro ? {0:"기초 개념",3:"실습과 보안"} : ops ? {"0":"운영 개요","2":"보호 구성","4":"API Discovery","7":"Inventory 관리","10":"위험 분석","11":"개발팀 협업","13":"OpenAPI 관리","14":"다계층 보호","15":"정책 적용","18":"API Drift","21":"DevSecOps","22":"정기 운영","24":"금융권 실습","25":"운영 산출물"} : ow ? {0:'OWASP 2023',2:'위험별 사례',12:'비교와 실무 적용'} : oob ? {0:'배치와 지원 범위',3:'수집 준비',5:'구축과 운영',9:'검증과 도입'} : lab ? {0:'구성 이해',3:'구축과 데이터 보호',7:'실습과 검증',10:'운영'} : {0:'구성 선택',4:'구축 순서',7:'검증과 운영'};
   const menu = root.querySelector('.eg-index');
   const select = root.querySelector('.eg-select select');
   if (!menu.children.length) {
-    if (!lab && !ow && !ops) {
+    if (!intro && !lab && !ow && !ops) {
       menu.insertAdjacentHTML('beforeend','<a class="cd-index-link" href="#re-ce/ce-discovery">'+icon('shield')+' CE 단독 API Discovery<br>구축 가이드</a>');
       select.add(new Option('CE 단독 API Discovery 구축 가이드','#re-ce/ce-discovery'));
       menu.insertAdjacentHTML('beforeend','<a class="ob-index-link" href="#re-ce/ce-oob">'+icon('layers')+'<div>CE Out-of-Band<br>API Discovery 구축 가이드<br><em class="ob-ea">Early Access</em></div></a>');
@@ -2205,7 +2241,7 @@ function edgeGuide(chapter, part, ow = false, ops = false) {
   }
   select.value = url(selected);
   sections.forEach((s, i) => s.classList.toggle('eg-current', i === selected));
-  root.querySelector('.eg-tabs').hidden = ops || ow || (!lab && selected > 3);
+  root.querySelector('.eg-tabs').hidden = intro || ops || ow || (!lab && selected > 3);
   root.querySelectorAll('.eg-index a, .eg-tabs a').forEach(a => {
     if (a.getAttribute('href') === url(selected)) a.setAttribute('aria-current','page');
     else a.removeAttribute('aria-current');
@@ -2389,7 +2425,7 @@ function updateCounts(){
    b.setAttribute('aria-pressed',selected);
    if(b.classList.contains('btn'))b.innerHTML=icon(selected?'check':'plus')+(selected?'비교 해제':'비교 추가')
  });
- $('tray').hidden=!chosen.length||page==='compare'||page==='cases'||page==='hardware'||page==='re-ce'||page==='owasp'||page==='api-ops';
+ $('tray').hidden=!chosen.length||page==='compare'||page==='cases'||page==='hardware'||page==='re-ce'||page==='owasp'||page==='api-ops'||page==='api-intro';
  $('tray').innerHTML=`<div class="tray-info"><strong>비교 선택 ${chosen.length} / 3</strong>${chosen.map(id=>`<button data-compare="${id}" aria-label="${esc(byId.get(id).name)} 비교 해제">${esc(byId.get(id).name)} ${icon('x')}</button>`).join('')}</div><a class="btn primary" href="#compare">비교하기 ${icon('arrow')}</a>`
 }
 // AI security overview is an illustration in the catalog, not a product slot.
@@ -2530,8 +2566,9 @@ function catalog(){
    /^(?:f5)?(?:xc)?(?:ce)?(?:oob|outofband|아웃오브밴드|universallogcollector|타사연동|로그수집|earlyaccess|ea|apidiscovery|api디스커버리|디스커버리|api보안|ce)(?:apidiscovery|api디스커버리|디스커버리)?(?:구축|구축방안|구축가이드|가이드|실습|테스트)?$/.test(norm(query));
  const ow=!favorites && /^(?:.*owasp.*|api(?:security|보안|top10|10|[1-9])?|bola|bopla|bfla|ssrf|top10|와스프|오와스프)$/.test(norm(query));
  const ops=!favorites && /^(?:api|.*(?:api운영|drift|드리프트|개발팀|보안팀|명세갱신|secops|apidiscov|api디스커버|api식별|api관리|api자산|운영프로세스|localedition|로컬에디션|shadowapi|zombieapi|inventory|동적경로|거버넌스).*)$/.test(norm(query));
- caseResults.hidden=!ops&&!ow&&!related.length&&!isHw&&!edge&&!ceLab&&!oob;
- caseResults.innerHTML=(ops?`<a href="#api-ops"><span>Local Edition</span><b>F5 API Security 통합 운영 가이드</b>${icon('arrow')}</a>`:'')+(ow?`<a href="#owasp"><span>보안 가이드</span><b>OWASP API Security Top 10</b>${icon('arrow')}</a>`:'')+(oob?`<a href="#re-ce/ce-oob"><span>Early Access</span><b>CE Out-of-Band API Discovery 구축 가이드</b>${icon('arrow')}</a>`:'')+(ceLab?`<a href="#re-ce/ce-discovery"><span>XC 실습</span><b>CE 단독 API Discovery 구축 가이드</b>${icon('arrow')}</a>`:'')+(edge?`<a href="#re-ce"><span>API Discovery</span><b>RE·CE 구축 방안</b>${icon('arrow')}</a>`:'')+(isHw?`<a href="#hardware${device?'/'+device.model:''}"><span>장비 간단 스펙</span><b>${device?'BIG-IP '+device.model:'rSeries 모델 비교'}</b>${icon('arrow')}</a>`:'')+related.map(s=>`<a href="${guideURL(s.guide)}"><span>도입 시나리오</span><b>${esc(s.title)}</b>${icon('arrow')}</a>`).join('');
+ const intro=!favorites && /^(api|api란|api기초|api입문|api개념|api뜻|api요청|api응답|http|json|상태코드|엔드포인트|날씨api)$/.test(norm(query).replaceAll('?',''));
+ caseResults.hidden=!intro&&!ops&&!ow&&!related.length&&!isHw&&!edge&&!ceLab&&!oob;
+ caseResults.innerHTML=(intro?`<a href="#api-intro"><span>입문 가이드</span><b>API란? 요청과 응답 이해하기</b>${icon('arrow')}</a>`:'')+(ops?`<a href="#api-ops"><span>Local Edition</span><b>F5 API Security 통합 운영 가이드</b>${icon('arrow')}</a>`:'')+(ow?`<a href="#owasp"><span>보안 가이드</span><b>OWASP API Security Top 10</b>${icon('arrow')}</a>`:'')+(oob?`<a href="#re-ce/ce-oob"><span>Early Access</span><b>CE Out-of-Band API Discovery 구축 가이드</b>${icon('arrow')}</a>`:'')+(ceLab?`<a href="#re-ce/ce-discovery"><span>XC 실습</span><b>CE 단독 API Discovery 구축 가이드</b>${icon('arrow')}</a>`:'')+(edge?`<a href="#re-ce"><span>API Discovery</span><b>RE·CE 구축 방안</b>${icon('arrow')}</a>`:'')+(isHw?`<a href="#hardware${device?'/'+device.model:''}"><span>장비 간단 스펙</span><b>${device?'BIG-IP '+device.model:'rSeries 모델 비교'}</b>${icon('arrow')}</a>`:'')+related.map(s=>`<a href="${guideURL(s.guide)}"><span>도입 시나리오</span><b>${esc(s.title)}</b>${icon('arrow')}</a>`).join('');
  const relatedProducts=new Set(related.flatMap(s=>s.steps.map(([id])=>id)));
  const results=items.filter((p,i)=>(!favorites||saved.includes(p.id))&&(relatedProducts.has(p.id)||tokens.every(t=>keywords[i].includes(t))));
  const oldScroll=$('filters').scrollLeft;
@@ -2735,7 +2772,7 @@ function route(){
  }
  const closing=$('detail').open;
  if(closing){resetToast();$('detail').close();fromDialog=false}
- page=['cases','saved','compare','hardware','re-ce','owasp','api-ops'].includes(path)?path:'explore';
+ page=['cases','saved','compare','hardware','re-ce','owasp','api-ops','api-intro'].includes(path)?path:'explore';
  if(page==='compare'&&params&&!closing){
    chosen=validIds(params.split(',')).slice(0,3);write('compare',chosen);
  }
@@ -2756,7 +2793,7 @@ function route(){
      highlightAI(/^[1-4]$/.test(params)?params:'');
    }
  }
- if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else if(page==='api-ops')edgeGuide(params,scenario,false,true);else if(page==='owasp')edgeGuide(params,scenario,true);else if(page==='re-ce')edgeGuide(params,scenario);else compare();
+ if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else if(page==='api-intro')edgeGuide(params,scenario,false,false,true);else if(page==='api-ops')edgeGuide(params,scenario,false,true);else if(page==='owasp')edgeGuide(params,scenario,true);else if(page==='re-ce')edgeGuide(params,scenario);else compare();
  updateCounts();
  if(!closing&&aiPage){
    if(path==='ai-delivery')(storage.hidden?dlMap:storage).scrollIntoView({block:'start'});
