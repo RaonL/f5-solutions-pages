@@ -2155,7 +2155,7 @@ function edgeGuide(chapter, part, ow = false) {
   const selected = Math.max(0, sections.findIndex(el => el.dataset.chapter === active));
   const url = i => base + (i ? '/' + sections[i].dataset.chapter : '');
   const name = i => esc(sections[i].dataset.label);
-  const groups = ow ? {0:'OWASP 2023',1:'위험별 사례',11:'비교와 실무 적용'} : oob ? {0:'배치와 지원 범위',3:'수집 준비',5:'구축과 운영',9:'검증과 도입'} : lab ? {0:'구성 이해',3:'구축과 데이터 보호',7:'실습과 검증',10:'운영'} : {0:'구성 선택',4:'구축 순서',7:'검증과 운영'};
+  const groups = ow ? {0:'OWASP 2023',2:'위험별 사례',12:'비교와 실무 적용'} : oob ? {0:'배치와 지원 범위',3:'수집 준비',5:'구축과 운영',9:'검증과 도입'} : lab ? {0:'구성 이해',3:'구축과 데이터 보호',7:'실습과 검증',10:'운영'} : {0:'구성 선택',4:'구축 순서',7:'검증과 운영'};
   const menu = root.querySelector('.eg-index');
   const select = root.querySelector('.eg-select select');
   if (!menu.children.length) {
