@@ -3353,6 +3353,33 @@ body:has(#traffic-lab.tl-full){overflow:hidden}
 @media print{.df-map,.df-check>div{break-inside:avoid}.df-map{height:230px}.df-lines circle{display:none}.df-play{display:none}.df-card{outline:none}}
 
 
+.dx-tabs,.dx-pair{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:13px 0}
+.dx-tabs a{border:1px solid #cadbea;border-radius:7px;background:white;color:#134f80;padding:8px 14px;font-size:14px;font-weight:700}
+.dx-tabs a[aria-current],.dx-tabs a:hover{background:#143c65;color:white}
+.dx-tabs a:first-child{margin-right:auto}
+.dx-entry{padding:8px 14px;background:#eaf3fc;border-radius:10px}
+.dx-entry b{margin-right:auto;color:#193e63;font-size:15px}
+.dx-entry a{padding:5px 10px;font-size:13px}
+.dx-pair{align-items:stretch}
+.dx-pair>div{flex:1 1 265px;padding:12px 15px;background:#eef5fb;color:#164672;border-radius:8px;overflow-wrap:anywhere}
+.dx-pair>div+div{background:#edf9f6;color:#076b5d}
+.dx-pair p{margin:4px 0 0;font-size:14px}
+.dx .df-check p{margin-top:8px;font-size:14px;line-height:1.65}
+.dx .df-check pre{padding:12px;background:#f1f6fa;font:13px/1.65 Consolas,monospace;white-space:pre-wrap;word-break:break-all;border-radius:6px}
+.dx .df-card>div{min-width:0;overflow-wrap:anywhere}
+.dx .df-card small{font-size:12px}
+.dx .nc-top{margin-bottom:10px}
+@media(max-width:730px){
+ .dx-tabs a:first-child{width:100%;border:0;background:none;color:#174b73;padding-left:0}
+ .dx-tabs a{font-size:12px;padding:7px 8px}
+ .dx-entry{padding:10px;gap:6px}
+ .dx-entry b{width:100%;font-size:14px}
+ .dx .df-card small{font-size:10px}
+ .dx .df-card{width:29%}
+ .dx .nc-modes{grid-template-columns:1fr 1fr}
+}
+@media print{.dx-tabs a:not([aria-current]){display:none}.dx .df-check{display:block}.dx .df-check>div{margin-bottom:8px}}
+
 /* F5 XC. The topology stays in the document in both screen and print layouts. */
 .xcg{--mist:#f3f7fb;--line2:#cfdeeb;--act:#125d9c;--panel:clamp(18px,2vw,29px)}
 .xcg .xg-tabs{height:auto;display:flex;gap:clamp(22px,3vw,45px);border-bottom:1px solid #cedbe7;margin:4px 0 22px}
