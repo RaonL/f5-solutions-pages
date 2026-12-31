@@ -22,18 +22,6 @@ function describeFlow(p,i,nodes,links){
  const describe=(...values)=>Object.fromEntries(values.map((v,j)=>[j+1,v]));
  const role=(A,B,C,D)=>({A,B,C,D});
  const content={
-   sslo:alt?describe('사내 단말이 복호화 예외에 해당하는 사이트에 접속합니다.',
-     'SSLO가 IPS와 DLP를 거치지 않고 암호화된 요청을 전달합니다.',
-     '웹 서버가 클라이언트와 맺은 TLS 연결로 응답합니다.',
-     'SSLO가 응답을 복호화하지 않고 단말로 전달합니다.'):
-     describe('SSLO가 정책에 따라 연결을 복호화하고 검사 체인을 선택합니다.',
-       'SSLO가 평문 요청을 첫 번째 서비스인 IPS에 보냅니다.',
-       'IPS가 검사를 통과한 트래픽을 SSLO에 돌려줍니다.',
-       'SSLO가 다음 서비스인 DLP에 검사할 내용을 보냅니다.',
-       'DLP가 정보 유출 정책을 확인한 뒤 허용한 요청을 돌려줍니다.',
-       'SSLO가 외부 서버와 맺은 TLS 연결로 요청을 보냅니다.',
-       '외부 웹 서버가 암호화된 응답을 SSLO에 보냅니다.',
-       '이 예시에서는 응답도 검사한 뒤 단말 쪽 TLS 연결로 돌려줍니다.'),
    pqc:describe('브라우저가 지원하는 TLS 키 교환 그룹을 제안합니다.',
      i===3?'공통 그룹이 없어 앞단 연결이 실패합니다. 원본에는 요청을 보내지 않습니다.':'Client SSL 프로파일과 단말이 허용한 '+(cfg.client==='hybrid'?'하이브리드 그룹':'기존 그룹')+'을 선택합니다.',
      'BIG-IP가 Server SSL 프로파일에 따라 별도 TLS 연결을 요청합니다.',
@@ -920,7 +908,126 @@ function createArchitecture({rect,label,glyph}){
    }
    throw Error("Missing detailed architecture for "+id+" / "+mode);
  }
+ // Static outbound SSLO views. Diagram keys and the accessible list share one source.
+ function orchestrator(p,i,compact){
+   // F5 and Fortinet marks via Simple Icons (simpleicons.org).
+   const modes=p.brochure.modes, mode=modes[i],purple='#64509e';
+   const rows=[
+    [['TLS 접속','사내 단말 → SSLO','사용자가 외부 웹에 접속하면 SSLO가 목적지와 보안 정책을 확인합니다.',blue],
+     ['복호화','Client SSL → 검사 구간','검사 대상으로 분류된 연결을 종료하고 HTTP 내용을 검사 체인으로 보냅니다.',green],
+     ['보안 검사','서비스 체인 → SSLO','인라인 장비가 허용한 요청을 SSLO가 돌려받습니다. 장비별 순서는 다음 탭에서 확인하세요.',green],
+     ['재암호화','SSLO → 외부 웹','별도의 서버 측 TLS 연결로 요청을 전달합니다. 응답은 반대 방향으로 돌아옵니다.',blue]],
+    [['IPS 전달','SSLO → IPS','SSLO가 복호화한 요청을 첫 번째 인라인 서비스로 보냅니다.',green],
+     ['IPS 복귀','IPS → SSLO','침입 방지 정책이 허용한 요청만 SSLO로 돌아옵니다. 차단 시 다음 단계로 가지 않습니다.',green],
+     ['DLP 전달','SSLO → DLP','SSLO가 두 번째 서비스에 요청을 전달합니다. DLP는 파일이나 본문의 유출 정책을 검사합니다.',green],
+     ['DLP 복귀','DLP → SSLO','허용된 요청이 SSLO로 돌아오면 외부 서버에 재암호화해 보냅니다.',green]],
+    [['사용자 측','VLAN 10 → BIG-IP','단말 트래픽이 VLAN 10으로 들어옵니다. 아래 번호는 설계 예시입니다.',blue],
+     ['멤버 A 경로','VLAN 100 → 101','A를 선택하면 스위치가 VLAN 100을 A의 입력 포트에 연결합니다. 출력 포트는 VLAN 101로 복귀합니다.',green],
+     ['멤버 B 경로','VLAN 200 → 201','B를 선택한 연결은 별도 VLAN 쌍을 사용합니다. 두 경로는 대안이며 순서대로 통과하지 않습니다.',purple],
+     ['외부 측','BIG-IP → VLAN 20','선택한 멤버에서 돌아온 요청을 다시 암호화해 외부로 전송합니다. 스위치의 태그와 액세스 포트 매핑을 대조합니다.',blue]],
+    [['사이트 접속','단말 → SSLO','단말이 TLS 연결을 시작합니다. 이 예시에서는 ClientHello의 SNI로 목적지 호스트를 확인합니다.',blue],
+     ['원본 연결','SSLO → 웹 서버','SSLO가 외부 서버에 별도 TLS 연결을 시작합니다.',blue],
+     ['원본 인증서','웹 서버 → SSLO','서버가 원본 인증서를 보냅니다. 서버 측 검증 정책에 따라 인증서 체인과 이름을 확인합니다.',purple],
+     ['사이트 인증서','SSLO → 단말','SSLO가 사내 CA로 서명한 사이트 인증서를 제시합니다. 단말이 이 CA를 신뢰해야 합니다.',red]],
+    [['정책 조회','사내 단말 → SSLO','도메인과 분류 정보를 승인된 예외 목록과 대조합니다. Microsoft 365 전체를 일괄 제외하지 않습니다.',blue],
+     ['일반 웹','검사 정책 → 서비스 체인','일반 웹 요청은 복호화 후 IPS와 DLP를 거쳐 재암호화합니다.',green],
+     ['승인된 예외','예외 정책 → 원본 서버','이 예에서는 지정된 목적지에만 TLS Bypass와 서비스 체인 미지정을 함께 적용합니다.',purple],
+     ['결과 대조','단말 인증서 · 정책 로그','원본 발급자가 유지되는지 확인하고 정책 일치 기록 및 체인 통계와 대조합니다.',blue]],
+    [['일부 장애','서비스 풀 → 정상 멤버','모니터가 A의 장애를 감지했습니다. B가 가용하면 새 연결은 B를 사용합니다. 기존 연결 유지 여부는 따로 검증합니다.',green],
+     ['Ignore','전체 장애 → 다음 단계','이 서비스만 건너뛰고 다음 단계로 진행합니다. 누락된 검사에 대한 위험 수용과 경보가 필요합니다.',purple],
+     ['Reset','전체 장애 → 연결 종료','TCP 연결을 리셋합니다. 클라이언트가 연결 종료를 즉시 인지할 수 있습니다.',red],
+     ['Drop','전체 장애 → 패킷 폐기','패킷을 응답 없이 버립니다. 클라이언트에서는 재전송이나 시간 초과로 보일 수 있습니다.',red]]
+   ][i];
+   const steps=rows.map(([title,route,text,c],n)=>({key:String(n+1),title,route,text,c}));
+   const tint=c=>c===red?'#fff3f5':c===green?'#eaf8f3':c===purple?'#f5f2fd':'#f1f7fd';
+   const txt=(x,y,t,w,c=ink,n=17,a='middle')=>fit(x,y,t,n,c,680,w,a);
+   const icon=(x,y,k,c)=>k==='ft'||k==='f5'?group(x-15,y-15,1.25,path(k==='ft'?'M0 9.785h6.788v4.454H0zm8.666-6.33h6.668v4.453H8.666zm0 12.637h6.668v4.454H8.666zm8.522-6.307H24v4.454h-6.812zM2.792 3.455C1.372 3.814.265 5.404 0 7.425v.506h6.788V3.454zM0 16.091v.554c.24 1.926 1.276 3.466 2.624 3.9h4.188v-4.454zm24-8.184v-.506c-.265-1.998-1.372-3.587-2.792-3.972h-4.02v4.454H24zM21.376 20.57c1.324-.458 2.36-1.974 2.624-3.9v-.554h-6.812v4.454Z':'M12 0C5.373 0 0 5.373 0 12a11.943 11.943 0 002.336 7.1113c.509.004.8594-.111.8984-.33.046-.229.0068-.5825-.0332-.9395a55.067 55.067 0 01-.2344-7.4473c-.609.027-1.1547.055-1.6777.086.02-.471.046-.9188.084-1.3828.517-.05 1.064-.0936 1.666-.1446.026-.406.0568-.7983.0918-1.1953.27-2.43 2.828-3.9162 4.959-4.4902.946-.23 1.5245-.3022 1.9785-.3262.164-.005.3405-.0117.5175-.0117.442 0 .8899.0414 1.1739.2344.46.345.9135.6873 1.3965 1.0683.048.065.1024.1678-.0176.3438-.222.26-.4371.5084-.6621.7754-.13.157-.3454.1164-.5274.0664-.38-.194-.7462-.3728-1.1172-.5528-.672-.299-1.3666-.6061-2.1406-.5761-.483.039-.951.532-1 1.209a101.41 101.41 0 00-.1504 3.2285c1.343-.038 2.6837-.0624 4.0957-.0684l-.002.9453c-.46.206-.8954.413-1.3574.623-.953.011-1.8595.0202-2.7715.0352a125.13 125.13 0 00.1192 7.9317c.024.378.0424.7605.1504 1.0175.13.322.8798.5701 2.5098.6621.007.284.0153.5532.0253.8282-2.655-.077-5.205-.3302-7.248-.6992A11.962 11.962 0 0012 24c6.628 0 12-5.373 12-12a11.942 11.942 0 00-2.0957-6.7754c-.147.607-.2252 1.2378-.3672 1.8828-1.8-.234-3.9131-.4053-6.2871-.4883-.191.602-.3711 1.192-.5781 1.836 3.973.245 5.9048 1.2924 7.0508 2.5254 1.113 1.248 1.3501 2.6262 1.2851 3.9062-.143 2.081-1.0613 3.3971-2.3203 4.3711-1.274.96-2.8139 1.436-4.0469 1.539-1.819.137-4.2515-.2962-4.7695-.6132a178.03 178.03 0 01-.9492-2.2012c-.08-.166-.1294-.3371.0976-.5351.354-.339.6928-.6667 1.0508-1.0137.158-.155.3338-.2991.4668-.0781.489.755.9473 1.4477 1.4063 2.1367.522.77 1.3167 1.4695 3.0527 1.3535 1.459-.13 2.5675-1.2333 2.6855-2.4473.128-2.246-2.1446-3.8396-8.0546-4.3496a2571.27 2571.27 0 013.123-9.371c1.404.065 2.7043.1798 3.9453.3398.919.116 1.772.3287 2.627.4277A11.973 11.973 0 0012 0zm10.0195 21.1113c-.5006 0-.9082.4076-.9082.9082 0 .5007.4076.9082.9082.9082.5007 0 .9082-.4075.9082-.9082 0-.5006-.4075-.9082-.9082-.9082zm0 .127c.4318 0 .7793.3495.7793.7812a.7776.7776 0 01-.7793.7793c-.4317 0-.7812-.3475-.7812-.7793a.7809.7809 0 01.7812-.7812zm-.3652.2773v.9961h.1738v-.3926h.1387c.092 0 .1583.0112.1953.0332.062.037.0938.1146.0938.2286v.08l.002.0293a.07.07 0 01.0039.0118c0 .005-.0001.0068.0039.0098h.162l-.0058-.0137a.106.106 0 01-.0078-.0488.6846.6846 0 01-.004-.0743v-.0742a.276.276 0 00-.0527-.1543c-.037-.053-.0948-.0846-.1718-.0976A.408.408 0 0022.328 22c.066-.042.0977-.1103.0977-.1973 0-.124-.0503-.21-.1543-.252a.752.752 0 00-.2695-.035zm.1738.123h.1504a.45.45 0 01.211.0372c.042.024.0664.0735.0664.1445a.153.153 0 01-.1036.1563.451.451 0 01-.166.0214h-.1582z',red)):glyph(x,y,k,30,c);
+   const card=(x,y,w,k,t,u,c=blue)=>rect(x,y,w,78,tint(c),c,10)+icon(x+28,y+39,k,c)+txt(x+53,y+33,t,w-62,c,18,'start')+txt(x+53,y+57,u,w-62,gray,15,'start');
+   const bar=(x,y,w,t,u,c=red)=>rect(x,y,w,78,white,c,10)+block(x,y,w,36,c,9)+block(x,y+22,w,14,c,0)+txt(x+w/2,y+25,t,w-18,white,19)+txt(x+w/2,y+62,u,w-14,c,16);
+   const tag=(x,y,t,w,c=gray)=>rect(x-w/2,y-16,w,32,tint(c), 'none',6)+txt(x,y+6,t,w-10,c,16);
+   const flow=(n,x,y,part='',title='',size=16)=>{
+     const c=rows[n-1][3];
+     return '<g data-flow="'+n+'">'+part+'<g data-marker="'+n+'">'+dot(x,y,11,c)+label(x,y+5,n,14,white,750)+'</g>'+(title?txt(x+17,y+6,title,230,c,size,'start'):'')+'</g>';
+   };
+   const arrow=(x,y,X,Y,c=blue)=>{
+     const a=Math.sign(X-x),b=Math.sign(Y-y);
+     return '<polyline points="'+x+','+y+' '+X+','+Y+'" fill="none" stroke="'+c+'" stroke-width="2.3"/>'+path('M'+X+' '+Y+'l'+(-10*a+5*b)+' '+(-10*b-5*a)+'l'+(-10*b)+' '+(10*a)+'Z',c);
+   };
+   const rule=(x,y,X,Y)=>'<path d="M'+x+' '+y+'L'+X+' '+Y+'" stroke="#bccbda" stroke-width="1.6" stroke-dasharray="5 5"/>';
+   const lock=(x,y,open=false)=>group(x-10,y-10,1,block(2,9,16,12,open?green:blue,3)+path(open?'M6 10V6a5 5 0 0 1 10 0':'M5 10V6a5 5 0 0 1 10 0V10','none',open?green:blue,2.4)+dot(10,15,1.8,white));
+   const user=(y)=>card(14,y,184,'laptop','사내 단말','Client',blue);
+   const web=(y)=>card(802,y,184,'firewall','경계 방화벽','외부 웹 서버로',blue);
+   let s='';
+   if(i===0){
+     s=user(85)+web(85)+bar(337,42,326,'BIG-IP SSL Orchestrator','정책 판단   ·   TLS 종단   ·   재암호화')+
+       rect(337,126,326,60,white,red,9)+icon(375,159,'f5')+txt(516,165,'Client SSL   |   Server SSL',238,red,18)+
+       flow(1,218,99,arrow(198,124,337,124),'TLS 요청')+lock(311,98)+flow(4,682,99,arrow(663,124,802,124),'TLS 전달')+lock(776,98)+
+       txt(267,151,'Client side',130,gray,15)+txt(732,151,'Server side',130,gray,15)+
+       rect(126,260,748,149,'#f5fbf9','#94c6b4',12)+lock(367,286,true)+txt(514,292,'서비스 체인  ·  평문 검사 구간',270,green,18)+
+       flow(2,302,222,arrow(421,186,421,260,green),'검사 전달')+flow(3,610,222,arrow(579,260,579,186,green),'검사 복귀')+
+       card(152,311,210,'firewall','NGFW','방화벽 정책',green)+card(395,311,210,'inspect','IPS','침입 방지',green)+card(638,311,210,'approved','DLP','정보 유출 방지',green)+
+       tag(500,20,'L3 Outbound  ·  Transparent',278,gray);
+   }else if(i===1){
+     s=tag(500,28,'검사 순서    1. IPS    →    2. DLP',344,green)+
+       card(16,171,226,'inspect','인라인 IPS','1차 · 침입 방지',green)+card(758,171,226,'approved','인라인 DLP','2차 · 유출 방지',green)+
+       bar(370,117,260,'BIG-IP SSLO','복호화된 업로드 요청')+
+       rect(370,204,260,105,white,red,10)+txt(500,235,'IPS 복귀 후 DLP로 전달',238,red)+rule(388,253,612,253)+txt(500,284,'최종 허용 후 재암호화',230,ink)+
+       flow(1,264,153,arrow(370,182,242,182,green),'전달')+flow(2,264,264,arrow(242,232,370,232,green),'복귀')+
+       flow(3,654,153,arrow(630,182,758,182,green),'전달')+flow(4,654,264,arrow(758,232,630,232,green),'복귀')+
+       tag(500,378,'인라인 장비에서 차단한 요청은 다음 검사 단계로 전달되지 않습니다.',683,gray);
+   }else if(i===2){
+     s=user(326)+web(326)+bar(339,322,322,'BIG-IP SSLO','1.3   ·   802.1Q 트렁크')+
+       flow(1,215,342,arrow(198,365,339,365),'VLAN 10')+flow(4,681,342,arrow(661,365,802,365),'VLAN 20')+
+       rect(123,190,754,62,'#f0f4fa','#8ea2b7',9)+txt(500,228,'L2 스위치   ·   포트별 VLAN 분리',420,ink,19)+
+       arrow(467,322,467,252,green)+arrow(533,252,533,322,green)+txt(376,292,'검사 송신',130,green)+txt(621,292,'검사 복귀',130,green)+
+       tag(500,63,'한 연결당 한 대 선택',196)+txt(500,98,'L2 Inline  ·  1 : 1',180,gray,16);
+     for(const [x,n,v,c] of [[250,2,100,green],[750,3,200,purple]]){
+       s+=card(x-126,22,252,'ft','FortiGate '+(n===2?'A':'B'),'L2 인라인 멤버',c)+
+       flow(n,x-147,60,arrow(x-68,190,x-68,100,c)+arrow(x+68,100,x+68,190,c)+
+         txt(x-36,150,v+'',45,c)+txt(x+35,150,(v+1)+'',45,c));
+     }
+   }else if(i===3){
+     s=card(17,12,224,'laptop','사내 단말','사내 CA 신뢰')+card(381,12,238,'f5','BIG-IP SSLO','Forward Proxy',red)+card(759,12,224,'monitor','웹 서버','원본 인증서');
+     for(const x of [129,500,871])s+=rule(x,90,x,353);
+     [[129,500,142,'ClientHello · SNI'],[500,871,204,'서버 측 ClientHello'],[871,500,266,'원본 인증서 · 신뢰 검증'],[500,129,328,'사내 CA 서명 인증서']].forEach(([x,X,y,t],j)=>{s+=flow(j+1,Math.min(x,X)+75,y-21,arrow(x,y,X,y,rows[j][3]),t)});
+     s+=tag(311,383,'Client-side TLS',315,blue)+tag(688,383,'Server-side TLS',315,blue);
+   }else if(i===4){
+     s=card(16,166,176,'laptop','사용자','HTTPS')+bar(311,166,198,'SSLO','목적지 정책 평가')+
+       flow(1,212,182,arrow(192,205,311,205),'SNI')+rule(509,205,563,205)+rule(563,90,563,298)+
+       flow(2,585,67,arrow(563,90,695,90,green),'일반 웹')+card(695,51,284,'inspect','Intercept · 검사','IPS → DLP → 재암호화',green)+
+       flow(3,585,274,arrow(563,298,695,298,purple),'승인 목록')+card(695,259,284,'approved','Bypass · 예외','Microsoft 365 일부',purple)+
+       tag(836,161,'체인 사용  ·  사내 CA',266,green)+tag(836,367,'체인 없음  ·  원본 인증서',266,purple)+
+       flow(4,84,347,rect(51,319,426,57,'#f1f7fd','none',10),'정책 로그와 인증서 발급자 대조',16);
+   }else{
+     s=txt(224,38,'멤버 1대 장애',400,ink,21)+txt(725,38,'서비스 전체 장애',465,ink,21)+rule(451,22,451,398)+
+       tag(222,86,'A  ·  DOWN     /     B  ·  UP',355,green)+tag(725,86,'A  ·  DOWN     /     B  ·  DOWN',388,red)+
+       card(100,128,248,'f5','SSLO','신규 연결 분산',red)+
+       flow(1,250,246,arrow(224,206,224,290,green),'정상 멤버 선택')+card(100,290,248,'ft','FortiGate B','검사 계속',green)+
+       txt(726,136,'Service Down Action  ·  셋 중 하나 적용',475,gray,16);
+     ['Ignore','Reset','Drop'].forEach((t,j)=>{const y=184+j*82,c=rows[j+1][3];s+=flow(j+2,508,y,rect(480,y-31,502,62,tint(c),'none',9)+txt(727,y+6,['해당 검사 생략 후 진행','TCP 연결 리셋','응답 없이 폐기'][j],219,c,17,'start'),t,18)});
+   }
+   const svg=(k,w,h,v)=>'<svg class="sslo-static map-'+k+'" role="img" aria-label="'+esc(mode[0]+' · '+mode[1])+'" viewBox="0 0 '+w+' '+h+'" xmlns="http://www.w3.org/2000/svg">'+v+'</svg>';
+   const wide=svg('wide',1000,425,s);
+   const mini=[
+     ['laptop','f5','inspect','monitor'],['inspect','f5','approved','f5'],[],['laptop','f5','monitor','approved'],['laptop','inspect','approved','monitor'],['ft','chain','deny','firewall']
+   ][i];
+   const small=i===2?svg('small',360,426,
+     card(8,14,164,'ft','FortiGate A','인라인 A',green)+card(188,14,164,'ft','FortiGate B','인라인 B',purple)+
+     flow(2,88,130,arrow(29,169,29,92,green)+arrow(148,92,148,169,green)+txt(54,136,'100',35,green,14)+txt(122,136,'101',35,green,14))+
+     flow(3,268,130,arrow(209,169,209,92,purple)+arrow(328,92,328,169,purple)+txt(234,136,'200',35,purple,14)+txt(302,136,'201',35,purple,14))+
+     rect(8,169,344,45,'#f0f4fa','#8ea2b7',9)+txt(180,198,'L2 스위치  ·  장비별 VLAN 분리',303)+
+     arrow(135,268,135,214,green)+arrow(225,214,225,268,green)+txt(78,248,'검사 송신',95,green,14)+txt(282,248,'검사 복귀',95,green,14)+
+     bar(69,268,222,'BIG-IP SSLO','1.3  ·  802.1Q 트렁크')+
+     flow(1,34,397,arrow(117,378,117,346),'VLAN 10')+flow(4,217,397,arrow(242,346,242,378),'VLAN 20')
+   ):svg('small',360,384,steps.map(({title,route,c},j)=>{
+     const y=12+92*j;
+     return flow(j+1,34,y+24,rect(9,y,342,72,tint(c),c,9)+icon(317,y+36,mini[j],c)+txt(51,y+55,route,245,gray,14,'start')+
+       (j<3&&[0,1,3].includes(i)?arrow(180,y+72,180,y+92,c):''),title);
+   }).join(''));
+   return compact==='scene'?{html:wide+small,steps}:compact?small:wide+small;
+ }
  function draw(p,i,compact=false){
+   if(p.id==='sslo')return orchestrator(p,i,compact);
    // WAAP's before/after tab compares operations and stays in the portfolio layout.
    if(detailedIds.has(p.id)&&!(p.id==='xc-waap'&&i===1))return detail(p,i,compact);
    const d=p.brochure,id=p.id,mode=d.modes[i],cfg=mode[2];
@@ -1161,22 +1268,6 @@ function createArchitecture({rect,label,glyph}){
      note(320,352,second?'두 연결 모두 02로 전달':'화면 연결  ·  Blast',green,252);
    }
 
-   function sslo(){
-     height=449;
-     area(15,26,970,169,'아웃바운드  ·  TLS 연결');
-     area(169,262,662,167,second?'서비스 체인  ·  검사 생략':'서비스 체인  ·  복호화 구간',second?muted:rear);
-     traffic(['pc','사내 사용자'],['@SSLO','SSL Orchestrator'],['srv','외부 웹 서버'],
-       '1 TLS 요청',second?'2 암호문 통과':'6 재암호화 후 전송',second?'3 TLS 응답':'7 TLS 응답',second?'4 암호문 통과':'8 검사 후 TLS 응답');
-     put('ips',276,337,['fw','인라인 IPS','1차 검사',second?'off':'']);
-     put('dlp',724,337,['srv','인라인 DLP','2차 검사',second?'off':'']);
-     if(second){note(500,339,'복호화 예외',control,220);note(500,365,'체인 미지정',gray,200);return}
-     wire('mid','ips','2 평문 전달',rear,[[435,132],[238,300]],[328,203,176,-39]);
-     wire('ips','mid','3 검사 후 복귀',rear,[[305,305],[457,174]],[393,251,152,-41]);
-     wire('mid','dlp','4 평문 전달',rear,[[543,174],[695,305]],[607,251,152,41]);
-     wire('dlp','mid','5 검사 후 복귀',rear,[[762,300],[565,132]],[672,203,176,39]);
-     note(500,347,'IPS → SSLO → DLP',rear,216);
-     note(500,371,'응답도 체인 검사',gray,205);
-   }
    function edges(publicPath,privatePath,waap){
      height=442;
      area(248,28,295,395,'F5 글로벌 네트워크',blue);
@@ -1721,7 +1812,6 @@ function createArchitecture({rect,label,glyph}){
    if(p.plans)adoption();
    else if(id==='case-s3')objectStorage();
    else if(id==='case-omnissa')horizon();
-   else if(id==='sslo')sslo();
    else if(id==='ai-gateway')gateway();
    else if(id==='pqc')tls();
    else if(id==='xc-network'||(id==='xc-waap'&&cfg.art==='areas'))edges(a,b,id==='xc-waap');

@@ -1198,6 +1198,12 @@ dialog[data-layout=guide]{width:min(1060px,95%);max-height:95dvh}
  #print-sheet .brochure:has(.b-assessment) .b-strengths .ic{display:none}
 }
 
+.blueprint:has(.sslo-static) .map-buttons{gap:3px}
+.blueprint:has(.sslo-static) .map-buttons button{padding:7px 9px}
+.blueprint:has(.sslo-static) :is(button,svg,svg *){animation:none!important;transition:none!important}
+.sslo-static [data-flow].chosen [data-marker] circle{stroke:#172e46;stroke-width:2}
+@media(max-width:680px){.blueprint:has(.sslo-static) .blueprint-head{flex-wrap:wrap}.blueprint:has(.sslo-static) .map-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.blueprint:has(.sslo-static) .map-buttons button{padding:6px 2px;font-size:13px}}
+
 /* Six header tools stay together. Leave space for comparison and saved counts. */
 .header .bar{max-width:1760px;width:94%;gap:20px}
 .header .hub-tools{gap:14px}
