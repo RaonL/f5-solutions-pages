@@ -1923,8 +1923,8 @@ dialog[data-layout=guide]{width:min(1060px,95%);max-height:95dvh}
 .flow-controls{margin:16px 0 6px}
 .api-versus .flow-card button{cursor:pointer;border:1px solid #ccdae6;background:white;color:#25455f;font:inherit;font-size:14px;line-height:1.4;font-weight:700;border-radius:8px;padding:8px 13px}
 .flow-card button:hover{box-shadow:0 0 0 2px #a6c8e7}
-.flow-card [data-mode="0"][aria-pressed=true]{background:#125eb6;color:white;border-color:#125eb6}
-.flow-card [data-mode="1"][aria-pressed=true]{background:#b02239;color:white;border-color:#b02239}
+.flow-card [data-flow-case="0"][aria-pressed=true]{background:#125eb6;color:white;border-color:#125eb6}
+.flow-card [data-flow-case="1"][aria-pressed=true]{background:#b02239;color:white;border-color:#b02239}
 .flow-card [data-play]{margin-left:auto}
 .flow-map{display:block;width:100%;height:auto}
 .flow-map.narrow{display:none}

@@ -2188,9 +2188,9 @@ function bindSecurityFlows(root) {
     const [guard,analysis,origin,,tap,rule]=descriptions[i];
     const left=m?75:144, gap=m?29:42;
     let h='<svg class="flow-map '+(m?'narrow':'wide')+'" viewBox="0 0 '+W+' 320" role="img" aria-label="'+guard+'에서 '+origin+'로 전달, '+analysis+'에서 분석, '+guard+'에서 차단"><defs>'+defs+'</defs>';
-    if(i===0)h+=region(left,7,W-left-6,305,'고객 데이터센터')+region(mid-(m?81:139),183,m?162:278,121,'내부 분석망','#e1f6f0');
+    if(i===0)h+=region(left,7,W-left-6,305,'고객 데이터센터')+region(mid-(m?81:139),183,m?162:278,126,'','#e1f6f0')+label(mid,303,'내부 분석망','#486680',12);
     if(i===1)h+=region(left,7,(m?184:477)-left,165,'F5 XC · RE')+region(m?191:486,7,m?165:267,165,'고객망')+region(5,185,m?276:481,124,'XC 정책 및 분석','#e1f6f0');
-    if(i===2)h+=region(left,7,m?134:275,165,'Akamai Edge','#fff4e5')+region(m?176:414,186,m?179:338,123,'Akamai · 분석 환경','#e1f6f0');
+    if(i===2)h+=region(left,7,m?134:275,165,'Akamai Edge','#fff4e5')+region(m?176:414,186,m?179:338,126,'','#e1f6f0')+label(cx,304,'Akamai · 분석 환경','#486680',12);
     h+=path('in','M'+(x+(m?23:32))+' 93H'+(mid-gap),0)+path('out','M'+(mid+gap)+' 93H'+(end-(m?21:30)),0);
     if(i===0){
       h+=path('collect','M'+(mid-19)+' 143V220',1)+path('policy','M'+(mid+19)+' 220V143',2)
@@ -2200,7 +2200,7 @@ function bindSecurityFlows(root) {
       const px=m?65:146;
       h+=path('policy','M'+px+' 227V156H'+(mid-20)+'V140',2)+path('collect','M'+(mid+20)+' 140V156H'+cx+'V221',1)
         +node(px,cy,'ce','OpenAPI · Block',.96)+node(m?225:548,y,'ce','CE',m?.68:1)
-        +label(px,181,'사전 적용',red,13)+label(cx+(m?41:59),181,'관찰',green,13);
+        +label(px+40,181,'사전 적용',red,13)+label(cx+(m?28:38),181,'관찰',green,13);
     }else{
       h+=path('collect','M'+(mid+19)+' 141V155H'+cx+'V219',1)+path('policy','M'+(cx-34)+' 247H'+(mid-29)+'V141',2)
         +label(cx+(m?10:16),146,tap,green,13)+label(mid-29,270,'IP 차단 연동',red,13)+label(mid-29,287,'App & API Protector',ink,12);
@@ -2266,7 +2266,7 @@ function bindSecurityFlows(root) {
     }
     function select(n,run){
       mode=n;step=elapsed=0;stop();
-      card.querySelectorAll('[data-mode]').forEach((b,j)=>b.setAttribute('aria-pressed',String(n===j)));
+      card.querySelectorAll('[data-flow-case]').forEach((b,j)=>b.setAttribute('aria-pressed',String(n===j)));
       timeline.innerHTML=plan().map((a,j)=>'<button type="button" data-step="'+j+'">'+(j+1)+' '+a[1]+'</button>').join('');
       display();
       if(run)play();
@@ -2275,8 +2275,9 @@ function bindSecurityFlows(root) {
     card.addEventListener('click',e=>{
       const b=e.target.closest('button');
       if(!b)return;
+      e.stopPropagation();
       if(b===pause){if(frame)stop();else play()}
-      if(b.hasAttribute('data-mode'))select(+b.dataset.mode,true);
+      if(b.hasAttribute('data-flow-case'))select(+b.dataset.flowCase,true);
       if(b.hasAttribute('data-step')){
         elapsed=0;stop();step=+b.dataset.step;display();
         if(step<plan().length-1){elapsed=1700;pause.textContent='계속 재생'}
