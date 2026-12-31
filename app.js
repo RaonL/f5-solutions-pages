@@ -2727,7 +2727,7 @@ function updateCounts(){
    b.setAttribute('aria-pressed',selected);
    if(b.classList.contains('btn'))b.innerHTML=icon(selected?'check':'plus')+(selected?'비교 해제':'비교 추가')
  });
- $('tray').hidden=!chosen.length||page==='compare'||page==='cases'||page==='hardware'||page==='re-ce'||page==='owasp'||page==='api-ops'||page==='api-intro'||page==='api-compare';
+ $('tray').hidden=!chosen.length||page==='compare'||page==='cases'||page==='hardware'||page==='re-ce'||page==='owasp'||page==='api-ops'||page==='api-intro'||page==='api-compare'||page==='xc-packages';
  $('tray').innerHTML=`<div class="tray-info"><strong>비교 선택 ${chosen.length} / 3</strong>${chosen.map(id=>`<button data-compare="${id}" aria-label="${esc(byId.get(id).name)} 비교 해제">${esc(byId.get(id).name)} ${icon('x')}</button>`).join('')}</div><a class="btn primary" href="#compare">비교하기 ${icon('arrow')}</a>`
 }
 // AI security overview is an illustration in the catalog, not a product slot.
@@ -2869,9 +2869,10 @@ function catalog(){
  const ow=!favorites && /^(?:.*owasp.*|api(?:security|보안|top10|10|[1-9])?|bola|bopla|bfla|ssrf|top10|와스프|오와스프)$/.test(norm(query));
  const ops=!favorites && /^(?:api|.*(?:api운영|drift|드리프트|개발팀|보안팀|명세갱신|secops|apidiscov|api디스커버|api식별|api관리|api자산|운영프로세스|localedition|로컬에디션|shadowapi|zombieapi|inventory|동적경로|거버넌스).*)$/.test(norm(query));
  const intro=!favorites && /^(api|api란|api기초|api입문|api개념|api뜻|api요청|api응답|http|json|상태코드|엔드포인트|날씨api)$/.test(norm(query).replaceAll('?',''));
+ const packMatch=!favorites && /패키지|essentials?|enterprise|에센셜|엔터프라이즈|^xc$|^f5xc$/.test(norm(query));
  const vsMatch=!favorites && /akamai|아카마이|noname|노네임|api보안비교|apisecurity비교|api비교|api제품비교|^api$/.test(norm(query));
- caseResults.hidden=!vsMatch&&!intro&&!ops&&!ow&&!related.length&&!isHw&&!edge&&!ceLab&&!oob;
- caseResults.innerHTML=(vsMatch?`<a href="#api-compare"><span>API 보안 비교</span><b>F5 XC, Local Edition과 Akamai API Security (Noname)</b>${icon('arrow')}</a>`:'')+(intro?`<a href="#api-intro"><span>입문 가이드</span><b>API란? 요청과 응답 이해하기</b>${icon('arrow')}</a>`:'')+(ops?`<a href="#api-ops"><span>Local Edition</span><b>F5 API Security 통합 운영 가이드</b>${icon('arrow')}</a>`:'')+(ow?`<a href="#owasp"><span>보안 가이드</span><b>OWASP API Security Top 10</b>${icon('arrow')}</a>`:'')+(oob?`<a href="#re-ce/ce-oob"><span>Early Access</span><b>CE Out-of-Band API Discovery 구축 가이드</b>${icon('arrow')}</a>`:'')+(ceLab?`<a href="#re-ce/ce-discovery"><span>XC 실습</span><b>CE 단독 API Discovery 구축 가이드</b>${icon('arrow')}</a>`:'')+(edge?`<a href="#re-ce"><span>API Discovery</span><b>RE·CE 구축 방안</b>${icon('arrow')}</a>`:'')+(isHw?`<a href="#hardware${device?'/'+device.model:''}"><span>장비 간단 스펙</span><b>${device?'BIG-IP '+device.model:'rSeries 모델 비교'}</b>${icon('arrow')}</a>`:'')+related.map(s=>`<a href="${guideURL(s.guide)}"><span>도입 시나리오</span><b>${esc(s.title)}</b>${icon('arrow')}</a>`).join('');
+ caseResults.hidden=!packMatch&&!vsMatch&&!intro&&!ops&&!ow&&!related.length&&!isHw&&!edge&&!ceLab&&!oob;
+ caseResults.innerHTML=(packMatch?`<a href="#xc-packages"><span>XC 패키지 비교</span><b>Essentials와 Enterprise 기본 제공량 및 API 보안</b>${icon('arrow')}</a>`:'')+(vsMatch?`<a href="#api-compare"><span>API 보안 비교</span><b>F5 XC, Local Edition과 Akamai API Security (Noname)</b>${icon('arrow')}</a>`:'')+(intro?`<a href="#api-intro"><span>입문 가이드</span><b>API란? 요청과 응답 이해하기</b>${icon('arrow')}</a>`:'')+(ops?`<a href="#api-ops"><span>Local Edition</span><b>F5 API Security 통합 운영 가이드</b>${icon('arrow')}</a>`:'')+(ow?`<a href="#owasp"><span>보안 가이드</span><b>OWASP API Security Top 10</b>${icon('arrow')}</a>`:'')+(oob?`<a href="#re-ce/ce-oob"><span>Early Access</span><b>CE Out-of-Band API Discovery 구축 가이드</b>${icon('arrow')}</a>`:'')+(ceLab?`<a href="#re-ce/ce-discovery"><span>XC 실습</span><b>CE 단독 API Discovery 구축 가이드</b>${icon('arrow')}</a>`:'')+(edge?`<a href="#re-ce"><span>API Discovery</span><b>RE·CE 구축 방안</b>${icon('arrow')}</a>`:'')+(isHw?`<a href="#hardware${device?'/'+device.model:''}"><span>장비 간단 스펙</span><b>${device?'BIG-IP '+device.model:'rSeries 모델 비교'}</b>${icon('arrow')}</a>`:'')+related.map(s=>`<a href="${guideURL(s.guide)}"><span>도입 시나리오</span><b>${esc(s.title)}</b>${icon('arrow')}</a>`).join('');
  const relatedProducts=new Set(related.flatMap(s=>s.steps.map(([id])=>id)));
  const results=items.filter((p,i)=>(!favorites||saved.includes(p.id))&&(relatedProducts.has(p.id)||tokens.every(t=>keywords[i].includes(t))));
  const oldScroll=$('filters').scrollLeft;
@@ -3054,6 +3055,60 @@ adspView.addEventListener('click',e=>{
  const box=adspView.getBoundingClientRect();
  if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)adspView.close();
 });
+
+// XC subscription comparison
+all('a[data-page="re-ce"]').forEach(link=>{
+ const a=document.createElement('a');
+ a.href='#xc-packages';a.dataset.page='xc-packages';a.className='edge-link';a.textContent='XC 패키지 비교';
+ link.after(a);
+});
+function xcPackages(){
+ const groups=[
+ ['서비스 구성과 월 기본 제공량',[
+ ['HTTP LB · Public / Distributed','1개','4개'],
+ ['LB당 FQDN 등록¹','최대 32개'],
+ ['L3/L4 DDoS 방어','플랫폼 공통'],
+ ['L7 DDoS 방어 및 WAF','포함'],
+ ['월 요청량','3,000만 건'],
+ ['CDN 전송량','5 TB','15 TB'],
+ ['권한 DNS 영역 (Primary / Secondary)','5개','10개'],
+ ['DNS 로드 밸런서 (GSLB)','5개','10개'],
+ ['웹 앱 취약점 진단 (WAS)','3개 앱'],
+ ['HTTP/DNS 모니터링','50만 회'],
+ ['월 로그 제공량','100만 건','5,000만 건']]],
+ ['API 보안',[
+ ['API 접근제어 및 호출 제한','포함'],['JWT 검증','포함'],['OpenAPI 명세 업로드','포함'],['API 인벤토리 및 그룹 관리','포함'],
+ ['트래픽 기반 API Discovery 및 Shadow API 식별'],['코드 기반 API Discovery'],['명세 기반 검증 (Schema Validation)'],['민감정보 탐지 및 마스킹'],['API 위협 표면 탐지','별도 옵션','포함'],['API 테스트'],['컴플라이언스 리포트']]],
+ ['고급 보안',[['악성 사용자 탐지 및 차단'],['위험도 기반 대응'],['악성코드 방어'],['클라이언트 측 보호 (Client-Side Defense)']]]
+ ];
+ document.title='XC 패키지 비교 | F5 Solution Hub';
+ $('page').innerHTML=`<article id="xcpack"><style>
+ #xcpack{max-width:1040px;margin:auto;padding:28px 0 64px;line-height:1.65}
+ #xcpack h1{font-size:clamp(23px,3vw,36px);line-height:1.3;margin:12px 0}
+ #xcpack h2{font-size:20px;margin:26px 0 10px}
+ #xcpack table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:clamp(12px,2vw,15px);color:#172f48;background:white}
+ #xcpack :is(td,th){padding:10px 6px;text-align:center;border-bottom:1px solid #dae4ee;overflow-wrap:anywhere;word-break:keep-all}
+ #xcpack tr>:first-child{text-align:left;width:46%;padding-left:12px}
+ #xcpack thead{background:#183853;color:white}
+ #xcpack tr.diff td:last-child{background:#def6ee;color:#00644e;font-weight:700}
+ #xcpack aside{background:#edf4fb;color:#173452;padding:16px;border-radius:10px;margin:20px 0}
+ #xcpack a{text-decoration:underline;text-underline-offset:3px}
+ #xcpack button{background:#173452;color:white;border-radius:8px;padding:9px 15px;cursor:pointer}
+ #xcpack p{margin:14px 0}
+ @media print{#xcpack button{display:none}#xcpack table{font-size:10pt}#xcpack :is(td,th){padding:4px}#xcpack thead{color:black;background:white}#xcpack tr,#xcpack aside{break-inside:avoid}#xcpack h2{break-after:avoid}}
+ </style><a href="#explore">← 솔루션 탐색</a>
+ <h1>F5 Distributed Cloud Services 패키지 비교표</h1>
+ <p>Essentials와 Enterprise 모두 연간 구독으로 월 3,000만 건의 요청을 기본 제공합니다.</p>
+ <aside><strong>Essentials</strong> · 웹 방화벽과 API 접근제어, 호출 제한이 필요할 때 적합합니다.<br>
+ <strong>Enterprise</strong> · 미등록 API를 찾거나 요청을 명세와 대조하고 민감정보 노출을 확인할 때 권장합니다.</aside>
+ <button type="button">인쇄 / PDF 저장</button>
+ ${groups.map(([name,rows],i)=>`<section><h2 id="xp${i}">${name}</h2><table aria-labelledby="xp${i}"><thead><tr><th scope="col">항목</th><th scope="col">Essentials</th><th scope="col">Enterprise</th></tr></thead><tbody>${rows.map(([label,a,b])=>`<tr class="${!a||b?'diff':''}"><th scope="row">${label}</th><td>${a||'기본 미포함'}</td><td>${b||a||'포함'}</td></tr>`).join('')}</tbody></table>${i===0?'<p><small>¹ LB당 32개는 구성 예시의 설계 기준입니다. 실제 도메인 한도와 외부 로그 전송 조건은 계약 및 서비스 설정을 확인하세요. 기본 제공량 초과 시 추가 비용이 발생할 수 있습니다.</small></p>':''}</section>`).join('')}
+ <p>명세 업로드는 두 패키지 모두 지원합니다. 실제 API 요청과 응답이 명세에 맞는지 검증하는 기능은 Enterprise에 포함됩니다.</p>
+ <a href="#api-compare">API 보안 제품 비교</a> · <a href="#re-ce">RE·CE 구축 방안</a>
+ <p>F5 공식 자료　<a href="https://docs.f5.com/distributed-cloud/purchase-bill/billing-faqs/">과금 및 기본 제공량</a> · <a href="https://www.f5.com/products/get-f5/compare">패키지별 기능</a></p></article>`;
+ $('xcpack').querySelector('button').onclick=()=>window.print();
+}
+
 function route(){
  if(adspView.open)adspView.close();
  if($('map-viewer').open)$('map-viewer').close();
@@ -3075,7 +3130,7 @@ function route(){
  }
  const closing=$('detail').open;
  if(closing){resetToast();$('detail').close();fromDialog=false}
- page=['cases','saved','compare','hardware','re-ce','owasp','api-ops','api-intro','api-compare'].includes(path)?path:'explore';
+ page=['xc-packages','cases','saved','compare','hardware','re-ce','owasp','api-ops','api-intro','api-compare'].includes(path)?path:'explore';
  if(page==='compare'&&params&&!closing){
    chosen=validIds(params.split(',')).slice(0,3);write('compare',chosen);
  }
@@ -3096,7 +3151,7 @@ function route(){
      highlightAI(/^[1-4]$/.test(params)?params:'');
    }
  }
- if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else if(page==='api-intro'||page==='api-compare')edgeGuide(params,scenario,false,false,page);else if(page==='api-ops')edgeGuide(params,scenario,false,true);else if(page==='owasp')edgeGuide(params,scenario,true);else if(page==='re-ce')edgeGuide(params,scenario);else compare();
+ if(page==='xc-packages')xcPackages();else if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else if(page==='api-intro'||page==='api-compare')edgeGuide(params,scenario,false,false,page);else if(page==='api-ops')edgeGuide(params,scenario,false,true);else if(page==='owasp')edgeGuide(params,scenario,true);else if(page==='re-ce')edgeGuide(params,scenario);else compare();
  updateCounts();
  if(!closing&&aiPage){
    if(path==='ai-delivery')(storage.hidden?dlMap:storage).scrollIntoView({block:'start'});
