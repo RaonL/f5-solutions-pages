@@ -3612,7 +3612,7 @@ body:has(#traffic-lab.tl-full){overflow:hidden}
 .xf-tile[data-state=hit]{background:#ede6fa;color:#552aa2}
 .xf-tile.xf-unreached{color:#6b7887;background:#f4f6f8}
 .xf-tile.xf-unreached small,.xf-tile.xf-unreached svg,.xf-tile:not([data-state=idle]) svg,.xf-tile[data-state=stop] small{color:inherit}
-.xf[data-done=false] .xf-tile.xf-now{background:var(--blue);color:white}
+.xf[data-done=false] .xf-tile.xf-now:not([data-state=stop]){background:var(--blue);color:white}
 .xf[data-done=false] .xf-tile.xf-now small{color:white}
 .xf-node:hover{outline:2px solid var(--blue);outline-offset:1px;z-index:4}
 .xf-host,.xf-gate{flex:1;border-radius:6px;color:#fff;gap:.35em}
@@ -3876,7 +3876,9 @@ html:has(.xf-focus[open]){overflow:hidden}
 
 .xf-packet:is([data-kind=travel],[data-kind=return]):before{content:"";width:0;height:0;border-left:calc(var(--pin)*.38) solid white;border-block:calc(var(--pin)*.23) solid transparent;transform:rotate(var(--angle))}
 .xf[data-done=false] .xf-node.xf-now{outline:2px solid var(--blue);outline-offset:0}
-.xf[data-done=false] .xf-tile.xf-now .xf-port{background:#104bab}
+.xf-board .xf-tile[data-state=stop] .xf-port{background:white;color:var(--bad);font-size:calc(var(--pin)*.85)}
+.xf[data-action=stop] .xf-tile.xf-now{outline-color:var(--bad)}
+.xf[data-done=false] .xf-tile.xf-now:not([data-state=stop]) .xf-port{background:#104bab}
 .xf-node[data-state=stop] strong{font-weight:780}
 .xf-board .xf-admin{display:grid;grid-template-columns:20fr 23fr 25fr 32fr;gap:0;margin:7px var(--gutter) 0;background:#f1f6fa;color:#173b5e;border-radius:6px;outline:1px solid #d5e4ef;outline-offset:-1px}
 .xf-admin a{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:7px 2px;gap:3px;font-size:13px;line-height:1.25;letter-spacing:-.02em}
@@ -4044,7 +4046,7 @@ html:has(.xf-focus[open]){overflow:hidden}
 @media screen and (max-width:380px){
  .xf-part[data-block=policies] .xf-tile strong{font-size:11.3px}
  .xf-tls a{font-size:10px;gap:3px}
- .xf-tls [data-op=response]{padding:8px 5px;font-size:10.5px}
+ .xf-tls [data-op=response]{padding:6px 3px;font-size:10px;white-space:normal;max-width:62px}
 }
 @media print{
  .xf-tls{grid-template-columns:1fr 1fr}

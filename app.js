@@ -6744,7 +6744,21 @@ const XcGuide=(()=>{
   function add(key,text,state='pass'){
    steps.push({key,text,state,pos:gates.findIndex(g=>g[0]===key)});
   }
-  const stop=(key,text)=>add(key,text,'stop');
+  function stop(key,text){
+   const code=key==='rate'?429:['ip','geo','asn','fp','http','waf','campaign'].includes(key)?403:0;
+   const discard=kind==='pre';
+   add(key,text+(discard?' DROP · HTTP 응답 없음':code?' 원본 전달을 중단합니다.':''),'stop');
+   if(!code)return;
+   const status=code===429?'429 Too Many Requests':'403 Forbidden';
+   const reason=key==='geo'?'GEO':brief[key];
+   function reply(key,label,message){
+    add(key,message,key==='client'?'back':'reply');
+    Object.assign(steps.at(-1),{rev:true,label,code});
+   }
+   reply('res','XC · HTTP '+code,reason+'에서 요청을 차단했습니다. XC가 원본에 연결하지 않고 차단 응답을 만듭니다.');
+   reply('tls','XC · TLS ① 재암호화','XC가 사용자와 맺은 TLS ①로 HTTP '+code+' 응답을 암호화합니다. TLS ②는 사용하지 않습니다.');
+   reply('client','사용자 · HTTP '+code,'사용자가 TLS ① 응답을 복호화해 '+status+' 응답을 확인합니다. 차단 위치는 '+reason+'입니다.');
+  }
   add('client',kind==='pre'?'공인 VIP에 새 TCP 연결을 시도합니다. TLS 협상 전입니다.':'클라이언트가 XC의 공개 HTTPS 서비스에 접속합니다.');
   // F5 WAAP white paper, Fig. 4. A stop ends the path at the deciding function.
   if(id==='ddos'){
@@ -6817,6 +6831,7 @@ const XcGuide=(()=>{
  function sources(){
   const notes=[
    ['두 TLS 연결','TLS ①은 Client가 시작하고 XC의 HTTPS LB가 종단합니다. 검사 후 원본으로 보낼 때는 XC가 클라이언트가 되어 별도 TLS ②를 사용합니다. 원본 서버가 이 연결을 종단합니다. 이 예시는 Origin Pool의 TLS를 Enable로 설정하고 서버 인증서를 검증합니다. 원본 TLS가 꺼져 있으면 두 번째 구간의 재암호화는 없습니다.',['HTTPS LB','how-to/app-networking/http-load-balancer/'],['원본 TLS','how-to/app-networking/origin-pools/'],['TLS 설정','reference/tls-reference/']],
+   ['차단과 응답','Fast ACL의 패킷 폐기는 TLS 수립 전이라 HTTP 응답이 없습니다. 이 그림에서는 GEO 등 서비스 정책 거부와 WAF 차단에 403을 사용합니다. 실제 상태 코드와 본문은 차단 응답 설정을 확인하세요. 요청 로그의 응답 코드와 원본 접근 기록을 대조해 원본에서 보낸 403과 구분합니다.',['Fast ACL','how-to/network-firewall/fast-acls/'],['WAF 응답','how-to/app-security/web-app-firewall/'],['오류 응답','how-to/advanced-security/configure-http-header-processing/']],
    ['응답 방향','원본이 TLS ②로 응답을 암호화합니다. XC는 TLS ②를 복호화하고 설정에 따라 응답을 처리한 뒤 기존 TLS ①로 다시 암호화합니다. 사용자가 마지막으로 복호화합니다. 요청의 IP·GEO 조건을 역순으로 재검사하지 않습니다. 정상 웹은 응답 헤더 추가, 정상 API는 OpenAPI 응답 검증을 켠 예시입니다.',['두 연결의 TLS','ves-concepts/load-balancing-and-proxy/'],['헤더 처리','how-to/advanced-security/configure-http-header-processing/'],['응답 검증','how-to/advanced-security/import-openapi-spec/']],
    ['네트워크 방어','F5 백서 8쪽 그림 4의 논리 흐름입니다. 먼저 HW에서 L3/L4 대량 공격을 완화하고 SW의 Fast ACL에서 개별 수신 패킷을 평가합니다. 둘 다 통과해야 XC가 클라이언트 TLS를 종단합니다. Fast ACL은 출발지의 가장 긴 접두사를 우선합니다. RE에서는 Fast ACL도 다른 기법과 함께 DDoS 완화에 쓰입니다.',['백서 그림 4','https://cdn.studio.f5.com/files/k6fem79d/production/707d70ce4b6c3a3b577cb3d0d04bbf5899389158.pdf#page=8'],['Fast ACL','how-to/network-firewall/fast-acls/'],['DDoS','ves-concepts/security/']],
    ['사용자별 한도','사용자별 Rate Limiting은 구성된 네트워크 보안 정책 세트보다 먼저 적용됩니다. 일반 서비스 정책에 직접 연결한 제한 규칙은 해당 규칙의 조건을 함께 확인하세요.',['User Rate Limit','how-to/advanced-security/user-rate-limit/']],
@@ -6928,7 +6943,7 @@ const XcGuide=(()=>{
    <dialog class="xf-focus" aria-label="XC 구성도 크게 보기"></dialog>
    <details class="xf-log"><summary>단계별 처리 내역</summary><div class="xf-steps" role="group" aria-label="처리 단계로 이동"></div></details>
    <div class="xf-result"></div>
-   <p class="xf-foot">1.1~1.8은 F5 백서 그림 4의 기능 번호입니다. 서비스 정책은 LB에 연결한 순서로 평가하며, 차단 시 해당 박스에서 멈춥니다. 원본 TLS를 켠 HTTPS 예시로 실제 트래픽은 보내지 않습니다.</p>
+   <p class="xf-foot">1.1~1.8은 F5 백서 그림 4의 기능 번호입니다. 서비스 정책은 LB에 연결한 순서로 평가하며, WAF·GEO 등은 HTTP 403, 요청 한도 초과는 429로 응답하는 예시입니다. Fast ACL은 응답 없이 패킷을 버립니다. 다른 차단 예시는 판정 지점까지만 표시합니다. 원본 TLS를 켠 HTTPS 예시로 실제 트래픽은 보내지 않습니다.</p>
    <div class="xf-connect"><b>연결 설정</b>${open('appconnect','App Connect · 앱 연결 '+icon('arrow'))}${open('network','Network Connect · 사이트 간 연결 '+icon('arrow'))}</div>
   </section>${sources()}`;
  }
@@ -6976,13 +6991,15 @@ const XcGuide=(()=>{
    steps=plan(s);
    response=steps.findIndex(step=>step.rev);
    const action=steps.find(t=>t.key==='res');
-   const topic=({normal:'api',cache:'cdn',csd:'csd',web:'lb'})[s[0]]||'lb';
+   const topic=action?.code?s[2]:({normal:'api',cache:'cdn',csd:'csd',web:'lb'})[s[0]]||'lb';
    nodes.res.dataset.xcOpen=topic;
    nodes.res.href='#xc-guide/gui/'+topic;
    nodes.res.querySelector('strong').textContent=action?.label||'';
    canvas.dataset.canReturn=String(response>=0);
    q('[data-op=response]').disabled=response<0;
-   q('[data-op=response]').title=response<0?'요청 차단 지점에서 재생을 마칩니다.':'응답 구간부터 다시 재생';
+   q('[data-op=response]').title=response<0?(s[7]==='pre'?'DROP · HTTP 응답 없음':'차단 판정까지만 표시합니다.'):'응답 구간부터 다시 재생';
+   const replay=q('[data-op=response]');
+   replay.textContent=action?.code?'← '+action.code+' 재생':s[7]==='pre'?'DROP · 무응답':'← 응답 재생';
    origin=steps.findIndex(step=>step.key==='origin');
    root.querySelectorAll('[data-xc-case]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.xcCase===s[0])));
    q('.xf-result').innerHTML=verdict(s);
@@ -7021,12 +7038,15 @@ const XcGuide=(()=>{
     if(steps[i].rev){
      if(col){
       const x=area.right-ref.left-5;
-      turns=a.key===b.key?[via(a.x,a.b-3),via(b.x,a.b-3)]:
+      turns=steps[i].code&&b.key==='res'?[via(a.x,a.b+2),via(x,a.b+2),via(x,b.y)]:a.key===b.key?[via(a.x,a.b-3),via(b.x,a.b-3)]:
        b.key==='enc'?[]:a.key==='cache'?[via(a.x,a.t-2),via(x,a.t-2),via(x,b.y)]:[via(x,a.y),via(x,b.y)];
      }else if(b.key==='origin'){
       turns=[via(a.r-4,a.y),via(a.r-4,b.y)];
      }else if(b.key==='res'){
-      turns=a.key==='cache'?[via(a.x,b.y)]:[via(a.l-3,a.y),via(a.l-3,b.y)];
+      if(steps[i].code){
+       const rail=nodes[a.key].closest('.xf-part').getBoundingClientRect().left-ref.left+2;
+       turns=[via(a.x,a.t-2),via(rail,a.t-2),via(rail,b.y)];
+      }else turns=a.key==='cache'?[via(a.x,b.y)]:[via(a.l-3,a.y),via(a.l-3,b.y)];
      }else if(b.key==='tls'){
       turns=[via(b.r+3,a.y),via(b.r+3,b.y)];
      }else if(b.key==='client'){
@@ -7107,9 +7127,9 @@ const XcGuide=(()=>{
    if(travel)packet.style.setProperty('--angle',Math.atan2(target.y-moving.getPointAtLength(Math.max(0,d-2)).y,target.x-moving.getPointAtLength(Math.max(0,d-2)).x)+'rad');
   }
   function reflect(states,step){
-   const reverse=response>=0&&(pos>=response||step.state==='hit');
+   const reverse=response>=0&&(pos>=response||step.state==='hit'||step.state==='stop');
    canvas.dataset.return=String(reverse);
-   for(const [id,on,left] of [['tls',reverse,true],['enc',reverse&&!states.cache,false]]){
+   for(const [id,on,left] of [['tls',reverse,true],['enc',reverse&&!!states.origin,false]]){
     const el=nodes[id],head=(left?clientTLS:originTLS).parentElement;
     head.querySelector('i').textContent=on?'←':'→';
     head.querySelector('span').textContent=left?(on?'사용자 복호화':'Client 시작'):(on?'원본 암호화':'Origin 종료');
@@ -7121,7 +7141,7 @@ const XcGuide=(()=>{
     el.classList.toggle('xf-returning',on);
     host.classList.toggle('xf-returning',on);
    }
-   const drop=step.state==='stop'&&step.key!=='csd';
+   const drop=steps.find((t,i)=>i<=pos&&t.state==='stop'&&t.key!=='csd');
    const hit=!!states.cache;
    const beforeTLS=active[7]==='pre';
    clientTLS.textContent=states.tls?'TLS 수립':beforeTLS&&drop?'TLS 미수립':'연결 시도';
@@ -7130,7 +7150,7 @@ const XcGuide=(()=>{
    originTLS.dataset.status=hit||drop?'off':states.enc?'used':'waiting';
    const cacheIndex=gates.findIndex(g=>g[0]==='cache');
    gates.forEach(([key],i)=>{
-    nodes[key].classList.toggle('xf-unreached',drop&&i>step.pos||hit&&i>cacheIndex);
+    nodes[key].classList.toggle('xf-unreached',drop&&i>drop.pos||hit&&i>cacheIndex);
    });
    q('.xf-log summary').textContent='단계별 처리 내역  ·  '+steps.length+'단계';
    progress=0;
@@ -7179,7 +7199,7 @@ const XcGuide=(()=>{
     el.setAttribute('aria-label', (figure[id]?figure[id]+' ':'')+label+(note&&!visited?' · '+note:'')+' · 설정 보기');
     el.classList.toggle('xf-now',step.key===id);
     const port=el.querySelector('.xf-port'),n=steps.findIndex(t=>t.key===id);
-    port.textContent=n>=0&&n<=pos?String(n+1):'';
+    port.textContent=n>=0&&n<=pos?(states[id]==='stop'?'×':String(n+1)):'';
     el.classList.toggle('xf-visited',n>=0&&n<=pos);
    }
    reflect(states,step);
@@ -7191,7 +7211,7 @@ const XcGuide=(()=>{
    count.textContent=(pos+1)+' / '+steps.length;
    title.textContent=nameOf(step)+(step.state==='stop'?' · 차단':'');
    txt.textContent=step.text;
-   result.textContent=step.state==='back'?'사용자 도착':step.rev&&active[7]!=='hit'?'응답 전달 중':step.rev?'캐시 응답':step.key==='csd'?'외부 통신 차단':origin>=0&&pos>=origin?'원본 도달':done?(active[7]==='hit'?'원본 호출 생략':'원본 미도달'):(active[3]);
+   result.textContent=step.state==='stop'&&active[7]==='pre'?'DROP · 무응답':step.code?'원본 미도달':step.state==='back'?'사용자 도착':step.rev&&active[7]!=='hit'?'응답 전달 중':step.rev?'캐시 응답':step.key==='csd'?'외부 통신 차단':origin>=0&&pos>=origin?'원본 도달':done?(active[7]==='hit'?'원본 호출 생략':'원본 미도달'):(active[3]);
    play.textContent=playing?'Ⅱ 일시정지':done?'▶ 재생':'▶ 계속';
    q('[data-op=prev]').disabled=!pos;
    q('[data-op=next]').disabled=done;
@@ -7209,7 +7229,7 @@ const XcGuide=(()=>{
    if(prev)elapsed+=Math.min(100,time-prev)*Number(speed.value);
    prev=time;
    const a=steps[pos],b=steps[pos+1];
-   const wait=a.rev?960:a.key==='client'?480:660;
+   const wait=a.state==='stop'?1550:a.rev?960:a.key==='client'?480:660;
    const move=b.rev?Math.min(1100,440+legLength*.8):b.key==='shadow'?440:Math.min(890,350+legLength*.65);
    if(elapsed>=wait+move){
     pos++;elapsed=0;
@@ -7226,7 +7246,7 @@ const XcGuide=(()=>{
    if(idx!=null){seek(+idx);if(q('.xf-map').getBoundingClientRect().top<40)board.scrollIntoView({block:'start'})}
    if(op==='expand')toggleExpanded();
    if(op==='restart')seek(0,true);
-   if(op==='response'&&response>=0)seek(response,true);
+   if(op==='response'&&response>=0)seek(steps[response].code?response-1:response,true);
    if(op==='end')seek(steps.length-1);
    if(op==='prev'||op==='next')seek(pos+(op==='prev'?-1:1));
    if(op==='play'){
