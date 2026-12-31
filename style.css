@@ -1445,7 +1445,7 @@ dialog.vpe-dialog.vpe-wide[open]{width:min(1200px,96vw)}
 
 @media screen and (max-width:620px){
  #detail .blueprint:has(.ai-scene,.ail-map) .blueprint-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
- #detail .blueprint:has(.ai-scene,.ail-map) .map-buttons button:nth-child(5){grid-column:1/-1}
+ #detail .blueprint:has(.ai-scene,.ail-map) .map-buttons button:nth-child(5):last-child{grid-column:1/-1}
 }
 
 /* Integration examples and local controls */
@@ -1492,6 +1492,22 @@ dialog.vpe-dialog.vpe-wide[open]{width:min(1200px,96vw)}
 .rm-verdict.rm-ok{background:#def6ed;color:#075943}
 .ail-lab .fg-shot a{display:inline-block}
 @media(max-width:680px){.rm-compare{padding:10px}.rm-compare .gw-keys button{padding:7px 9px;font-size:13px}}
+
+/* Workforce lab • policy comparison */
+.wf-sim{margin:16px 0 8px;border:1px solid #bacbdd;border-radius:12px;overflow:hidden;background:#fff;color:#163655}
+.wf-sim header,.wf-outcome{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.wf-sim header{background:#173953;color:#fff;justify-content:space-between;padding:14px 16px}
+.wf-sim header strong,.wf-sim .wf-outcome strong{color:inherit}
+.wf-sim header span{font-size:13px;color:#ddedf9}
+.wf-sim .gw-inputs,.wf-result{margin:16px}
+.wf-outcome b{font-size:14px;padding:5px 10px;color:#fff;border-radius:5px}
+.wf-stop{color:#a31534}.wf-pass{color:#01664e}.wf-warn{color:#885007}
+.wf-stop b{background:#a31534}.wf-pass b{background:#01664e}.wf-warn b{background:#885007}
+.wf-diff{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;overflow-wrap:anywhere}
+.wf-diff div{padding:12px;background:#f1f6fb;border-radius:7px;line-height:1.7}
+.wf-diff b{display:block;color:#44586e;font-size:13px;margin-bottom:4px}
+@media(max-width:680px){.wf-diff{grid-template-columns:1fr}.wf-sim .gw-inputs,.wf-result{margin:11px}}
+@media print{.wf-sim,.wf-sim header,.wf-outcome b{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 
 /* Six header tools stay together. Leave space for comparison and saved counts. */
 .header .bar{max-width:1760px;width:94%;gap:20px}

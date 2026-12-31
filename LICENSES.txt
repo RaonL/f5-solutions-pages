@@ -904,3 +904,11 @@ https://www.youtube.com/watch?v=Wiu9ju6P78Q
 F5 Guardrails · setting fields and lab log excerpts (© F5).
 https://www.f5.com/go/solution/f5-ai-security-with-guardrails
 https://clouddocs.f5.com/training/community/genai/html/class5/class5.html
+
+Workforce AI Security · F5, Inc. · 11 still excerpts of the official demo,
+F5 Workforce AI Security (2-Minute Overview) | Demo
+https://www.youtube.com/watch?v=6DrGYIesd40
+00:24, 00:31, 00:43, 00:48, 01:03, 01:05, 01:18, 01:20, 01:40, 01:42, 01:50.
+Cropped UI views for commentary on controls and event interpretation.
+Policy v2 references: https://docs.f5.com/workforce-ai/
+The pilot policies and the interactive examples are illustrative.
