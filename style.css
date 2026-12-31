@@ -1233,6 +1233,36 @@ dialog[data-layout=guide]{width:min(1060px,95%);max-height:95dvh}
 }
 @media print{.fg-lab{display:none!important}}
 
+.fg-lab .fg-shot{margin:15px 0 18px;border:1px solid #d8e3ec;border-radius:10px;overflow:hidden;background:white}
+.fg-shot figcaption,.fg-pair header,.fg-lightbox header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 15px;color:#143956;background:#eef4fa;line-height:1.5}
+.fg-shot figcaption span{font-size:12px;flex-shrink:0}
+.fg-shot button{display:block;position:relative;width:100%;background:#fff;cursor:zoom-in;padding:12px;border:none}
+.fg-shot button span{display:block;margin:10px auto 0;color:#135692;font-size:13px;font-weight:700}
+.fg-shot button img{display:block;max-width:100%;max-height:410px;width:auto;height:auto;margin:auto}
+.fg-lab .fg-shot p{padding:11px 15px;margin:0;border-top:1px solid #e0e7ed;font-size:14px}
+.fg-lab .fg-shot a{white-space:nowrap}
+.fg-pairs h4{font-size:18px;margin:24px 0 6px}
+.fg-pairs h5{font-size:15px;margin:21px 0 10px;color:#153c60}
+.fg-pair{border-radius:10px;border:1px solid #c3d6e5;overflow:hidden}
+.fg-pair header{background:#193a58;color:white}
+.fg-pair>div{display:grid;grid-template-columns:1fr 1fr}
+.fg-pair>div>div{padding:14px 18px;background:#f1f9f7}
+.fg-pair>div>div+div{background:#f5f3fc}
+.fg-pair small{display:block;color:#42556a;font-size:13px}
+.fg-pair dl{display:grid;grid-template-columns:1fr 1fr;margin:9px 0 0}
+.fg-pair :is(dt,dd){border-top:1px solid #d9e2ea;padding:5px 0;margin:0;font-size:14px}
+.fg-pair dd{text-align:right;font-weight:700}
+.fg-pair dd:nth-of-type(4){color:#ae1233;font-size:17px}
+dialog.fg-lightbox[open]{display:flex;flex-direction:column;max-width:96vw;width:1050px;max-height:94dvh;background:#fff;color:#193a58;margin:auto;border:0;border-radius:12px;padding:0;overflow:hidden;animation:none}
+.fg-lightbox::backdrop{background:#08172abf}
+.fg-lightbox header strong{margin-right:auto}
+.fg-lightbox header button{padding:7px 11px;flex-shrink:0;border:1px solid #bed0df;color:#133650;background:white;border-radius:6px;font-size:14px}
+.fg-lightbox>div{overflow:auto;min-height:0;overscroll-behavior:contain}
+.fg-lightbox img{display:block;margin:auto;max-width:100%;max-height:70dvh}
+.fg-lightbox.fg-original img{max-width:none;max-height:none;width:auto}
+.fg-lightbox p{margin:0;padding:12px 16px;border-top:1px solid #d8e3ec;font-size:14px;line-height:1.5}
+@media(max-width:600px){.fg-pair>div{grid-template-columns:1fr}.fg-lightbox header{flex-wrap:wrap}.fg-lightbox header strong{width:100%}.fg-shot figcaption{flex-wrap:wrap}.fg-shot button{padding:5px}}
+
 /* Six header tools stay together. Leave space for comparison and saved counts. */
 .header .bar{max-width:1760px;width:94%;gap:20px}
 .header .hub-tools{gap:14px}
