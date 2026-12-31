@@ -6721,51 +6721,28 @@ const XcGuide=(()=>{
   ['요청량과 서비스 정책',['rate','ip','geo','asn','fp','http']],
   ['사용자와 웹·API 보호',['malicious','schema','bot','waf','campaign']]
  ];
- // Seven diagrams show a single RE deployment. The proxy and policy groups share the same data plane.
- const stations=[
-  ['client','Client','lb',['client','csd']],
-  ['edge','Network Edge','ddos',['net','fast']],
-  ['proxy','HTTP LB','lb',['tls','rate','l7','custom']],
-  ['rules','Service Policies','policy',['ip','geo','asn','fp','http']],
-  ['waap','WAAP','waf',['malicious','api','bot','waf','control','campaign']],
-  ['delivery','Delivery','route',['cache','route','enc']],
-  ['origin','Origin','origin',['origin','pool']]
- ];
- const groupOf=Object.fromEntries(stations.flatMap((s,i)=>s[3].map(k=>[k,i])));
- // Network symbols are drawn locally. Markup keeps labels and all GUI links separate from artwork.
- function equipment(id){
-  const rack=(x,y,w)=>`<g transform="translate(${x} ${y})"><rect width="${w}" height="20" rx="4" fill="#315882"/><path d="M7 7h14m-14 6h9" stroke="#a8caef" stroke-width="2"/><circle cx="${w-9}" cy="10" r="3" fill="#59f4cf" stroke="none"/></g>`;
-  const rim='<path d="M60 8Q78 20 99 22v33Q99 82 60 101 21 82 21 55V22Q42 20 60 8Z"/>';
-  const art={
-   client:`<rect x="18" y="20" width="84" height="60" rx="6" fill="#264a75"/><rect x="24" y="26" width="72" height="47" rx="2" fill="#eef8ff" stroke="none"/><circle cx="60" cy="42" r="9" fill="#ffc28e"/><path d="M42 66Q43 53 60 53T78 66Z" fill="#428fff"/><path d="M18 80h84l10 9q0 6-7 6H15q-7 0-7-6Z" fill="#c6ddf3"/><path d="M47 81l-2 5h30l-2-5" fill="white"/><rect x="85" y="42" width="26" height="50" rx="5" fill="#fff"/><path d="M93 47h10m-8 40h6"/><rect x="89" y="52" width="18" height="29" rx="1" fill="#63b9ff" stroke="none"/>`,
-   edge:`<path d="M27 76a21 21 0 0 1-3-42 31 31 0 0 1 59-2 23 23 0 0 1 7 44Z" fill="#aadaff"/><path d="M15 54q1-11 15-13 5-21 25-21" fill="none" stroke="white" stroke-width="4"/><path d="M61 37q13 9 29 10v19q0 20-29 33-29-13-29-33V47q16-1 29-10Z" fill="#2476db"/><path d="M49 66l9 9 16-18" stroke="#fff" stroke-width="5" fill="none"/><path d="M6 82h16M1 70h9m88 12h15M19 18l-8-8" fill="none" stroke="#4998ec"/>`,
-   proxy:`<rect x="15" y="17" width="83" height="73" rx="8" fill="#fff"/><path d="M15 31h83" fill="none"/><g fill="#548fe1" stroke="none"><circle cx="24" cy="24" r="2"/><circle cx="31" cy="24" r="2"/><circle cx="38" cy="24" r="2"/></g><path d="M25 60h20q8 0 8-8t8-8h20m-36 16q8 0 8 8t8 8h11M53 60h20" stroke="#2778d6" stroke-width="4" fill="none"/><path d="M77 38l7 6-7 6M31 54l-7 6 7 6" stroke="#2778d6" stroke-width="4" fill="none"/><path d="M84 70V59a10 10 0 0 1 20 0v11" stroke-width="5" fill="none"/><rect x="77" y="65" width="34" height="31" rx="6" fill="#ffbd4c"/><circle cx="94" cy="78" r="3" fill="#15365a"/><path d="M94 79v7"/>`,
-   rules:`<rect x="27" y="14" width="71" height="82" rx="8" transform="rotate(8 62 55)" fill="#83b7f4"/><rect x="17" y="13" width="69" height="82" rx="7" fill="#fff"/><rect x="37" y="7" width="29" height="13" rx="4" fill="#4c91e7"/><path d="M28 36l4 4 7-9m-11 24 4 4 7-9m-11 24 4 4 7-9" fill="none" stroke="#01866d" stroke-width="4"/><path d="M48 36h25M48 55h17M48 74h9" stroke="#799abe" stroke-width="4"/><path d="M59 53h52L93 75v17l-14 7V75Z" fill="#38b9c3"/><path d="M71 60h28" stroke="#cdfafa" stroke-width="3"/>`,
-   waap:`<g fill="#5069d9">${rim}</g><path d="M60 17q14 9 31 12v25q0 22-31 38-31-16-31-38V29q17-3 31-12Z" fill="#eaf0ff" stroke="none"/><image href="mark.svg" x="40" y="32" width="40" height="38"/><rect x="68" y="63" width="46" height="31" rx="6" fill="#294579"/><path d="M82 73l-6 6 6 6m18-12 6 6-6 6m-7-14-5 15" stroke="white" stroke-width="3" fill="none"/>`,
-   delivery:`<circle cx="52" cy="49" r="38" fill="#d4efff"/><g stroke="#347dbf" fill="none"><ellipse cx="52" cy="49" rx="17" ry="38"/><path d="M14 49h76M22 26q30 11 60 0M22 72q30-11 60 0"/></g><path d="M28 32l28 17 23-15m-23 15-12 22" fill="none" stroke="#113963" stroke-width="3"/><g fill="#fff"><circle cx="28" cy="32" r="6"/><circle cx="79" cy="34" r="6"/><circle cx="44" cy="71" r="6"/></g><circle cx="56" cy="49" r="8" fill="#18b69e"/><circle cx="89" cy="74" r="23" fill="#007e86"/><path d="M92 55L77 75h10l-3 17 16-23H90Z" fill="#fff" stroke="none"/>`,
-   origin:`<rect x="13" y="9" width="70" height="89" rx="5" fill="#dbe9f9"/>${rack(19,16,58)}${rack(19,41,58)}${rack(19,66,58)}<path d="M61 57h49v31a24.5 8.5 0 0 1-49 0Z" fill="#76baff"/><ellipse cx="85.5" cy="57" rx="24.5" ry="9" fill="#c7e9ff"/><path d="M61 67a24.5 9 0 0 0 49 0m-49 10a24.5 9 0 0 0 49 0" fill="none"/>`
-  };
-  return `<svg class="xf-device" viewBox="0 0 120 110" aria-hidden="true" fill="none" stroke="#17395e" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="60" cy="99" rx="48" ry="6" fill="#153f6d" opacity=".09" stroke="none"/>${art[id]}</svg>`;
- }
-
- // id, visible label, short caption, GUI, drawing, initial image
+ // The widths sum to 100. The same dimensions drive the bars and the moving request.
+ // Field order: key, display name, setup topic, gallery position, width.
  const gates=[
-  ['client','Client','사용자','lb','user',2],['net','L3 / L4 DDoS','방어','ddos','cloud'],['fast','Fast ACL','필터','ddos','l7',3],
-  ['tls','TLS Decrypt','복호화','tls','decrypt'],['rate','Rate Limiting','한도','rate','rate'],
-  ['l7','L7 Auto Mitigation','자동','l7','l7',3],['custom','DDoS Custom Policy','추가','l7','policy',2],
-  ['ip','IP Reputation','평판','ip','ip',2],['geo','GEO','GEO','geo','geo',2],['asn','ASN Filtering','통신망','geo','asn',2],
-  ['fp','TLS Fingerprint','지문','filter','fp',4],['http','HTTP Filtering','요청','filter','api',2],
-  ['malicious','Malicious User','행위','malicious','malicious',3],['api','OpenAPI Validation','명세','api','api',5],['bot','Bot Defense','봇','bot','bot',3],
-  ['control','Detection Control','예외','control','tune',4],['waf','WAF / AI WAF','방화벽','waf','waf'],['campaign','Threat Campaigns','위협','campaign','radar',2],
-  ['cache','CDN Cache','캐시','cdn','cdn',3],['route','Routing','전달','route','edge',3],['enc','Origin TLS','암호화','origin','tls',2],['origin','Origin','서버','origin','origin',3]
+  ['client','Client','lb',2,7],['net','Layer 3 / 4 DDoS','ddos',1,6],['fast','Fast ACLs','ddos',3,6],
+  ['tls','TLS ① Decrypt','tls',1,4],['malicious','Malicious User','malicious',3,5],
+  ['rate','Rate Limiting','rate',1,4],['l7','L7 DDoS Auto','l7',3,4],['custom','DDoS Custom Policy','l7',2,4],
+  ['ip','IP Reputation','ip',2,4],['geo','GEO','geo',2,4],['asn','ASN Filtering','geo',2,4],
+  ['fp','TLS Fingerprint','filter',4,4],['http','HTTP Filtering','filter',2,4],
+  ['api','OpenAPI Validation','api',5,4],['control','Detection Control','control',4,4],
+  ['bot','Bot Defense','bot',3,4],['waf','WAF / AI WAF','waf',1,4],['campaign','Threat Campaigns','campaign',2,4],
+  ['cache','CDN Cache','cdn',3,4],['route','Routing','route',3,4],
+  ['enc','TLS ② Encrypt','origin',2,4],['origin','Origin','origin',3,8]
  ];
- Object.assign(pics,{
-  decrypt:'<rect x="7" y="21" width="36" height="26" rx="5"/><path d="M15 21v-6a11 11 0 0 1 22 0M26 34v5"/><circle cx="26" cy="31" r="3"/>',
-  asn:'<circle cx="26" cy="11" r="7"/><circle cx="10" cy="40" r="7"/><circle cx="42" cy="40" r="7"/><path d="M26 18v8H10v7m16-7h16v7"/>',
-  fp:'<path d="M6 26a20 20 0 0 1 40 0v7M5 36c3-2 6-6 7-11a14 14 0 0 1 28 1v16M9 41q8-6 9-15a8 8 0 0 1 16 0q0 13-3 20m-5-20c0 9-4 15-10 20"/>',
-  tune:'<path d="M4 10h23m10 0h11M4 26h8m10 0h26M4 42h19m10 0h15"/><circle cx="32" cy="10" r="5"/><circle cx="17" cy="26" r="5"/><circle cx="28" cy="42" r="5"/>',
-  radar:'<circle cx="26" cy="26" r="21"/><circle cx="26" cy="26" r="13"/><circle cx="26" cy="26" r="4"/><path d="M29 23L47 5M5 26h8m13 13v8"/>'
- });
+ const rails=gates.map((g,i)=>gates.slice(0,i).reduce((a,n)=>a+n[4],0)+g[4]/2);
+ const zones=[
+  [1,2,'DDoS'],[4,1,'User'],[5,3,'Rate / L7 DDoS'],[8,5,'Service Policies','policy'],
+  [13,5,'Bot / API / WAF'],[18,2,'Network']
+ ];
+ const brief=Object.fromEntries(gates.map(([key,name])=>[key,name]));
+ Object.assign(brief,{csd:'Client-Side Defense',lb:'Application Proxy',shadow:'API Discovery',pool:'Origin Pool',
+  tls:'TLS ① XC 종료 · 복호화',enc:'TLS ② XC 시작 · 재암호화',origin:'원본 서버 · TLS ② 종료'});
+
  function plan(s){
   const id=s[0],kind=s[7];
   const steps=[];
@@ -6773,13 +6750,13 @@ const XcGuide=(()=>{
    steps.push({key,text,state,also,pos:gates.findIndex(g=>g[0]===key)});
   }
   const stop=(key,text,also)=>add(key,text,'stop',also);
-  add('client',kind==='pre'?'사용자가 공인 VIP에 TCP 연결을 시도합니다.':'사용자가 RE의 공개 HTTPS 서비스에 접속합니다.');
+  add('client',kind==='pre'?'공인 VIP에 새 TCP 연결을 시도합니다. TLS 협상 전입니다.':'클라이언트가 XC의 공개 HTTPS 서비스에 접속합니다.');
   if(kind==='pre'){
    stop('fast',id==='fast'?'Fast ACL의 거부 규칙에 일치해 TLS 전에 패킷을 폐기합니다.':'이미 생성된 DDoS 자동 Fast ACL이 후속 패킷을 폐기합니다.',['net']);
    return steps;
   }
   add('fast','L3/L4 방어 구간에서 수신 패킷을 허용합니다.','pass',['net']);
-  add('tls','HTTP LB가 클라이언트 TLS 연결을 종료하고 요청을 복호화합니다.');
+  add('tls','XC가 TLS 서버로서 클라이언트 연결을 종단하고 HTTP 요청을 복호화합니다.');
   if(id==='rate'){stop('rate','사용자별 한도를 초과해 서비스 정책 평가 전에 429를 반환합니다.');return steps}
   if(id==='l7'){stop('l7','공격 중 생성된 L7 자동 완화 규칙이 후속 요청을 차단합니다.');return steps}
   if(id==='custom'){
@@ -6809,10 +6786,10 @@ const XcGuide=(()=>{
   if(kind==='hit')add('cache','유효한 캐시가 있어 원본에 연결하지 않고 응답합니다.','hit');
   else {
    add('route','일치한 경로의 Origin Pool에서 정상 서버로 전달을 준비합니다.');
-   add('enc','원본 쪽은 별도 TLS 연결을 사용합니다. 이 예시에서는 서버 인증서를 검증합니다.');
-   add('origin','원본 서버가 요청을 수신하고 응답을 보냅니다.');
+   add('enc','XC가 TLS 클라이언트로서 원본과 별도의 TLS 연결을 사용해 요청을 다시 암호화합니다.');
+   add('origin','원본 서버가 TLS ②를 종단하고 요청을 복호화한 뒤 응답합니다.');
   }
-  add('client',kind==='hit'?'XC 캐시에서 사용자에게 응답했습니다.':kind==='browser'?'원본에서 받은 결제 HTML에 XC가 CSD 스크립트를 삽입해 전달합니다.':'원본 응답이 XC를 거쳐 사용자에게 돌아왔습니다.','back');
+  add('client',kind==='hit'?'XC 캐시에서 사용자에게 응답했습니다.':kind==='browser'?'원본에서 받은 결제 HTML에 XC가 CSD 스크립트를 삽입해 전달합니다.':'XC가 TLS ② 응답을 복호화하고 TLS ①로 다시 암호화해 클라이언트에 보냅니다.','back');
   if(kind==='browser')stop('csd','페이지 로드 후 브라우저에서 외부 도메인 통신을 차단합니다.');
   if(id==='shadow')add('shadow','별도 분석에서 표본을 명세와 대조해 Shadow로 분류합니다.','observe');
   return steps;
@@ -6821,6 +6798,7 @@ const XcGuide=(()=>{
  const baseDoc='https://docs.f5.com/distributed-cloud/';
  function sources(){
   const notes=[
+   ['두 TLS 연결','TLS ①은 Client가 시작하고 XC의 HTTPS LB가 종단합니다. 검사 후 원본으로 보낼 때는 XC가 클라이언트가 되어 별도 TLS ②를 사용합니다. 원본 서버가 이 연결을 종단합니다. 이 예시는 Origin Pool의 TLS를 Enable로 설정하고 서버 인증서를 검증합니다. 원본 TLS가 꺼져 있으면 두 번째 구간의 재암호화는 없습니다.',['HTTPS LB','how-to/app-networking/http-load-balancer/'],['원본 TLS','how-to/app-networking/origin-pools/'],['TLS 설정','reference/tls-reference/']],
    ['수신 패킷','Fast ACL은 들어오는 패킷마다 평가하며 가장 긴 접두사가 우선합니다. 볼륨 공격 방어와 Fast ACL은 같은 L3/L4 구간에 표시했습니다.',['Fast ACL','how-to/network-firewall/fast-acls/'],['DDoS','ves-concepts/security/']],
    ['사용자별 한도','사용자별 Rate Limiting은 구성된 네트워크 보안 정책 세트보다 먼저 적용됩니다. 일반 서비스 정책에 직접 연결한 제한 규칙은 해당 규칙의 조건을 함께 확인하세요.',['User Rate Limit','how-to/advanced-security/user-rate-limit/']],
    ['공격 중 완화','자동 L7 완화 규칙 → DDoS Custom Service Policy → 나머지 서비스 정책 순입니다. RE에서 IP만으로 식별한 대상은 Fast ACL로 후속 패킷을 막을 수 있습니다. Trusted Client IP Headers를 사용하면 자동 완화는 L7에서 수행합니다.',['L7 DDoS','how-to/app-security/ddos-tsa-detection/']],
@@ -6832,28 +6810,47 @@ const XcGuide=(()=>{
   ];
   return `<details class="xf-doc"><summary>처리 순서와 설정에 따른 차이 · F5 공식 문서</summary>${notes.map(([h,txt,...links])=>`<div><b>${h}</b><p>${txt}</p><span>${links.map(([name,url])=>docs(baseDoc+url,name)).join('')}</span></div>`).join('')}</details>`;
  }
- const brief={client:'Client · HTTPS',net:'L3/L4 DDoS',fast:'Fast ACL',tls:'TLS 복호화',rate:'Rate Limiting',l7:'L7 DDoS 자동 완화',custom:'DDoS 추가 정책',ip:'IP Reputation',geo:'GEO',asn:'ASN',fp:'TLS 지문',http:'HTTP 조건',malicious:'Malicious User',api:'OpenAPI 검증',bot:'Bot Defense',waf:'WAF / AI WAF',control:'탐지 예외',campaign:'위협 캠페인',cache:'CDN Cache',route:'Routing',enc:'원본 TLS',origin:'Origin · App API',csd:'Client-Side Defense',pool:'Origin Pool',shadow:'API Discovery'};
- function stationCard([zone,label,topic,ids],idx){
-  const terminal=idx===0||idx===stations.length-1;
-  const feature=id=>{
-   const extra={csd:['Client-Side Defense','csd','csd'],pool:['Origin Pool','origin','origin']};
-   const gate=gates.find(g=>g[0]===id);
-   const [name,k,pic,shot]=extra[id]||[gate[1],gate[3],gate[4],gate[5]];
-   const tooltip=id==='geo'?'GEO · 출발지 국가 필터':name;
-   return `<a class="xf-feature xg-link ${extra[id]?'':'xf-node'}" href="#xc-guide/gui/${k}${shot>1?'/'+shot:''}" data-gate="${id}" data-xc-open="${k}" title="${tooltip} · F5 설정 보기"><i aria-hidden="true"></i>${draw(pic)}<span>${brief[id]}</span></a>`;
-  };
-  const action=terminal?` data-gate="${zone}"`:zone==='proxy'?' data-gate="lb"':'';
-  const tip=zone==='client'?'클라이언트 접속 포트':zone==='origin'?'원본 서버 상태':xcSetup[topic].title;
-  const title=`<a class="xf-hub xg-link ${terminal?'xf-node':''}"${action} href="#xc-guide/gui/${topic}${zone==='client'?'/2':zone==='origin'?'/3':''}" data-xc-open="${topic}" title="${tip} · F5 설정 보기">
-   <span class="xf-symbol">${equipment(zone)}<i aria-hidden="true"></i></span><strong>${label}</strong></a>`;
-  return `<section class="xf-station" data-zone="${zone}" aria-label="${label}">
-    ${title}
-    <div class="xf-items">
-     ${terminal?`<span class="xf-hint">${zone==='client'?'HTTPS · 443':'App · API'}</span>`:''}
-     ${ids.slice(terminal?1:0).map(feature).join('')}
-    </div>
-   </section>`;
+ // Minimal end-point line drawings. The proxy and controls intentionally share a flat 2D plane.
+ const endpoints={
+  client:'<path d="M9 32V21a10 10 0 0 1 9-9m26 0a10 10 0 0 1 9 9v11"/><circle cx="31" cy="12" r="8"/><path d="M15 32v-3a16 9 0 0 1 32 0v3"/><rect x="10" y="33" width="42" height="26" rx="2"/><path d="M10 59l-5 6h52l-5-6M25 42l-5 4 5 4m12-8 5 4-5 4m-4-10-4 12"/>',
+  origin:'<rect x="10" y="3" width="42" height="61" rx="2"/><rect x="16" y="9" width="30" height="15" rx="2" stroke-dasharray="2 3"/><path d="M16 30h30v8H16zM20 34h3m13 0h1m4 0h1M17 45h28m-28 6h28m-28 6h28"/><text x="31" y="20" font-family="Arial,sans-serif" font-size="11" stroke="none" fill="currentColor" text-anchor="middle">app</text>'
+ };
+ function column([id,name,topic,shot],i){
+  const boundary=id==='tls'||id==='enc';
+  const endpoint=endpoints[id];
+  const inSide=id==='client'||id==='tls';
+  const side=inSide?'in':id==='origin'||id==='enc'?'out':'';
+  const text=endpoint?`<svg viewBox="0 0 62 68" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${endpoint}</svg><b>${name}</b><small>${inSide?'TLS ① 시작':'TLS ② 종료'}</small>`:
+   boundary?`<strong>${inSide?'TLS ① 종료':'TLS ② 시작'}<small>${inSide?'Decrypt':'Encrypt'}</small></strong>`:
+   `<strong>${name}</strong>`;
+  return `<a class="xf-node xg-link ${endpoint?'xf-host':boundary?'xf-gate':'xf-bar'}" data-side="${side}" data-gate="${id}" data-xc-open="${topic}" style="--i:${i+1}" href="#xc-guide/gui/${topic}${shot>1?'/'+shot:''}" title="${brief[id]} · F5 설정 보기">
+   <span class="xf-slat">${text}</span><i aria-hidden="true"></i></a>`;
  }
+ function diagram(){
+  const top=zones.map(([start,n,title,topic])=>`<div class="xf-band" style="--i:${start+1};--n:${n}">${topic?open(topic,title):`<span>${title}</span>`}</div>`).join('');
+  const aux=(id,key,title,cls='')=>`<a class="xg-link ${cls}" href="#xc-guide/gui/${key}" data-xc-open="${key}" data-gate="${id}">${title}</a>`;
+  return `<div class="xf-board" style="--grid:${gates.map(g=>g[4]+'%').join(' ')}">
+   <div class="xf-tls" aria-label="서로 독립된 TLS 연결">
+    <a data-side="in" class="xg-link" data-xc-open="tls" href="#xc-guide/gui/tls"><b>TLS ①</b><span>Client 시작</span><i aria-hidden="true">→</i><strong>XC 종료 · 복호화</strong><em></em></a>
+    <a data-side="out" class="xg-link" data-xc-open="origin" href="#xc-guide/gui/origin/2"><b>TLS ②</b><strong>XC 시작 · 재암호화</strong><i aria-hidden="true">→</i><span>Origin 종료</span><em></em></a>
+   </div>
+   <div class="xf-map">
+    ${top}${gates.map(column).join('')}
+    <div class="xf-track" aria-hidden="true"><span></span><em></em><i hidden></i></div>
+   </div>
+   <div class="xf-layers">
+    ${aux('csd','csd','Client-Side Defense')}
+    ${aux('lb','lb','Application Proxy <span>· HTTP LB</span>','xf-proxy')}
+    ${aux('pool','origin','Origin Pool')}
+   </div>
+   <div class="xf-console">
+    ${open('monitor','Global SaaS-Based Control Plane') }
+    ${aux('shadow','api','API Discovery <span>· 표본 분석</span>')}
+    ${open('policy','정책 배포') }${open('monitor','로그 · 이벤트') }${open('appconnect','App Connect') }${open('network','Network Connect') }
+   </div>
+  </div>`;
+ }
+
  function traffic(){
   const presets=[['web','정상'],['fast','Fast ACL'],['geo','GEO'],['rate','429'],['schema','API'],['waf','WAF'],['bot','Bot']];
   return `<section class="xf" aria-label="XC 시나리오별 처리 과정">
@@ -6872,28 +6869,13 @@ const XcGuide=(()=>{
      <button data-op="expand" aria-label="크게 보기" aria-haspopup="dialog">${icon('expand')}<span>크게 보기</span></button>
     </div>
     <div class="xf-live" role="status"><b></b><strong></strong><span></span><em></em></div>
-    <div class="xf-board">
-     <div class="xf-region"><span>F5 Distributed Cloud <b>Regional Edge</b></span></div>
-     <div class="xf-map">
-      ${stations.map(stationCard).join('')}
-      <div class="xf-track" aria-hidden="true">
-       ${stations.slice(1).map(()=>'<div class="xf-span"><span></span><em></em></div>').join('')}
-       <i class="xf-packet"></i>
-      </div>
-     </div>
-     <div class="xf-console">
-      ${open('monitor','<img src="mark.svg" alt="F5"> <b>Distributed Cloud Console</b> <small>Control Plane</small>')}
-      ${open('policy','정책 배포')}${open('monitor','로그 · 이벤트')}
-      <a data-gate="shadow" class="xg-link" href="#xc-guide/gui/api" data-xc-open="api">API Discovery <small>표본 분석</small></a>
-      ${open('appconnect','App Connect')}${open('network','Network Connect')}
-     </div>
-    </div>
+    ${diagram()}
     <div class="xf-key"><span>요청</span><span>응답</span><span>통과</span><span>차단</span><span>미적용·미도달</span><b>기능을 선택하면 F5 설정 화면이 열립니다.</b></div>
    </div>
    <dialog class="xf-focus" aria-label="XC 구성도 크게 보기"></dialog>
    <details class="xf-log"><summary>단계별 처리 내역</summary><div class="xf-steps" role="group" aria-label="처리 단계로 이동"></div></details>
    <div class="xf-result"></div>
-   <p class="xf-foot">공개 HTTPS 서비스의 동작 예시입니다. 가운데 다섯 구간은 RE의 기능을 나눠 표시한 것입니다. 서비스 정책은 LB에 연결한 순서로 평가하며, WAAP 내부는 공개된 고정 순서가 없어 해당 사례의 판정만 강조합니다. 실제 트래픽은 전송하지 않습니다.</p>
+   <p class="xf-foot">공개 HTTPS 서비스의 동작 예시입니다. TLS 종료는 해당 장비에서 암호화된 연결을 종단하고 복호화한다는 뜻입니다. 기존 TLS 연결을 재사용할 수 있습니다. 서비스 정책은 LB에 연결한 순서로 평가하며, WAAP 내부는 공개된 고정 순서가 없어 해당 사례의 판정만 강조합니다. 실제 트래픽은 전송하지 않습니다.</p>
   </section>${sources()}`;
  }
 
@@ -6914,7 +6896,7 @@ const XcGuide=(()=>{
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let steps,markers,pos,elapsed,prev,frame,playing,printing,origin;
   const names=Object.fromEntries(gates.map(([id,label])=>[id,label]));
-  Object.assign(names,{geo:'GEO',client:'사용자',net:'L3/L4',origin:'원본 서버',csd:'Client-Side Defense',shadow:'API Discovery'});
+  Object.assign(names,{client:'Client',tls:'TLS ① · XC 종료',enc:'TLS ② · XC 시작',origin:'TLS ② · 원본 종료',csd:'Client-Side Defense',shadow:'API Discovery'});
   const nameOf=step=>step.state==='back'?'응답':step.key==='fast'&&step.state!=='stop'?'L3/L4 · Fast ACL':names[step.key];
   function selectCase(s,change){
    if(change){
@@ -6940,88 +6922,40 @@ const XcGuide=(()=>{
    markers=root.querySelectorAll('[data-frame]');
    seek(reduced?steps.length-1:0,!reduced);
   }
-  // Measure the anchors after layout. The same path runs vertically on phones.
-  const map=q('.xf-map'),device=[...map.querySelectorAll('.xf-symbol')],zones=[...map.querySelectorAll('.xf-station')];
-  const lines=[...track.querySelectorAll('.xf-span')],packet=q('.xf-packet');
+  // Percent positions are shared with the grid. Portrait uses one equal-height row per function.
   const large=q('.xf-focus'),deck=q('.xf-deck'),enlarge=q('[data-op=expand]');
-  let anchors=[],vertical=false,fraction=0,hop=null;
-  function anchorsForStep(){
-   hop=null;
-   const a=steps[pos],b=steps[pos+1];
-   if(vertical||!b||groupOf[a.key]!==groupOf[b.key]||b.pos<0)return;
-   const box=map.getBoundingClientRect();
-   hop=[a,b].map(step=>{
-    const rect=nodes[step.key].getBoundingClientRect();
-    return {x:rect.left-box.left+2,y:rect.top-box.top+rect.height/2};
-   });
-  }
-  function layout(){
-   if(!map.isConnected)return;
-   const box=map.getBoundingClientRect();
-   const rects=device.map(el=>el.getBoundingClientRect());
-   vertical=rects[1].top>rects[0].bottom;
-   anchors=rects.map(r=>({x:r.left-box.left+r.width/2,y:r.top-box.top+r.height/2,size:(vertical?r.height:r.width)/2}));
-   lines.forEach((line,i)=>{
-    const a=anchors[i],b=anchors[i+1];
-    const from=vertical?a.y:a.x, to=vertical?b.y:b.x;
-    line.style.left=(vertical?a.x:from+a.size+1)+'px';
-    line.style.top=(vertical?from+a.size+1:a.y)+'px';
-    line.style.width=Math.max(1,to-from-a.size-b.size-2)+'px';
-   });
-   if(steps){anchorsForStep();spot(pos,fraction)}
-  }
+  const clientTLS=q('.xf-tls [data-side=in] em'),originTLS=q('.xf-tls [data-side=out] em');
   function spot(index,mix=0){
-   fraction=mix;
-   if(!anchors.length)return;
-   const step=steps[index],next=steps[index+1];
-   const reply=steps.findIndex(t=>t.state==='back');
-   const back=reply>0&&index>=reply;
-   const returning=back||(next?.state==='back'&&mix>0);
-   const start=back?groupOf[steps[reply-1].key]:groupOf[step.key];
-   const end=back?0:(groupOf[next?.key]??start);
-   const along=back?0:start+(end-start)*mix;
-   const reach=returning?start:along;
-   const clamped=t=>Math.max(0,Math.min(1,t));
-   lines.forEach((line,i)=>{
-    const front=clamped(reach-i),rev=returning?clamped(i+1-along)*front:0;
-    line.style.setProperty('--progress',front*100+'%');
-    line.style.setProperty('--back',rev*100+'%');
-    line.classList.toggle('arrived',front>=.995);
-    line.classList.toggle('reply',rev>.01);
-   });
-   const moving=mix>0&&end!==start&&!back;
-   const within=hop&&mix>0;
-   packet.hidden=!moving&&!within;
-   packet.classList.toggle('xf-inside',!!within);
-   if(within){
-    const [a,b]=hop;
-    packet.style.left=a.x+(b.x-a.x)*mix+'px';
-    packet.style.top=a.y+(b.y-a.y)*mix+'px';
-    packet.classList.remove('reply');
-   }
-   if(moving){
-    const i=Math.min(anchors.length-2,Math.floor(along)),a=anchors[i],b=anchors[i+1];
-    const t=along-i;
-    const distance=(vertical?b.y-a.y:b.x-a.x)-a.size-b.size-2;
-    const at=a.size+1+t*distance;
-    const lane=returning?9:-7;
-    packet.style.left=a.x+(vertical?-lane:at)+'px';
-    packet.style.top=a.y+(vertical?at:lane)+'px';
-    packet.classList.toggle('reply',returning);
-   }
+   const a=steps[index],b=steps[index+1];
+   const back=a.state==='back'||a.pos<0;
+   const turning=back||b?.state==='back'&&mix>0;
+   const last=back?steps[steps.findIndex(s=>s.state==='back')-1].pos:a.pos;
+   const from=back?0:a.pos,to=b&&b.pos>=0?b.pos:from;
+   const point=rails[from]+(rails[to]-rails[from])*mix;
+   const row=from+(to-from)*mix;
+   const vertical=i=>(i+.5)*100/gates.length;
+   track.style.setProperty('--point',point+'%');
+   track.style.setProperty('--reach',(turning?rails[last]:point)+'%');
+   track.style.setProperty('--row',vertical(row)+'%');
+   track.style.setProperty('--endrow',vertical(turning?last:row)+'%');
+   track.classList.toggle('returning',!!turning);
+   track.querySelector('i').hidden=index===steps.length-1||a.pos<0;
   }
   function reflect(states,step){
-   const cut=step.state==='stop'&&step.key!=='csd';
-   const current=groupOf[step.key];
-   zones.forEach((zone,i)=>{
-    const visited=stations[i][3].some(id=>states[id]);
-    const off=(cut&&i>current)||(active[7]==='hit'&&states.cache&&i===6);
-    zone.dataset.effect=off?'off':cut&&i===current?'stop':step.key==='csd'&&i===0?'stop':
-     step.state==='back'&&i===0?'back':states.cache&&i===5?'hit':states.api==='report'&&i===4?'report':
-     current===i&&pos<steps.length-1?'now':visited?'pass':'idle';
+   const drop=step.state==='stop'&&step.key!=='csd';
+   const hit=!!states.cache;
+   const beforeTLS=active[7]==='pre';
+   clientTLS.textContent=states.tls?'TLS 수립':beforeTLS&&drop?'TLS 미수립':'연결 시도';
+   originTLS.textContent=hit?'캐시 적중':drop?'TLS 미사용':states.origin?'TLS 사용':states.enc?'원본 연결':'전달 전';
+   clientTLS.dataset.status=states.tls?'used':beforeTLS&&drop?'off':'waiting';
+   originTLS.dataset.status=hit||drop?'off':states.enc?'used':'waiting';
+   const cacheIndex=gates.findIndex(g=>g[0]==='cache');
+   gates.forEach(([key],i)=>{
+    nodes[key].classList.toggle('xf-unreached',drop&&i>step.pos||hit&&i>cacheIndex);
    });
    q('.xf-log summary').textContent='단계별 처리 내역  ·  '+steps.length+'단계';
   }
+
   function toggleExpanded(){
    if(large.open)large.close();
    else{
@@ -7030,14 +6964,13 @@ const XcGuide=(()=>{
     enlarge.setAttribute('aria-label','크게 보기 닫기');
     large.showModal();
     enlarge.focus({preventScroll:true});
-    layout();
    }
   }
   large.onclose=()=>{
    board.prepend(deck);
    enlarge.innerHTML=icon('expand')+'<span>크게 보기</span>';
    enlarge.setAttribute('aria-label','크게 보기');
-   layout();enlarge.focus({preventScroll:true});
+   enlarge.focus({preventScroll:true});
   };
 
   function refresh(){
@@ -7072,7 +7005,7 @@ const XcGuide=(()=>{
    play.textContent=playing?'Ⅱ 일시정지':done?'▶ 재생':'▶ 계속';
    q('[data-op=prev]').disabled=!pos;
    q('[data-op=next]').disabled=done;
-   anchorsForStep();spot(pos);
+   spot(pos);
   }
   function seek(index,run=false){
    cancelAnimationFrame(frame);
@@ -7087,7 +7020,7 @@ const XcGuide=(()=>{
    prev=time;
    const a=steps[pos],b=steps[pos+1];
    const wait=a.key==='client'?500:690;
-   const move=b.pos<0?200:b.state==='back'?1450:groupOf[b.key]===groupOf[a.key]?300:430+Math.abs(groupOf[b.key]-groupOf[a.key])*105;
+   const move=b.pos<0?200:b.state==='back'?1450:300+Math.abs(rails[b.pos]-rails[a.pos])*10;
    if(elapsed>=wait+move){
     pos++;elapsed=0;
     playing=pos<steps.length-1;
@@ -7100,7 +7033,7 @@ const XcGuide=(()=>{
    const b=e.target.closest('button');if(!b)return;
    const {op,xcCase,frame:idx}=b.dataset;
    if(xcCase)selectCase(examples.find(s=>s[0]===xcCase),true);
-   if(idx!=null){seek(+idx);if(map.getBoundingClientRect().top<40)board.scrollIntoView({block:'start'})}
+   if(idx!=null){seek(+idx);if(q('.xf-map').getBoundingClientRect().top<40)board.scrollIntoView({block:'start'})}
    if(op==='expand')toggleExpanded();
    if(op==='restart')seek(0,true);
    if(op==='end')seek(steps.length-1);
@@ -7114,18 +7047,13 @@ const XcGuide=(()=>{
     if(playing)frame=requestAnimationFrame(tick);
    }
   };
-  const observeSize=new ResizeObserver(layout);
-  observeSize.observe(map);
-  device.forEach(el=>observeSize.observe(el));
-  layout();
   selectCase(active,false);
-  const before=()=>{printing=[pos,playing];if(large.open)board.prepend(deck);seek(steps.length-1);layout()};
-  const after=()=>{if(large.open)large.append(deck);if(printing)seek(...printing);printing=null;layout()};
+  const before=()=>{printing=[pos,playing];if(large.open)board.prepend(deck);seek(steps.length-1)};
+  const after=()=>{if(large.open)large.append(deck);if(printing)seek(...printing);printing=null};
   window.addEventListener('beforeprint',before);
   window.addEventListener('afterprint',after);
   window.addEventListener('hashchange',()=>{
    cancelAnimationFrame(frame);
-   observeSize.disconnect();
    window.removeEventListener('beforeprint',before);
    window.removeEventListener('afterprint',after);
   },{once:true});
