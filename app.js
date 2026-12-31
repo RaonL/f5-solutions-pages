@@ -2945,13 +2945,175 @@ function trafficLab(params=''){
  const glyph=(d)=>'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
  const ic={play:'M7 4L20 12 7 20Z',stop:'M8 5V19M16 5V19',prev:'M5 5V19M19 5L9 12 19 19Z',next:'M19 5V19M5 5L15 12 5 19Z',reset:'M4 11a8 8 0 1 1 2 7M4 4v7h7',loop:'M3 11V8a3 3 0 0 1 3-3h14l-3-3m3 3-3 3M21 13v3a3 3 0 0 1-3 3H4l3 3m-3-3 3-3',share:'M9 15l6-6M10 7l2-2a5 5 0 0 1 7 7l-2 2M14 17l-2 2a5 5 0 0 1-7-7l2-2',expand:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6',plus:'M12 4v16M4 12h16'};
  const ctl=(key,label,ico=key)=>'<button type="button" data-op="'+key+'" title="'+label+'" aria-label="'+label+'">'+glyph(ic[ico])+'</button>';
+ const addrDefaults=layout=>{
+ const lan=layout==='two'?'30.30.30.':'20.20.20.';
+ return {client:'10.10.10.10',vip:'20.20.20.100',gateway:'20.20.20.1',outside:'20.20.20.254',self:lan+'254',s1:lan+'11',s2:lan+'12',serverGW:lan+(layout==='two'?'1':'1'),nat:lan+'200',mask:'24',insideMask:'24'};
+ };
+ const labels={client:'Client IP',vip:'VIP',gateway:'BIG-IP 상단 GW',outside:'외부 Self IP',self:'서버 측 Self IP',s1:'WEB 01',s2:'WEB 02',serverGW:'서버 게이트웨이',nat:'SNAT Pool IP',mask:'외부 Prefix',insideMask:'내부 Prefix'};
+ const ipOK=s=>/^(?:0|[1-9]\d{0,2})(?:\.(?:0|[1-9]\d{0,2})){3}$/.test(s)&&s.split('.').every(n=>+n<256)&&+s.split('.')[0]>0&&+s.split('.')[0]<224&&+s.split('.')[0]!==127;
+ const prefix=s=>/^(?:[1-9]|[12]\d|30)$/.test(s);
+ const num=s=>s.split('.').reduce((a,x)=>a*256+Number(x),0);
+ const net=(s,p)=>Math.floor(num(s)/2**(32-p));
+ const same=(a,b,p)=>net(a,p)===net(b,p);
+ const base=addrDefaults(state.layout),custom={};
+ for(const k of Object.keys(base)){
+ const v=parsed.get(k);
+ if(v&&(k==='mask'||k==='insideMask'?prefix(v):ipOK(v)))custom[k]=v;
+ }
+ let ipSet={},dirty=false;
+ function addresses(){
+ const a={...addrDefaults(state.layout),...custom};
+ if(state.layout!=='two'){a.outside=a.self;a.insideMask=a.mask}
+ a.serverGW=state.layout==='inline'?a.gateway:state.gw==='f5'?a.self:a.serverGW;
+ return a
+ }
+ const field=(key,name,value,placeholder='')=>`<label>${name}<input id="tl-${key}" data-local="${key}" maxlength="63" spellcheck="false" autocomplete="off" value="${value}" placeholder="${placeholder}"></label>`;
+ const cfgDefaults={name:'lab_web',ext:'external',internal:'internal',group:'bridge_web',clientssl:'',serverssl:''};
+ const configFields=[['name','객체 접두사'],['ext','수신 VLAN'],['internal','서버 VLAN'],['group','기존 VLAN Group'],['clientssl','기존 Client SSL 프로파일','예: web_clientssl'],['serverssl','기존 Server SSL 프로파일','예: web_serverssl']];
+ function editor(){
+ return `<details id="tl-editor"><summary>IP · 게이트웨이 편집 <span id="tl-summary"></span></summary>
+ <div class="tl-ipgrid">${Object.entries(labels).map(([k,label])=>field(k,label,'')).join('')}</div>
+ <p id="tl-iphelp"></p><div class="tl-flex"><button data-op="apply">주소 적용</button><button data-op="examples">예시 주소 복원</button><label><input type="checkbox" id="tl-include"> 복사 링크에 입력한 IP 포함</label></div>
+ <p id="tl-iperror" role="status"></p></details>`
+ }
+ function configPane(){
+ return `<section class="tl-configbox" id="tl-configbox"><div class="tl-flex"><h2>BIG-IP TMSH 구성</h2><small>TMOS 17.x · /Common · Bash</small></div>
+ <p>기존 VLAN과 LTM 환경을 사용합니다. 서버와 클라이언트의 IP 설정, HA 페어링, 인증서 등록은 별도 작업입니다. 테스트용 Client IP 한 대만 허용하는 TCP 443 VS를 생성합니다.</p>
+ <div class="tl-ipgrid">${configFields.map(([k,t,h])=>field(k,t,cfgDefaults[k],h)).join('')}</div>
+ <div class="tl-flex tl-flags"><label><input type="checkbox" id="tl-createSelf"> 신규 Self IP 생성</label><label><input type="checkbox" id="tl-route"> 클라이언트 /32 경로 추가</label></div>
+ <div id="tl-message" role="status"></div><div class="tl-flex tl-tabs">${['사전 확인','구성 생성','활성화 · 검증','저장','신규 객체 제거'].map((t,i)=>'<button data-tab="'+i+'">'+t+'</button>').join('')}</div>
+ <div id="tl-cmdnote"></div><pre id="tl-code" tabindex="0"></pre><div class="tl-flex"><button data-op="copy">현재 명령 복사</button><button data-op="download">현재 단계 .txt</button><span id="tl-copied" role="status"></span></div>
+ <p>구성 생성 즉시 Self IP·경로·가상 주소의 ARP 동작이 달라질 수 있습니다. 기존 객체·IP 충돌 여부, 콘솔 접근, UCS 백업을 먼저 확인하세요. 단계별로 검토한 뒤 한 줄씩 실행하세요. 장비로 자동 전송하지 않습니다.</p>
+ <a href="https://clouddocs.f5.com/cli/tmsh-reference/latest/modules/ltm/ltm_virtual.html" target="_blank" rel="noopener">F5 Virtual Server 참조 ↗</a> · <a href="https://clouddocs.f5.com/cli/tmsh-reference/latest/modules/net/net_self.html" target="_blank" rel="noopener">Self IP 참조 ↗</a></section>`
+ }
+ let tab=1;
+ function addressErrors(a){
+ const two=state.layout==='two',ip=state.vs==='ip';
+ const ext=['gateway',...(two?['outside']:[]),...(!ip?['vip']:[])],inside=['self','s1',...(!ip?['s2']:[]),...(state.snat==='pool'?['nat']:[])];
+ const active=['client',...ext,...inside];
+ const issues=[];
+ if(!prefix(a.mask)||!prefix(a.insideMask))return ['Prefix는 1~30 사이의 정수입니다.'];
+ for(const k of [...active,'serverGW'])if(!ipOK(a[k]))issues.push(labels[k]+' IPv4 형식 오류');
+ if(issues.length)return issues;
+ if(new Set(active.map(k=>a[k])).size!==active.length)issues.push('Client, VIP, Self IP, 서버, 상단 GW, SNAT 주소가 서로 중복됩니다.');
+ if(a.serverGW!==a.self&&active.some(k=>a[k]===a.serverGW&&k!=='gateway'))issues.push('서버 게이트웨이가 다른 장비와 중복됩니다.');
+ for(const [keys,anchor,p] of [[ext,a.outside,a.mask],[[...inside,'serverGW'],a.self,a.insideMask]]){
+ for(const k of keys){
+ const size=2**(32-p),offset=num(a[k])%size;
+ if(offset===0||offset===size-1)issues.push(labels[k]+'에 네트워크·브로드캐스트 주소를 사용할 수 없습니다.');
+ if(!same(a[k],anchor,p))issues.push(labels[k]+'가 '+anchor+'/'+p+'와 다른 네트워크입니다.');
+ }}
+ if(two&&same(a.outside,a.self,Math.min(+a.mask,+a.insideMask)))issues.push('Two-arm은 외부와 내부 서브넷을 분리하세요.');
+ if(same(a.client,a.outside,a.mask)||same(a.client,a.self,a.insideMask))issues.push('이 라우터 경유 실습은 원격 클라이언트 대역을 사용합니다.');
+ return issues
+ }
+ function syncAddress(){
+ ipSet=addresses();
+ const two=state.layout==='two',ip=state.vs==='ip';
+ delete el('serverGW').dataset.follow;
+ for(const k in labels){
+ const input=el(k);input.value=ipSet[k];input.disabled=k==='serverGW'&&state.layout==='inline';
+ input.parentElement.hidden=(!two&&['outside','insideMask'].includes(k))||(ip&&['vip','s2'].includes(k))||(k==='nat'&&state.snat!=='pool');
+ }
+ el('iphelp').textContent=(state.ha==='pair'?'HA에서는 서비스용 Floating Self IP를 입력하세요. ':'')+(state.layout==='inline'?'Inline은 동일 대역의 상단 GW까지 브리지 경유를 가정합니다.':'서버 GW가 서버 측 Self IP와 같으면 BIG-IP 경유입니다. SNAT 사용 시에는 변환 주소로 직접 응답합니다.')+' 구성 변경 시 수정한 주소를 유지합니다.';
+ el('summary').textContent=ipSet.client+' → '+(ip?ipSet.s1:ipSet.vip)+' : 443';
+ el('iperror').textContent=addressErrors(ipSet).join(' ');
+ if(el('iperror').textContent)el('editor').open=true;
+ dirty=false
+ }
+ function commitAddresses(){
+ const a={...ipSet};
+ for(const k in labels)if(!el(k).parentElement.hidden)a[k]=el(k).value.trim();
+ if(state.layout!=='two'){a.outside=a.self;a.insideMask=a.mask}
+ if(state.layout==='inline')a.serverGW=a.gateway;
+ const problems=addressErrors(a);
+ if(problems.length){el('iperror').textContent=problems.join(' ');return false}
+ const orig=addrDefaults(state.layout);
+ for(const k in labels)if(!el(k).parentElement.hidden&&k!=='serverGW'){
+ if(a[k]!==orig[k])custom[k]=a[k];else delete custom[k]
+ }
+ if(state.layout!=='inline'){
+ if(a.serverGW===a.self||a.serverGW===ipSet.self&&a.self!==ipSet.self&&state.gw==='f5')state.gw='f5';
+ else{state.gw='router';custom.serverGW=a.serverGW}
+ }
+ dirty=false;chosen=-1;render(false);return true
+ }
+ function updateConfig(){
+ const a=ipSet,two=state.layout==='two',inline=state.layout==='inline',ip=state.vs==='ip',ha=state.ha==='pair',client=state.tls!=='pass',server=state.tls==='bridge',poolNat=state.snat==='pool';
+ const needed=['name','ext',...(two||inline?['internal']:[]),...(inline?['group']:[]),...(client?['clientssl']:[]),...(server?['serverssl']:[])];
+ const v={},errors=dirty?['편집 중인 IP를 먼저 적용하세요.']:addressErrors(a);
+ for(const [k,label] of configFields){
+ const input=el(k);input.parentElement.hidden=!needed.includes(k);v[k]=input.value.trim();
+ if(needed.includes(k)&&!/^[a-zA-Z][a-zA-Z0-9_-]{0,47}$/.test(v[k]))errors.push(label+' 이름을 입력하세요. 영문으로 시작하는 /Common 내 단순 이름만 허용합니다.');
+ }
+ if((two||inline)&&v.ext===v.internal)errors.push('수신 VLAN과 서버 VLAN을 구분하세요.');
+ if(inline&&[v.ext,v.internal].includes(v.group))errors.push('VLAN Group 이름을 구분하세요.');
+ if(client&&server&&v.clientssl===v.serverssl)errors.push('Client SSL과 Server SSL 이름을 구분하세요.');
+ const preview=tab===1&&errors.length>0&&errors.every(x=>x.includes('SSL 프로파일 이름'))&&!v.clientssl.match(/[^a-zA-Z0-9_-]/)&&!v.serverssl.match(/[^a-zA-Z0-9_-]/);
+ if(!v.clientssl)v.clientssl='REPLACE_CLIENT_SSL';
+ if(!v.serverssl)v.serverssl='REPLACE_SERVER_SSL';
+ const useSelf=el('createSelf').checked,route=el('route').checked;
+ const prefix='/Common/'+v.name,vs=prefix+'_vs443',pl=prefix+'_pool',sn=prefix+'_snat',tg=ha?'/Common/traffic-group-1':'/Common/traffic-group-local-only';
+ const dest=ip?a.s1:a.vip,port=state.tls==='off'?80:443;
+ const pre=['show sys version','list sys provision','show cm failover-status','show cm sync-status','list net vlan','list net self','list net route','list ltm virtual-address one-line','list ltm virtual one-line','list ltm pool one-line','list ltm node one-line'];
+ if(inline)pre.push('list net vlan-group');
+ if(poolNat)pre.push('list ltm snatpool','list ltm snat-translation');
+ if(client)pre.push('list ltm profile client-ssl one-line');
+ if(server)pre.push('list ltm profile server-ssl one-line');
+ const create=[],undo=[],verify=['list ltm virtual '+vs,'list ltm virtual-address /Common/'+dest,'show ltm virtual '+vs,'show net route','show net arp'];
+ const make=(object,args)=>{create.push('create '+object+' '+args);undo.unshift('delete '+object)};
+ if(useSelf){
+ const self=(suffix,addr,len,vlan)=>make('net self '+prefix+suffix,'address '+addr+'/'+len+' vlan /Common/'+vlan+' allow-service none traffic-group '+tg);
+ if(two)self('_external',a.outside,a.mask,v.ext);
+ self('_self',a.self,a.insideMask,two?v.internal:inline?v.group:v.ext)
+ }
+ if(route)make('net route '+prefix+'_client','network '+a.client+'/32 gw '+a.gateway);
+ if(poolNat)make('ltm snatpool '+sn,'members add { '+a.nat+' }');
+ if(!ip){
+ make('ltm pool '+pl,'monitor /Common/tcp load-balancing-mode round-robin members add { '+a.s1+':'+port+' '+a.s2+':'+port+' }');
+ verify.push('show ltm pool '+pl+' members')
+ }
+ const nat=poolNat?'type snat pool '+sn:state.snat==='auto'?'type automap':'type none';
+ const profiles=state.vs==='std'?['/Common/tcp',...(client?['/Common/http','/Common/'+v.clientssl+' { context clientside }']:[]),...(server?['/Common/'+v.serverssl+' { context serverside }']:[])].join(' '):'/Common/fastL4';
+ create.push('create ltm virtual-address /Common/'+dest+' address '+dest+' arp '+(ip?'disabled':'enabled')+(ha?' traffic-group '+tg:''));
+ const common='disabled destination /Common/'+dest+':443 mask 255.255.255.255 source '+a.client+'/32 ip-protocol tcp';
+ make('ltm virtual '+vs,common+(ip?' ip-forward':' pool '+pl+' translate-address enabled translate-port enabled')+' profiles add { '+profiles+' } source-address-translation { '+nat+' } vlans add { /Common/'+v.ext+' } vlans-enabled');
+ const activation=['modify ltm virtual '+vs+' enabled',...verify];
+ const rollback=['modify ltm virtual '+vs+' disabled',...undo];
+ const asym=state.snat==='none'&&state.gw==='router'&&!inline&&!ip;
+ const guidance=[
+ '현재 객체와 충돌, 장비 역할, 라우팅, 기존 VLAN 및 프로파일을 확인하세요. 기존 VIP 또는 서버의 Virtual Address가 있으면 생성 명령을 실행하지 마세요.',
+ '신규 객체 전용입니다. VS는 disabled로 생성합니다. Virtual Address는 생성 즉시 영향을 줄 수 있습니다. 구성 후 list ltm virtual로 적용 범위를 확인하세요.',
+ '첫 줄에서 VS가 활성화됩니다. VLAN, source /32, 목적지, NAT, TLS 프로파일과 서버 반환 경로가 맞을 때만 실행하세요. 클라이언트에서 HTTPS 접속 후 통계를 확인하세요.',
+ '현재 장비의 다른 미저장 변경도 함께 저장됩니다. 테스트 성공 후에만 저장하고 HA 동기화 방향은 별도로 확인하세요.',
+ '이번에 생성한 전용 객체만 대상으로 합니다. 정상 서비스 사용 중에는 실행하지 마세요. 자동 생성된 노드, Virtual Address, SNAT Translation의 잔존 여부와 의존성을 별도 확인하세요.'
+ ];
+ const advice=[
+ '기존 '+(inline?'VLAN Group과 양쪽 VLAN':'데이터 VLAN')+' 필요 · '+(useSelf?'신규 Self IP':'입력한 Self IP 기구성')+' · '+(route?'클라이언트 호스트 경로 생성':'기존 라우팅 사용'),
+ ha?'DSC와 장비별 Non-floating Self IP가 구성되어 있어야 합니다. traffic-group-1과 Floating Self IP 소유권을 확인하세요.':'Standalone 기준입니다.',
+ inline?'Inline은 이미 구성한 L2 브리지와 수신 VLAN 기준입니다. 브리지 루프와 ARP 전달 정책을 점검하세요.':'',
+ ip?'Forwarding (IP)는 풀과 VIP 없이 WEB 01로 라우팅합니다. 실제 서버 IP에 대한 ARP 광고를 금지하고, 해당 TMOS 버전의 목적지·VLAN 적용 결과를 반드시 확인하세요.':'TCP 모니터는 서비스 콘텐츠를 검증하지 않습니다. 기존 노드 및 모니터 이름을 확인하세요.',
+ state.snat==='auto'?'Automap은 장비가 출발지 주소를 선택합니다. 실제 선택은 라우팅과 Self IP 구성에 따라 다를 수 있습니다.':'',
+ server?'Server SSL 프로파일의 서버 인증서 신뢰 및 SNI 정책을 확인하세요.':'',
+ state.event!=='ok'?'선택한 장애는 화면에서만 재현합니다. 장애나 강제 절체 명령을 생성하지 않습니다.':'',
+ asym?'비대칭 반환 상태입니다. 서버 경로를 변경하거나 SNAT를 적용한 뒤 활성화하세요.':''
+ ].filter(Boolean);
+ const blocked=tab!==0&&(errors.length>0||asym&&[2,3].includes(tab));
+ el('message').textContent=errors.join(' ')||advice.join(' ');
+ el('message').className=errors.length||asym?'tl-alert':'';
+ el('cmdnote').textContent=guidance[tab];
+ el('code').textContent=preview?create.map(x=>'# 미리보기  tmsh '+x).join('\n'):blocked?'입력값과 반환 경로를 확인하세요.':[pre,create,activation,['save sys config','load sys config verify'],rollback][tab].map(x=>'tmsh '+x).join('\n');
+ el('copied').textContent='';
+ lab.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.tab===tab)));
+ lab.querySelectorAll('[data-op="copy"],[data-op="download"]').forEach(b=>b.disabled=!!blocked);
+ }
  const choices=(k,title)=>'<label>'+title+'<select id="tl-'+k+'" data-set="'+k+'">'+Object.entries(options[k]).map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join('')+'</select></label>';
  const segments=(k)=>Object.entries(options[k]).map(([v,n])=>'<button data-option="'+k+'" data-value="'+v+'">'+n+'</button>').join('');
  root.innerHTML=`<article id="traffic-lab">
  <div class="tl-title"><div><small>BIG-IP LTM　 /　 INTERACTIVE LAB</small><h1>트래픽 시뮬레이터</h1></div>
- <div class="tl-flex"><button data-op="reset">${glyph(ic.reset)}초기화</button><button data-op="share">${glyph(ic.share)}구성 링크 복사</button></div></div>
+ <div class="tl-flex"><button data-op="edit">IP 설정</button><button data-op="tmsh">TMSH 보기</button><button data-op="reset">${glyph(ic.reset)}초기화</button><button data-op="share">${glyph(ic.share)}구성 링크 복사</button></div></div>
  <div class="tl-presets"><b>실습 선택</b>${['HTTPS 부하 분산','비대칭 라우팅','TLS 재암호화','HA 절체','목적지 유지'].map((n,i)=>'<button data-preset="'+i+'">'+n+'</button>').join('')}</div>
- <div class="tl-grid"><aside><h2>환경 설정</h2><div class="tl-config"><div class="tl-wide"><b>네트워크 구성</b><div class="tl-options">${segments('layout')}</div></div>
+ ${editor()}<div class="tl-grid"><aside><h2>환경 설정</h2><div class="tl-config"><div class="tl-wide"><b>네트워크 구성</b><div class="tl-options">${segments('layout')}</div></div>
  ${choices('vs','Virtual Server')}${choices('snat','Source NAT')}${choices('tls','TLS 처리')}${choices('gw','서버의 클라이언트 반환 경로')}${choices('ha','고가용성 (HA)')}</div>
  <p id="tl-hint"></p></aside>
  <div class="tl-stage"><div class="tl-events"><h2>패킷 흐름</h2><small class="tl-tip">장비를 선택해 세부 정보 확인</small><div class="tl-options">${segments('event')}</div>${ctl('expand','화면 확대','expand')}</div>
@@ -2960,7 +3122,7 @@ function trafficLab(params=''){
  <div id="tl-story"></div></div></div>
  <div id="tl-result"></div>
  <section class="tl-trace"><div class="tl-flex"><h2>구간별 패킷 추적</h2><span>행을 선택하면 해당 구간으로 이동합니다.</span></div><div class="tl-over"><table><thead><tr><th>단계</th><th>통신 구간</th><th>출발지 IP : Port</th><th>목적지 IP : Port</th><th>전송</th><th>처리</th></tr></thead><tbody id="tl-table"></tbody></table></div></section>
- <details><summary>구성 해설 및 실습 조건</summary><div id="tl-notes"></div></details>
+ ${configPane()}<details><summary>구성 해설 및 실습 조건</summary><div id="tl-notes"></div></details>
  <details><summary>BIG-IP에서 확인할 명령어와 참고 문서</summary><pre>tmsh show ltm virtual
 tmsh show ltm pool members
 tmsh show sys connection
@@ -2970,30 +3132,22 @@ tmsh show net route</pre><p>실장비에서는 대상 VS와 Pool 이름을 지�
  <a href="#tmsh">TMSH 명령어 사전</a> · <a target="_blank" rel="noopener" href="https://techdocs.f5.com/en-us/bigip-14-1-0/big-ip-tmos-routing-administration-14-1-0/self-ip-addresses/self-ip-addresses-for-snats.html">F5 SNAT ↗</a> · <a target="_blank" rel="noopener" href="https://techdocs.f5.com/en-us/bigip-21-0-0/big-ip-local-traffic-management-profiles-reference/about-ssl-profiles.html">F5 SSL Profiles ↗</a></details>
  </article>`;
  const lab=$('traffic-lab');
- const defs=`<defs>
- <linearGradient id="tl-metal" x2="0" y2="1"><stop stop-color="#567294"/><stop offset="1" stop-color="#172e4c"/></linearGradient>
- <linearGradient id="tl-top" x2="1" y2=".7"><stop stop-color="#ebf4ff"/><stop offset="1" stop-color="#91abc6"/></linearGradient>
- <linearGradient id="tl-display" x2=".8" y2="1"><stop stop-color="#22c9f7"/><stop offset="1" stop-color="#234cce"/></linearGradient>
- <filter id="tl-shadow" x="-40%" y="-60%" width="190%" height="240%"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#0d2847" flood-opacity=".2"/></filter>
- <pattern id="tl-vents" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.14" fill="#0a1625"/></pattern>
- </defs>`;
- const times=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
- function machine(kind,down){
- const led=down?'#ff5a68':'#4fffbe';
- if(kind==='client')return `<rect x="-35" y="-32" width="70" height="49" rx="5" fill="#233f60"/><rect x="-31" y="-28" width="62" height="40" rx="2" fill="url(#tl-display)"/><path d="M-35 17H35L45 27H-45Z" fill="url(#tl-top)"/><path d="M-45 27H45L42 30H-42Z" fill="#607b98"/><path d="M-23 19H23L27 23H-27Z" fill="#597797"/><g fill="none" stroke="#fff" stroke-width="1.7"><circle cy="-8" r="14"/><ellipse cy="-8" rx="6" ry="14"/><path d="M-14 -8h28M-12 -15h24M-12 -1h24"/></g>`;
- if(kind==='router')return `<path d="M-37 -12v23a37 15 0 0 0 74 0v-23" fill="url(#tl-metal)"/><ellipse cy="-12" rx="37" ry="16" fill="#4079ac" stroke="#92c5ed" stroke-width="2"/><path d="M-21 -12H21m-6 -4 7 4-7 4m-30-8-7 4 7 4M0 -23v22m-6-5 6 5 6-5M-6 -18l6-5 6 5" stroke="white" fill="none" stroke-width="2"/>${times(4,i=>'<circle cx="'+(i*6-9)+'" cy="14" r="1.7" fill="'+led+'"/>')}`;
- if(kind==='server')return `<path d="M-26 -27l14-9h38l-12 9z" fill="url(#tl-top)"/><path d="M14 -27l12-9v57l-12 9z" fill="#6c87a7"/><rect x="-26" y="-27" width="41" height="58" rx="3" fill="#29445f"/>${times(3,i=>`<g transform="translate(-23 ${-24+i*18})"><rect width="35" height="15" rx="2" fill="url(#tl-metal)" stroke="#829ab2"/><rect x="3" y="2" width="19" height="11" fill="url(#tl-vents)"/><circle cx="28" cy="7" r="2" fill="${led}"/></g>`)}`;
- const adc=kind==='adc',w=adc?63:43;
- return `<path d="M-${w} -12l14-15H${w-14}l14 15Z" fill="url(#tl-top)" stroke="#91a8bd"/><rect x="-${w}" y="-12" width="${2*w}" height="31" rx="4" fill="url(#tl-metal)" stroke="#122e51"/>${adc?`<rect x="-59" y="-8" width="118" height="23" rx="2" fill="#101d30"/><rect x="-56" y="-6" width="24" height="19" fill="url(#tl-vents)"/><circle cx="-42" cy="3" r="10" fill="#e21d43"/><text x="-42" y="7" font-size="12" fill="white" font-family="Georgia" font-weight="bold">f5</text><rect x="-26" y="-5" width="21" height="12" rx="2" fill="#3797c4"/><path d="M-23 -2h13M-23 2h8" stroke="#bdeaff"/>`:''}${times(adc?6:9,i=>`<g transform="translate(${(adc?1:-36)+i*8} -5)"><rect width="6" height="7" fill="#091527" stroke="#8b9eb4"/><rect y="10" width="6" height="7" fill="#0a1629" stroke="#8b9eb4"/><path d="M1 1h3M1 11h2" stroke="${led}"/></g>`)}<circle cx="${w-8}" cy="${adc?2:-8}" r="2" fill="${led}"/>`;
- }
- const colors=['#1864e5','#008774','#d83b43'];
+ const colors=["#1864e5","#008774","#d83b43"];
+ const defs='';
+ const drawings={
+ client:'M-17 -12H17V9H-17Z M0 9V15 M-10 15H10 M-10 -5L-6 -1 -10 3 M-1 3H7',
+ router:'M-18 0H18 M12 -6L18 0 12 6 M-12 -6L-18 0 -12 6 M0 -17V17 M-5 -12L0 -17 5 -12 M-5 12L0 17 5 12',
+ switch:'M-21 -10H21V10H-21Z M-14 -3V3 M-7 -3V3 M0 -3V3 M7 -3V3 M14 -3V3',
+ server:'M-16 -15H16V-2H-16Z M-16 2H16V15H-16Z M-10 -9H-8 M-10 8H-8 M1 -9H10 M1 8H10',
+ adc:'M-18 0H-6L4 -12H18 M-6 0L4 12H18 M12 -17L18 -12 12 -7 M12 7L18 12 12 17'
+ };
  function compute(){
  const {layout,vs,snat,tls,ha,gw,event,owner,member}=state;
  const one=layout==='one',inline=layout==='inline',ip=vs==='ip',pair=ha==='pair',fault=event==='fail',dead=fault&&!pair,down=event==='server',failover=fault&&pair;
  const adc=pair&&(fault||owner==='b')?'b':'a';
  const id=ip?'1':down?'2':member,server='s'+id;
- const subnet=(one||inline)?'20.20.20.':'30.30.30.',client='10.10.10.10',vip='20.20.20.100',dest=subnet+'1'+id;
- const src=snat==='auto'?subnet+'254':snat==='pool'?subnet+'200':client;
+ const client=ipSet.client,vip=ipSet.vip,dest=ipSet['s'+id];
+ const src=snat==='auto'?ipSet.self:snat==='pool'?ipSet.nat:client;
  const front=ip?dest:vip,cp=String(52104+connection),sp=snat==='none'?cp:String(61001+connection),port=tls==='off'?'80':'443';
  const bypass=snat==='none'&&gw==='router'&&!inline,asym=bypass&&!ip;
  const end=ip&&down,svc=ip?'대상 IP':'VIP';
@@ -3001,18 +3155,13 @@ tmsh show net route</pre><p>실장비에서는 대상 VS와 Pool 이름을 지�
  const points=mobile?(one?{c:[83,54],r:[300,54],x:[245,246],a:[85,pair?215:295],b:[85,394],s1:[407,215],s2:[407,394]}:{c:[87,55],r:[315,55],a:[pair?116:245,224],b:[375,224],x:[244,365],s1:[105,527],s2:[385,527]}):one?{c:[78,261],r:[257,261],x:[500,261],a:[pair?372:500,83],b:[628,83],s1:[886,90],s2:[886,262]}:{c:[78,183],r:[239,183],a:[462,pair?92:183],b:[462,265],x:[684,183],s1:[886,92],s2:[886,265]};
  const line=(u,v)=>{const [a,b]=points[u],[x,y]=points[v];
  if(b===y||a===x)return ' L'+x+' '+y;
- if(mobile){
- const y0=(b+y)/2,x0=(a+x)/2;
- if(one&&u!=='r'&&v!=='r')return ' C'+x0+' '+b+' '+x0+' '+y+' '+x+' '+y;
- return ' C'+a+' '+y0+' '+x+' '+y0+' '+x+' '+y
- }
- if(one&&(u==='x'||v==='x')&&[u,v].some(k=>k==='a'||k==='b'))
- return ' C'+a+' '+(b*.5+y*.5)+' '+x+' '+(b*.5+y*.5)+' '+x+' '+y;
- const mid=(a+x)/2;
- return ' C'+mid+' '+b+' '+mid+' '+y+' '+x+' '+y};
+ const midX=(a+x)/2,midY=(b+y)/2;
+ const vertical=mobile?!(one&&u!=='r'&&v!=='r'):one&&[u,v].includes('x')&&[u,v].some(k=>k==='a'||k==='b');
+ if(vertical)return ' V'+midY+' H'+x+' V'+y;
+ return ' H'+midX+' V'+y+' H'+x};
  const path=seq=>'M'+points[seq[0]].join(' ')+seq.slice(1).map((v,i)=>line(seq[i],v)).join('');
  const input=one?['c','r','x',adc]:['c','r',adc],output=[adc,'x',server];
- const back=one?path([server,'x','r','c']):mobile?path([server,'x'])+' C120 365 20 393 20 315 V155 Q20 142 42 142 H270 Q315 142 315 55 L87 55':path([server,'x'])+' C608 183 639 371 565 371 H322 C244 371 322 183 239 183 L78 183';
+ const back=one?path([server,'x','r','c']):mobile?path([server,'x'])+' H14 V142 H315 V55 H87':path([server,'x'])+' H612 V371 H332 V183 H78';
  const ci=client+':'+cp,vi=front+':443',si=src+':'+sp,di=dest+':'+port;
  const unit='BIG-IP '+adc.toUpperCase(),target='WEB 0'+id,proto=tls==='off'?'HTTP':'TLS',translate=snat==='none'?'출발지 유지':snat==='auto'?'Automap':'SNAT Pool';
  const tlsText={off:'Client SSL로 TLS를 종료하고 서버에 HTTP로 보냅니다.',bridge:'Client SSL로 복호화한 뒤 Server SSL로 별도 TLS 연결을 만듭니다.',pass:'TLS는 서버에서 종료합니다. BIG-IP는 암호화된 데이터를 전달합니다.'}[tls];
@@ -3032,29 +3181,38 @@ tmsh show net route</pre><p>실장비에서는 대상 VS와 Pool 이름을 지�
  }}
  const bad=dead||end||asym;
  const summary=dead?'장비 장애로 서비스 중단':end?'대상 서버 응답 없음':asym?'비대칭 반환으로 연결 실패':bypass?'직접 반환 · 경로 확인 필요':failover?'장비 B로 절체 · 신규 연결 성공':event==='recover'?'복구 후 신규 연결 성공':down?'WEB 02로 분산 성공':'정상 왕복';
- return {mobile,one,ip,inline,pair,dead,down,fault,adc,server,subnet,front,src,svc,bypass,asym,bad,summary,rows,points,path,tlsText};
+ return {mobile,one,ip,inline,pair,dead,down,fault,adc,server,front,src,svc,bypass,asym,bad,summary,rows,points,path,tlsText};
  }
  function diagram(m){
- const {mobile,one,ip,inline,pair,adc,down,fault,server,subnet,front,svc,points,path,bypass}=m;
+ const {mobile,one,ip,inline,pair,adc,down,fault,server,front,svc,points,path,bypass}=m;
  const nodes=[];
  const connect=(u,v)=>'<path d="'+path([u,v])+'" class="tl-wire"/>';
  function node(key,kind,title,addr,badge='',off=false,dim=false){
- const [x,y]=points[key],color=off?'#c52b40':dim?'#52657c':'#007961';
- const chip=badge?`<g transform="translate(0 -49)"><rect x="-46" y="-12" width="92" height="22" rx="11" fill="${off?'#ffe3e6':dim?'#e5ebf2':'#d2f5e9'}" stroke="${color}" stroke-opacity=".23"/><circle cx="-32" cy="-1" r="3.5" fill="${color}"/><text x="5" y="3.5" font-size="12" font-weight="780" fill="${color}">${badge}</text></g>`:'';
- nodes.push(`<g class="tl-device" data-node="${key}" role="button" aria-label="${title} 상세 정보" tabindex="0" transform="translate(${x} ${y})" text-anchor="middle"><rect class="tl-hit" x="-68" y="-39" width="136" height="71" rx="10"/>${chip}<g filter="url(#tl-shadow)" opacity="${off?.52:dim?.76:1}">${machine(kind,off)}</g>
- <g class="tl-label"><text y="${kind==='adc'?40:52}" font-size="16" font-weight="750" fill="#193654">${title}</text><text y="${kind==='adc'?58:70}" font-size="13.5" font-family="Consolas,monospace" fill="#455f7b">${addr}</text></g>
- ${off?'<circle cx="25" cy="-18" r="11" fill="#d33548"/><path d="M20 -23l10 10m0-10L20-13" stroke="white" stroke-width="2.5"/>':''}</g>`);
+ const [x,y]=points[key],active=kind==='adc'&&!off&&!dim,ink=off?'#ba3042':dim?'#697e98':active?'#fff':'#123f70';
+ const color=off?'#bd3049':dim?'#56667b':'#00775f',fill=active?'#13365c':off?'#fff0f2':'#fff';
+ const width=kind==='adc'?158:144;
+ const icon=kind==='router'?'<circle r="25"/>':'<rect x="-32" y="-23" width="64" height="46" rx="9"/>';
+ const small=addr.length>16?12:14;
+ const status=badge?`<g transform="translate(0 -43)"><circle cx="-32" r="3.5" fill="${color}"/><text x="6" y="4.2" font-size="12" fill="${color}" font-weight="750">${badge}</text></g>`:'';
+ nodes.push(`<g class="tl-device" data-node="${key}" role="button" aria-label="${title} 상세 정보" tabindex="0" transform="translate(${x} ${y})" text-anchor="middle">
+ <rect x="-${width/2}" y="-${badge?57:33}" width="${width}" height="${badge?129:105}" rx="10" fill="transparent" class="tl-hit"/>
+ <rect x="-${width/2}" y="26" width="${width}" height="46" rx="6" fill="#fbfcfe"/>
+ ${badge?'<rect x="-61" y="-55" width="122" height="26" rx="7" fill="#fbfcfe"/>':''}
+ ${status}<g fill="${fill}" stroke="${active?'#13365c':ink}" stroke-width="2">${icon}</g>
+ <path d="${drawings[kind]}" stroke="${ink}" stroke-width="2.4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+ <text y="45" font-size="16.5" font-weight="750" fill="#132e4b">${title}</text>
+ <text y="64" style="font:550 ${small}px Consolas,monospace" fill="#365475">${addr}</text></g>`);
  }
- node('c','client','Client','10.10.10.10');
- node('r','router','Router','20.20.20.1');
- node('x','switch',one?'공용 스위치':'서버 스위치',one?'VLAN 20':inline?'L2 BRIDGE':'VLAN 30');
+ node('c','client','Client',ipSet.client);
+ node('r','router','Gateway',ipSet.gateway);
+ node('x','switch',one?'공용 VLAN':inline?'L2 Bridge':'서버 VLAN','GW '+ipSet.serverGW);
  for(const k of pair?['a','b']:['a']){
  const failed=k==='a'&&fault;
  node(k,'adc','BIG-IP '+k.toUpperCase(),k===adc&&!failed?(ip?'Forwarding IP':'VIP '+front):failed?'OFFLINE':'HA PEER',failed?'DOWN':k===adc?'ACTIVE':'STANDBY',failed,k!==adc);
  }
  for(const k of ['s1','s2']){
  const failed=down&&k==='s1',active=k===server&&!m.dead;
- node(k,'server','WEB 0'+k[1],subnet+'1'+k[1],failed?'DOWN':ip&&k==='s2'?'미사용':active?'선택됨':'UP',failed,!active);
+ node(k,'server','WEB 0'+k[1],ipSet[k],failed?'DOWN':ip&&k==='s2'?'미사용':active?'선택됨':'UP',failed,!active);
  }
  let links=connect('c','r')+connect('x','s1')+connect('x','s2')+(one?connect('r','x'):'');
  for(const k of pair?['a','b']:['a'])links+=connect(k,'x')+(one?'':connect('r',k));
@@ -3062,7 +3220,7 @@ tmsh show net route</pre><p>실장비에서는 대상 VS와 Pool 이름을 지�
  if(pair)links+='<path d="'+(mobile&&!one||!mobile&&one?path(['a','b']):mobile?'M85 282V330':'M462 156V201')+'" stroke="#91a8c4" stroke-width="2" stroke-dasharray="4 5"/>';
  const zones=mobile?(one?[[6,142,157,327]]:[[30,150,430,149]]):one?[[315,21,372,137,'']]:[[347,17,230,330,'']];
  el('map').innerHTML=`<svg viewBox="${mobile?(one?'0 0 490 498':'0 0 490 615'):'0 0 968 394'}" role="group" aria-label="${options.layout[state.layout]} · ${m.summary} 네트워크 경로">${defs}
- ${zones.map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18" fill="#e4eefb" fill-opacity=".68" stroke="#b4cce5" stroke-dasharray="5 5"/>`).join('')}
+ ${zones.map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18" fill="#eef4fb" stroke="#abc1da" stroke-dasharray="5 5"/>`).join('')}
  <g fill="none">${links}</g>
  <g fill="none" stroke-linecap="round">${m.rows.map(r=>`<path class="tl-route" d="${r.d}" stroke="${colors[r.c]}" stroke-width="3.6"/>`).join('')}<path id="tl-tail" stroke-width="6"/></g>
  <g id="tl-direction"></g>${nodes.join('')}
@@ -3088,7 +3246,7 @@ tmsh show net route</pre><p>실장비에서는 대상 VS와 Pool 이름을 지�
    const a=activePath.getPointAtLength(len*t),b=activePath.getPointAtLength(len*t+1);
    return '<path transform="translate('+a.x+' '+a.y+') rotate('+Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI+')" d="M-7 -6 L6 0 -7 6 -4 0Z" fill="'+color+'" stroke="white" stroke-width="1.1"/>';
  }).join('');
- el('hud').innerHTML='<span>'+options.layout[state.layout]+' <i>/</i> '+options.vs[state.vs]+'</span><b style="color:'+color+'">'+r.from+' → '+r.to+'　·　'+r.type+'</b>';
+ el('hud').innerHTML='<span>'+options.layout[state.layout]+' <i>/</i> '+options.vs[state.vs]+' <i>/</i> Self '+ipSet.self+'</span><b style="color:'+color+'">'+r.from+' → '+r.to+'　·　'+r.type+'</b>';
  
  el('story').style.setProperty('--flow',color);
  el('story').innerHTML=`<div><b>STEP 0${step+1}</b>　<strong>${r.title}</strong></div><p>${r.body}</p><code>${r.source==='—'?r.from+' → '+r.to:r.source+'　→　'+r.destination}　·　${r.type}</code>`;
@@ -3119,22 +3277,26 @@ tmsh show net route</pre><p>실장비에서는 대상 VS와 Pool 이름을 지�
  if(state.event==='fail'&&state.ha==='pair')state.owner='b';
  if(state.event==='ok')state.owner='a';
  if(state.vs==='ip')state.member='1';
+ syncAddress();updateConfig();
  const m=compute();items=m.rows;
- if(m.inline)state.gw='f5';step=0;ratio=0;
+ step=0;ratio=0;
  lab.querySelectorAll('[data-set]').forEach(s=>{s.value=state[s.dataset.set]});
  el('tls').disabled=state.vs!=='std';
- el('gw').disabled=state.snat!=='none'||m.inline;
- if(el('gw').disabled)el('gw').value='f5';
+ el('gw').disabled=m.inline;
+ if(m.inline)el('gw').value='router';
  lab.querySelectorAll('[data-option]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.value===state[b.dataset.option])));
  lab.querySelectorAll('[data-preset]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.preset===chosen)));
  el('hint').textContent=(state.vs!=='std'?'이 VS는 TLS를 종료하지 않습니다. ':'')+(m.inline?'서버와 라우터 사이의 L2 브리지로 반환 경로를 고정합니다.':state.snat==='none'?'서버의 반환 경로를 바꿔 응답이 VIP로 돌아오는지 확인하세요.':'SNAT로 응답이 BIG-IP에 돌아옵니다. None을 선택하면 반환 경로를 바꿀 수 있습니다.');
+ const invalid=addressErrors(ipSet).length>0;
+ lab.classList.toggle('tl-invalid',invalid);
+ if(invalid){play(false);return}
  diagram(m);
  el('result').className=m.bad?'tl-error':m.bypass?'tl-check':'';
  el('result').innerHTML=`<div><small>예상 결과</small><strong>${m.summary}</strong></div><div><small>처리 장비</small><strong>${m.dead?'없음':'BIG-IP '+m.adc.toUpperCase()}</strong></div><div><small>${m.ip?'라우팅 대상':'선택 멤버'}</small><strong>${m.dead?'—':'WEB 0'+m.server[1]+(m.down&&m.ip?' · DOWN':'')}</strong></div><div><small>서버가 보는 출발지</small><strong>${m.dead||m.ip&&m.down?'—':m.src}</strong></div>${m.asym?'<button data-op="fix">Automap 적용</button>':''}`;
  el('table').innerHTML=items.map((r,i)=>`<tr data-row="${i}"><td><button data-index="${i}" aria-label="${i+1}단계 보기">0${i+1}</button></td><td>${r.from} → ${r.to}</td><td><code>${r.source}</code></td><td><code>${r.destination}</code></td><td>${r.type}</td><td style="color:${colors[r.c]}">${r.op}</td></tr>`).join('');
- el('notes').innerHTML=`<p><b>${options.layout[state.layout]}</b>　${m.one?'클라이언트 측 라우터와 서버가 공용 VLAN에 연결됩니다. BIG-IP를 반환 경로에 넣거나 SNAT를 사용해야 VIP 응답이 유지됩니다.':m.inline?'VLAN 그룹을 이용한 L2 인라인 예시입니다. 동일 IP 대역에서 물리 경로를 강제하며 별도 우회 링크는 없습니다.':'외부 VLAN 20과 내부 VLAN 30을 분리합니다. 라우터 경유 선택 시 내부망에서 외부 라우터로 가는 별도 경로가 있다고 가정합니다.'}</p>
+ el('notes').innerHTML=`<p><b>${options.layout[state.layout]}</b>　${m.one?'클라이언트 측 라우터와 서버가 공용 VLAN에 연결됩니다. BIG-IP를 반환 경로에 넣거나 SNAT를 사용해야 VIP 응답이 유지됩니다.':m.inline?'VLAN 그룹을 이용한 L2 인라인 예시입니다. 동일 IP 대역에서 물리 경로를 강제하며 별도 우회 링크는 없습니다.':'외부 VLAN과 내부 VLAN을 분리합니다. 라우터 경유 선택 시 내부망에서 외부 라우터로 가는 별도 경로가 있다고 가정합니다.'}</p>
  <p><b>${options.vs[state.vs]} · ${options.tls[state.tls]}</b>　${m.tlsText} ${m.ip?'목적지 변환 없이 WEB 01로 라우팅합니다.':'풀은 Round Robin이며 지속성, OneConnect와 재시도는 제외했습니다. 새 연결을 누르면 다음 가용 멤버를 선택합니다.'}</p>
- <p><b>주소 변환</b>　Automap은 서버 측 ${m.pair?'Floating ':''}Self IP ${m.subnet}254, SNAT Pool은 ${m.subnet}200을 사용합니다. 포트는 설명용 예시이며 실제 할당은 포트 보존 정책과 연결 상태에 따라 달라집니다.</p>
+ <p><b>주소 변환</b>　Automap은 서버 측 ${m.pair?'Floating ':''}Self IP ${ipSet.self}, SNAT Pool은 ${ipSet.nat}을 사용합니다. 포트는 설명용 예시이며 실제 할당은 포트 보존 정책과 연결 상태에 따라 달라집니다.</p>
  <p><b>장애 가정</b>　상태 확인과 장애 감지가 끝난 뒤의 신규 연결을 추적합니다. HA는 설정 동기화 완료, 자동 원복 꺼짐, 연결 미러링 미사용을 가정합니다. A 복구 후 자동으로 B에서 A로 이동하지 않습니다. 기존 연결은 끊길 수 있습니다.</p>
  <p>교육용 논리 흐름입니다. 실제 트래픽을 송신하지 않으며 TCP 핸드셰이크, ARP, 실제 절체 시간은 재현하지 않습니다. 애니메이션 속도는 네트워크 지연과 무관합니다.</p>`;
  focusStep();play(start&&!matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -3145,18 +3307,28 @@ tmsh show net route</pre><p>실장비에서는 대상 VS와 Pool 이름을 지�
  if(v==='recover'){state.owner=state.event==='fail'&&state.ha==='pair'?'b':state.owner;state.member='1'}
  else state.member='1';
  }
- state[k]=v;if(k==='snat'&&v!=='none')state.gw='f5';if(k==='event'&&v==='ok')state.owner='a';chosen=-1;render(true)
+ state[k]=v;if(k==='event'&&v==='ok')state.owner='a';chosen=-1;render(true)
  }
- lab.onchange=e=>{const k=e.target.dataset.set;if(k)change(k,e.target.value)};
+ lab.oninput=e=>{
+ const k=e.target.dataset.local;
+ if(k&&Object.hasOwn(labels,k)){
+  dirty=true;play(false);el('iperror').textContent='편집 중입니다. 주소 적용을 누르면 구성도에 반영됩니다.';
+  if(k==='self'&&state.gw==='f5'&&state.layout!=='inline'&&el('serverGW').value===ipSet.self)el('serverGW').dataset.follow='yes';
+  if(k==='serverGW')delete el('serverGW').dataset.follow;
+  if(k==='self'&&el('serverGW').dataset.follow)el('serverGW').value=e.target.value;
+ }
+ if(k||e.target===el('createSelf')||e.target===el('route'))updateConfig();
+ };
+ lab.onchange=e=>{const k=e.target.dataset.set;if(k){const value=e.target.value;if(dirty&&!commitAddresses()){e.target.value=state[k];return}change(k,value)}};
  el('progress').oninput=e=>{const n=+e.target.value*items.length/1000;seek(Math.floor(n),n===items.length?1:n%1)};
  function inspect(key){
  const m=compute(), info=el('inspect'),n=state.snat==='none',i=key==='s1'?1:2;
  const isAdc=key==='a'||key==='b',status=key==='a'&&m.fault?'Down':key===m.adc?'Active':'Standby';
- const target='WEB 0'+i,ip=m.subnet+'1'+i,failed=i===1&&m.down;
+ const target='WEB 0'+i,ip=ipSet['s'+i],failed=i===1&&m.down;
  const lines={
- c:['Client · 10.10.10.10','접속 대상 '+m.front+':443 · 임시 포트 '+(52104+connection)+' · '+(m.ip?'실제 서버로 접속합니다.':'클라이언트는 응답 출발지로 VIP를 기대합니다.')],
- r:['Router · 20.20.20.1',m.bypass?'서버 반환 패킷을 BIG-IP에 전달하지 않고 클라이언트로 라우팅합니다.':'클라이언트 대역과 서비스망을 연결합니다. 응답은 BIG-IP를 거쳐 돌아옵니다.'],
- x:[m.one?'공용 스위치 · VLAN 20':m.inline?'서버 스위치 · L2 브리지':'서버 스위치 · VLAN 30',m.one?'한 VLAN에서 VIP 수신과 서버 전달이 모두 이뤄집니다.':m.inline?'같은 IP 대역의 양쪽 VLAN을 브리지로 연결해 왕복 경로를 강제합니다.':'외부망 20.20.20.0/24와 분리된 서버망 30.30.30.0/24입니다.']
+ c:['Client · '+ipSet.client,'접속 대상 '+m.front+':443 · 임시 포트 '+(52104+connection)+' · '+(m.ip?'실제 서버로 접속합니다.':'클라이언트는 응답 출발지로 VIP를 기대합니다.')],
+ r:['Gateway · '+ipSet.gateway,m.bypass?'서버 반환 패킷을 BIG-IP에 전달하지 않고 클라이언트로 라우팅합니다.':'클라이언트 대역과 서비스망을 연결합니다. 응답은 BIG-IP를 거쳐 돌아옵니다.'],
+ x:['서버 GW · '+ipSet.serverGW,m.one?'한 VLAN에서 VIP 수신과 서버 전달이 모두 이뤄집니다.':m.inline?'같은 IP 대역의 양쪽 VLAN을 브리지로 연결해 왕복 경로를 강제합니다.':'외부 Self IP '+ipSet.outside+'와 내부 Self IP '+ipSet.self+'를 사용합니다.']
  };
  const [title,detail]=lines[key]||(isAdc?['BIG-IP '+key.toUpperCase()+' · '+status,status==='Active'?options.vs[state.vs]+' · '+options.snat[state.snat]+' · '+m.tlsText:status==='Down'?'장애로 신규 요청을 처리하지 않습니다.':'대기 장비입니다. 활성 장비 장애 시 트래픽 그룹을 인계합니다.']:[target+' · '+ip+':'+(state.tls==='off'?'80':'443'),failed?'상태 확인 실패 · 서비스 중단':m.ip&&i===2?'Forwarding (IP) 예시에서는 WEB 01만 대상입니다.':(m.server===key&&!m.dead?'현재 요청이 도달하는 서버입니다. ':'현재 연결은 이 서버를 사용하지 않습니다. ')+(n?'SNAT가 없어 원본 클라이언트 IP를 봅니다.':'SNAT 사용 시 출발지는 '+m.src+'입니다.')]);
  info.innerHTML='<div><strong>'+title+'</strong><p>'+detail+'</p></div><button data-op="dismiss" aria-label="세부 정보 닫기">×</button>';info.hidden=false;
@@ -3167,9 +3339,17 @@ tmsh show net route</pre><p>실장비에서는 대상 VS와 Pool 이름을 지�
  const tr=e.target.closest('[data-row]');if(tr){seek(+tr.dataset.row,.5);return}
  const b=e.target.closest('button');if(!b)return;
  const d=b.dataset;
+ if(d.tab!==undefined){tab=Number(d.tab);updateConfig();return}
+ if(d.op==='edit'){el('editor').open=true;el('editor').scrollIntoView({block:'start'});return}
+ if(d.op==='tmsh'){el('configbox').scrollIntoView({block:'start'});return}
+ if(d.op==='examples'){for(const k in custom)delete custom[k];state.gw='f5';render();return}
+ if(d.op==='apply'){commitAddresses();return}
+ if(d.op==='copy'){try{await navigator.clipboard.writeText(el('code').textContent);el('copied').textContent='복사했습니다.'}catch{const range=document.createRange();range.selectNodeContents(el('code'));getSelection().removeAllRanges();getSelection().addRange(range);el('copied').textContent='선택한 명령을 직접 복사하세요.'}return}
+ if(d.op==='download'){const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([el('code').textContent+'\n'],{type:'text/plain'}));link.download='BIGIP-'+state.layout+'-'+(tab+1)+'.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),10000);return}
+ if(dirty&&d.op!=='reset'&&(d.preset!==undefined||d.option||['share','fix','new'].includes(d.op))&&!commitAddresses())return;
  if(d.option)return change(d.option,d.value);
  if(d.preset!==undefined||d.op==='reset'){
- connection=0;chosen=+(d.preset||0);state={...defaults,...presets[chosen]};render(true);return
+ if(d.op==='reset'){for(const k in custom)delete custom[k];for(const k in cfgDefaults)el(k).value=cfgDefaults[k];for(const k of ['include','createSelf','route'])el(k).checked=false;tab=1} connection=0;chosen=+(d.preset||0);state={...defaults,...presets[chosen]};render(true);return
  }
  switch(d.op){
  case 'dismiss':el('inspect').hidden=true;break;
@@ -3182,15 +3362,16 @@ tmsh show net route</pre><p>실장비에서는 대상 VS와 Pool 이름을 지�
  case 'fix':change('snat','auto');break;
  case 'expand':lab.classList.toggle('tl-full');b.title=lab.classList.contains('tl-full')?'확대 종료':'화면 확대';b.setAttribute('aria-label',b.title);lab.scrollTop=0;break;
  case 'share':{
- const link=location.href.split('#')[0]+'#traffic/'+new URLSearchParams({...state,connection});
- try{await navigator.clipboard.writeText(link);notify('구성 링크를 복사했습니다.')}catch{prompt('구성 링크를 복사하세요.',link)}break;
+ const include=el('include').checked;
+ const link=location.href.split('#')[0]+'#traffic/'+new URLSearchParams({...state,connection,...(include?custom:{})});
+ try{await navigator.clipboard.writeText(link);notify(include?'IP 포함 구성 링크를 복사했습니다.':'입력 IP와 프로파일을 제외한 링크를 복사했습니다.')}catch{prompt('구성 링크를 복사하세요.',link)}break;
  }
  }
  };
  const escFull=e=>{if(e.key==='Escape'&&lab.classList.contains('tl-full'))lab.querySelector('[data-op="expand"]').click()};
  document.addEventListener('keydown',escFull);
  window.addEventListener('hashchange',()=>{cancelAnimationFrame(frame);compact.removeEventListener('change',resizeScene);document.removeEventListener('keydown',escFull);lab.classList.remove('tl-full')},{once:true});
- const resizeScene=()=>{diagram(compute());focusStep()};
+ const resizeScene=()=>{if(!addressErrors(ipSet).length){diagram(compute());focusStep()}};
  compact.addEventListener('change',resizeScene);
  connection=Math.min(3999,Math.abs(parseInt(parsed.get('connection'),10)||0));
  chosen=params?-1:0;
