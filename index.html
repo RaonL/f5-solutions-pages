@@ -9,9 +9,9 @@
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="field.webp?v=adsp-1228" as="image">
-<link rel="stylesheet" href="style.css?v=platform-lab-1">
+<link rel="stylesheet" href="style.css?v=ai-guides-1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<script defer src="app.js?v=platform-lab-1"></script>
+<script defer src="app.js?v=ai-guides-1"></script>
 </head>
 <body>
 <a href="#main" class="skip">본문으로 이동</a>
@@ -49,17 +49,7 @@
   </section>
   <div class="wrap main">
     <div id="hubTrail" hidden></div>
-    <div id="catalog">
-      <div class="category-row" id="filter-row">
-        <div class="filters" id="filters" role="group" aria-label="제품군"></div>
-      </div>
-      <a id="xc-intro" href="#product/xc-overview" hidden><span>F5 Distributed Cloud</span><b>XC 전체 소개와 도입 전후 비교 <i data-icon="arrow"></i></b></a>
-      <div id="ai-jump" role="group" aria-label="AI 탭 바로가기" hidden>
-        <button type="button" data-ai-jump="ai-overview"><i data-icon="shield"></i>AI 보안</button>
-        <button type="button" data-ai-jump="ai-sec-guide"><i data-icon="layers"></i>보안 설계</button>
-        <button type="button" data-ai-jump="ai-delivery"><i data-icon="network"></i>AI 딜리버리</button>
-        <button type="button" data-ai-jump="results">제품 목록 <i data-icon="down"></i></button>
-      </div>
+    <div id="ai-guides" hidden>
       <svg class="ai-defs" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <g id="ai-person" class="ai-art">
@@ -442,6 +432,13 @@
           </section>
         </div>
       </section>
+      <a class="btn ai-catalog-link" href="#explore/ai"><i data-icon="grid"></i> AI 제품 목록</a>
+    </div>
+    <div id="catalog">
+      <div class="category-row" id="filter-row">
+        <div class="filters" id="filters" role="group" aria-label="제품군"></div>
+      </div>
+      <a id="xc-intro" href="#product/xc-overview" hidden><span>F5 Distributed Cloud</span><b>XC 전체 소개와 도입 전후 비교 <i data-icon="arrow"></i></b></a>
       <div id="case-results" hidden></div>
       <div class="tools" id="results">
         <h2 tabindex="-1" id="heading" aria-live="polite"></h2>

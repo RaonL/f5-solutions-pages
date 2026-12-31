@@ -5957,10 +5957,10 @@ function updateCounts(){
    b.setAttribute('aria-pressed',selected);
    if(b.classList.contains('btn'))b.innerHTML=icon(selected?'check':'plus')+(selected?'비교 해제':'비교 추가')
  });
- $('tray').hidden=!chosen.length||page==='compare'||page==='cases'||page==='hardware'||page==='re-ce'||page==='owasp'||page==='api-ops'||page==='api-intro'||page==='api-compare'||page==='xc-packages'||page==='ssl-lab'||page==='traffic'||page==='cert'||page==='tmsh';
+ $('tray').hidden=!chosen.length||!['explore','saved'].includes(page);
  $('tray').innerHTML=`<div class="tray-info"><strong>비교 선택 ${chosen.length} / 3</strong>${chosen.map(id=>`<button data-compare="${id}" aria-label="${esc(byId.get(id).name)} 비교 해제">${esc(byId.get(id).name)} ${icon('x')}</button>`).join('')}</div><a class="btn primary" href="#compare">비교하기 ${icon('arrow')}</a>`
 }
-// AI security overview is an illustration in the catalog, not a product slot.
+// Standalone AI guides share the existing diagram anchors and deep links.
 const aiMap=$('ai-overview');
 function expandAI(open){
  $('ai-fold').setAttribute('aria-expanded',String(open));
@@ -6062,23 +6062,6 @@ dlMap.querySelector('.ai-topology').onclick=e=>{
  const marker=e.target.closest('[data-badge]');
  if(marker)selectDelivery(marker.dataset.badge,false,marker.dataset.badge==='5'?marker.closest('[data-link]').dataset.link:undefined);
 };
-all('#ai-jump [data-ai-jump]').forEach(b=>b.onclick=()=>{
- const target=$(b.dataset.aiJump);
- if(target===$('ai-sec-guide'))history.replaceState(null,'',aiDesign.path(target.dataset.topic||'scope'));
- if(target===dlMap)expandDelivery(true);
- if(target===aiMap)expandAI(true);
- if(target===dlMap||target===aiMap){
-   const url=target===dlMap?deliveryHash():aiMapHash(aiMap.dataset.focus);
-   history.replaceState(null,'',url);
- }
- target.scrollIntoView({block:'start'});
- (target.querySelector('h2')||target).focus({preventScroll:true});
-});
-function showAIOverview(enabled){
- aiMap.hidden=dlMap.hidden=$('ai-sec-guide').hidden=$('ai-jump').hidden=!enabled;
- if(enabled&&!$('ai-sec-guide').dataset.topic)aiDesign.render('scope');
- if(!enabled&&/^#ai-(overview|delivery)(?:\/|$)/.test(location.hash))history.replaceState(null,'','#explore');
-}
 
 function catalog(){
  const favorites=page==='saved';
@@ -6114,7 +6097,6 @@ function catalog(){
    return `<button data-filter="${id}" data-cat="${id}" aria-pressed="${category===id}">${id==='all'?'':'<span class="dot"></span>'}${id==='ai'?'AI 보안 · 딜리버리':label}<small>${count}</small></button>`
  }).join('');
  $('filters').scrollLeft=oldScroll;
- showAIOverview(!favorites&&category==='ai'&&!tokens.length);
  const filtered=results.filter(p=>category==='all'||p.category===category);
  const cmp=(a,b)=>a.name.localeCompare(b.name,'en');
  if($('sort').value==='standard'&&tokens.some(t=>['pqc','양자','양자내성','양자내성암호','mlkem','x25519mlkem768'].includes(t)))filtered.sort((a,b)=>Number(b.id==='pqc')-Number(a.id==='pqc'));
@@ -6296,16 +6278,18 @@ adspView.addEventListener('click',e=>{
 // One directory for the navigation, document search and guide bookmarks.
 const hubGroups=[
  ['guides','기술 가이드',[
- ['기초 개념',[
+ ['API 기초 및 운영',[
  ['api-intro','API란?','요청과 응답으로 이해하는 API','code','intro-nav','api-intro-template'],
- ['owasp','OWASP API Top 10','주요 위협과 방어 방법','shield','ow-nav','owasp-template']]],
- ['아키텍처 및 구축',[
+ ['owasp','OWASP API Top 10','주요 위협과 방어 방법','shield','ow-nav','owasp-template'],
+ ['api-ops','API 운영 가이드','Local Edition 자산 관리와 명세 갱신','file','ops-nav','ops-template']]],
+ ['XC 아키텍처 및 구축',[
  ['re-ce','RE·CE 구축 방안','환경별 배포 구조와 선택 기준','network','','edge-template'],
  ['re-ce/ce-discovery','CE 단독 API Discovery','인라인 구축과 검증 절차','layers','','ce-discovery-template'],
  ['re-ce/ce-oob','CE Out-of-Band','복제 트래픽 분석 · Early Access','activity','','ce-oob-template']]],
- ['보안 및 운영',[
- ['ai-overview/guide','AI 보안 설계 가이드','Guardrails · 한국어 PII · RAG · MCP · DLP','ai'],
- ['api-ops','API 운영 가이드','Local Edition 자산 관리와 명세 갱신','file','ops-nav','ops-template']]]]],
+ ['AI 보안 · 딜리버리',[
+ ['ai-overview','AI 보안','AI 구성 요소와 위험 영역','shield'],
+ ['ai-overview/guide','보안 설계','Guardrails · PII · RAG · MCP · DLP','layers'],
+ ['ai-delivery','AI 딜리버리','학습·추론 경로와 F5 제품 배치','network']]]]],
  ['comparisons','솔루션 비교',[
  ['패키지와 제품',[
  ['xc-packages','XC 패키지 비교','Essentials와 Enterprise 제공 범위','cloud'],
@@ -6382,7 +6366,11 @@ function hubTrail(){
  const key=location.hash.slice(1),bar=$('hubTrail');
  const doc=hubDocs.find(d=>d.url===key)||hubDocs.find(d=>d.url.includes('/')&&key.startsWith(d.url+'/'))||hubDocs.find(d=>d.url===page);
  for(const b of hubNav.querySelectorAll('button'))b.classList.toggle('active',b.id==='open-'+doc?.id);
- for(const a of hubNav.querySelectorAll('.hubPanel a'))a.classList.toggle('active',a.getAttribute('href')===doc?.href);
+ for(const a of hubNav.querySelectorAll('.hubPanel a')){
+   const active=a.getAttribute('href')===doc?.href;
+   a.classList.toggle('active',active);
+   if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+ }
  bar.hidden=page==='explore';
  if(bar.hidden){bar.replaceChildren();return}
  const name=doc?.title||(page==='saved'?'저장함':'도입 시나리오');
@@ -6400,7 +6388,7 @@ function hubMatches(box,tokens,favorites){
  if(!favorites&&!tokens.length)return;
  for(const d of hubDocs){
    if(favorites&&!hubSaved.includes(d.url))continue;
-   const base=norm(d.title+d.desc+d.label+(d.url==='ssl-lab'?' SSL 디크립션 패킷 캡처 복호화 tcpdump Wireshark Bridging TLS':d.url==='traffic'?' 트래픽 시뮬레이터 traffic simulator LTM SNAT Automap One-arm Two-arm inline TLS HA 패킷 절체 비대칭 라우팅':d.url==='cert'?' 인증서 유효기간 단축 분석 PEM DER CER CRT 47일 SSL X509 ACME 도메인 갱신':d.url==='tmsh'?' CLI 티엠쉘 초기구축 컨피그 configuration config DNS NTP route VS VLAN 관리 IP self pool virtual server SNAT UCS 백업 설정 저장':'')+(d.url==='xc-packages'?' 월 요청량 CDN GSLB DNS WAF JWT 민감정보 스키마 검증 API Testing API Discovery DDoS 컴플라이언스 로그':''));
+   const base=norm(d.title+d.desc+d.label+(d.url==='ai-overview/guide'?' AI 보안 설계 가이드 한국어 PII':d.url==='ai-delivery'?' AI Delivery S3 스토리지':d.url==='ai-overview'?' AI Security':'')+(d.url==='ssl-lab'?' SSL 디크립션 패킷 캡처 복호화 tcpdump Wireshark Bridging TLS':d.url==='traffic'?' 트래픽 시뮬레이터 traffic simulator LTM SNAT Automap One-arm Two-arm inline TLS HA 패킷 절체 비대칭 라우팅':d.url==='cert'?' 인증서 유효기간 단축 분석 PEM DER CER CRT 47일 SSL X509 ACME 도메인 갱신':d.url==='tmsh'?' CLI 티엠쉘 초기구축 컨피그 configuration config DNS NTP route VS VLAN 관리 IP self pool virtual server SNAT UCS 백업 설정 저장':'')+(d.url==='xc-packages'?' 월 요청량 CDN GSLB DNS WAF JWT 민감정보 스키마 검증 API Testing API Discovery DDoS 컴플라이언스 로그':''));
    const match=tokens.every(t=>base.includes(t));
    const section=!match&&d.chapters.find(c=>tokens.every(t=>base.includes(t)||c.body.includes(t)));
    if(!match&&!section)continue;
@@ -6486,49 +6474,53 @@ function route(){
  }
  const closing=$('detail').open;
  if(closing){resetToast();$('detail').close();fromDialog=false}
- page=['ssl-lab','traffic','cert','tmsh','xc-packages','cases','saved','compare','hardware','re-ce','owasp','api-ops','api-intro','api-compare'].includes(path)?path:'explore';
+ const aiPage=path==='ai-overview'||path==='ai-delivery';
+ const designRoute=path==='ai-overview'&&params==='guide';
+ const aiList=path==='explore'&&params==='ai';
+ page=designRoute?'ai-overview/guide':aiPage?path:['ssl-lab','traffic','cert','tmsh','xc-packages','cases','saved','compare','hardware','re-ce','owasp','api-ops','api-intro','api-compare'].includes(path)?path:'explore';
  if(page==='compare'&&params&&!closing){
    chosen=validIds(params.split(',')).slice(0,3);write('compare',chosen);
  }
  if(page==='compare')syncCompareURL();
- document.title=({explore:'F5 솔루션 가이드',cases:'도입 시나리오',hardware:'장비 간단 스펙','re-ce':'RE·CE 구축 방안',saved:'저장함',compare:'솔루션 비교'})[page]+' | F5 Solution Hub';
+ document.title=({explore:'F5 솔루션 가이드','ai-overview':'AI 보안','ai-overview/guide':'AI 보안 설계 가이드','ai-delivery':'AI 딜리버리',cases:'도입 시나리오',hardware:'장비 간단 스펙','re-ce':'RE·CE 구축 방안',saved:'저장함',compare:'솔루션 비교'})[page]+' | F5 Solution Hub';
  const browsing=page==='explore'||page==='saved';
- $('hero').hidden=page!=='explore';$('catalog').hidden=!browsing;$('page').hidden=browsing;
+ $('hero').hidden=page!=='explore';$('catalog').hidden=!browsing;$('page').hidden=browsing||aiPage;
+ $('ai-guides').hidden=!aiPage;aiMap.hidden=page!=='ai-overview';dlMap.hidden=page!=='ai-delivery';$('ai-sec-guide').hidden=!designRoute;
  all('[data-page]').forEach(el=>el.dataset.page===page?el.setAttribute('aria-current','page'):el.removeAttribute('aria-current'));
- if(!closing){category='all';limit=12;query='';$('q').value='';$('filters').scrollLeft=0}
- const aiPage=path==='ai-overview'||path==='ai-delivery';
- const designRoute=path==='ai-overview'&&params==='guide';
- if(designRoute)aiDesign.render(scenario);
- if(aiPage){
-   category='ai';query='';$('q').value='';
-   if(path==='ai-delivery'){
-     if(!closing)expandDelivery(true);
-     highlightDelivery(params,scenario);
-   }else{
-     if(!closing)expandAI(true);
-     highlightAI(/^[1-4]$/.test(params)?params:'');
-   }
- }
- if(page==='ssl-lab')sslLab();else if(page==='traffic')trafficLab(params==='lab'?sslContext?.params:params);else if(page==='cert'||page==='tmsh')engineeringTool(page);else if(page==='xc-packages')xcPackages();else if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else if(page==='api-intro'||page==='api-compare')edgeGuide(params,scenario,false,false,page);else if(page==='api-ops')edgeGuide(params,scenario,false,true);else if(page==='owasp')edgeGuide(params,scenario,true);else if(page==='re-ce')edgeGuide(params,scenario);else compare();
+ if(!closing){category=aiList?'ai':'all';limit=12;query='';$('q').value='';$('filters').scrollLeft=0}
+ if(designRoute){
+   if(!closing||!$('ai-sec-guide').dataset.topic)aiDesign.render(scenario);
+ }else if(page==='ai-delivery'){
+   if(!closing)expandDelivery(true);
+   highlightDelivery(params,scenario);
+ }else if(page==='ai-overview'){
+   if(!closing)expandAI(true);
+   highlightAI(/^[1-4]$/.test(params)?params:'');
+ }else if(page==='ssl-lab')sslLab();else if(page==='traffic')trafficLab(params==='lab'?sslContext?.params:params);else if(page==='cert'||page==='tmsh')engineeringTool(page);else if(page==='xc-packages')xcPackages();else if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else if(page==='api-intro'||page==='api-compare')edgeGuide(params,scenario,false,false,page);else if(page==='api-ops')edgeGuide(params,scenario,false,true);else if(page==='owasp')edgeGuide(params,scenario,true);else if(page==='re-ce')edgeGuide(params,scenario);else compare();
  updateCounts();
  hubTrail();
- if(designRoute){
-   $('ai-sec-guide').scrollIntoView({block:'start'});
-   if(!closing)$('ai-sec-guide').querySelector('[aria-current]')?.focus({preventScroll:true});
- }else if(!closing&&aiPage){
-   if(path==='ai-delivery')(storage.hidden?dlMap:storage).scrollIntoView({block:'start'});
-   else{
-     $('filter-row').scrollIntoView({block:'start'});
+ if(!closing){
+   if(aiList){
+     jump();
      document.querySelector('[data-filter="ai"]').scrollIntoView({block:'nearest',inline:'nearest'});
+   }else{
+     const showStorage=page==='ai-delivery'&&!storage.hidden;
+     if(showStorage)storage.scrollIntoView({block:'start'});
+     else window.scrollTo(0,0);
+     if(aiPage){
+       const title=designRoute?$('ais-title'):page==='ai-overview'?$('ai-map-title'):showStorage?$('s3-title'):$('dl-title');
+       const topic=designRoute&&scenario&&$('ai-sec-guide').querySelector('[aria-current]');
+       (topic||title).focus({preventScroll:true});
+     }
    }
- }else if(!closing)window.scrollTo(0,0);
- if(closing && referrerEl && !designRoute){
+ }
+ if(closing && referrerEl){
    const target=referrerEl.getClientRects().length?referrerEl:all(guideSelector).find(el=>el.href===referrerEl.href && el.getClientRects().length);
    target?.focus({preventScroll:true});
  }
 }
 let referrerEl;
-function search(s){query=s;if($('q').value!==s)$('q').value=s;category='all';$('filters').scrollLeft=0;limit=12;catalog()}
+function search(s){if(location.hash==='#explore/ai')history.replaceState(null,'','#explore');query=s;if($('q').value!==s)$('q').value=s;category='all';$('filters').scrollLeft=0;limit=12;catalog()}
 function jump(){ if(!$('case-results').hidden){$('case-results').scrollIntoView({block:'center'});return} $('filter-row').scrollIntoView({block:'start'});$('heading').focus({preventScroll:true}) }
 async function copy(url){
  try{await navigator.clipboard.writeText(url);notify('링크를 복사했습니다.')}
@@ -6561,15 +6553,13 @@ document.addEventListener('click',e=>{
  if(d.zoom!==undefined)Brochure.zoom(Number(d.zoom));
  if(d.filter){
    category=d.filter;limit=12;
-   if(category==='ai'&&page==='explore'&&!query.trim()){
-     expandAI(true);highlightAI('');
-     expandDelivery(true);highlightDelivery('');
-     history.replaceState(null,'',aiMapHash(''));
+   if(page==='explore'&&!query.trim()){
+     if(category==='ai')history.replaceState(null,'','#explore/ai');
+     else if(location.hash==='#explore/ai')history.replaceState(null,'','#explore');
    }
    catalog();
    const active=document.querySelector('[data-filter][aria-pressed=true]');
    active.focus({preventScroll:true});
-   if(!aiMap.hidden)$('filter-row').scrollIntoView({block:'start'});
    if(innerWidth<=940)active.scrollIntoView({block:'nearest',inline:'nearest'});
  }
  if(d.view){view=d.view;write('view',view);catalog()}

@@ -637,10 +637,8 @@ td:last-child{border-right:none}tr:last-child>*{border-bottom:none}.compare-item
 }
 
 /* Delivery and security share the symbols and numbered legend. */
-#ai-jump{display:flex;gap:20px;align-items:center;margin:18px 2px -6px;color:#49358e}
-#ai-jump button{gap:6px;min-height:34px;font-size:14px;font-weight:650}
-#ai-jump button:last-child{margin-left:auto;color:var(--sub)}
-#ai-jump button:hover,.dl-references a:hover{text-decoration:underline;text-underline-offset:4px}
+.ai-catalog-link{margin-top:18px;color:#49358e}
+.dl-references a:hover{text-decoration:underline;text-underline-offset:4px}
 #ai-delivery .ai-key{grid-template-rows:repeat(5,auto)}
 #ai-delivery .ai-zone{padding-block:11px}
 #ai-delivery .z5{--zone:#9b510b;--pale:#ffd295}
@@ -675,8 +673,6 @@ td:last-child{border-right:none}tr:last-child>*{border-bottom:none}.compare-item
  #ai-delivery .ai-zone:last-child{grid-column:1/-1;border-bottom-left-radius:inherit}
 }
 @media(max-width:660px){
- #ai-jump{gap:12px;margin:12px 0 -4px}
- #ai-jump button{font-size:13px;gap:4px}
  #ai-delivery .ai-topology{margin:10px 4px 4px}
  #ai-delivery .ai-stage-bar{flex-direction:column;align-items:flex-start;gap:7px}
  .dl-modes{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}
@@ -685,11 +681,10 @@ td:last-child{border-right:none}tr:last-child>*{border-bottom:none}.compare-item
  .dl-line{stroke-width:1.95}
 }
 @media(max-width:365px){
- #ai-jump button svg{display:none}
  .dl-references span{display:none}
 }
 @media print{
- #ai-jump{display:none}
+ .ai-catalog-link{display:none}
  #ai-delivery .ai-zone:last-child{grid-column:1/-1}
  #ai-delivery .ai-key{grid-template-rows:auto auto auto}
 }
@@ -789,6 +784,7 @@ td:last-child{border-right:none}tr:last-child>*{border-bottom:none}.compare-item
 .hubPanel b .ic{width:14px;height:14px;vertical-align:middle;margin-left:5px}
 .hubPanel small{display:block;font-size:14px;color:#52667e;margin-top:3px;font-weight:500;word-break:keep-all}
 .hubPanel em{display:inline-block;margin-left:6px;font:700 10px/17px Geist,sans-serif;color:#9f1734;background:#ffebef;border-radius:5px;padding:0 5px;vertical-align:middle}
+#hubTrail:has(+ #ai-guides:not([hidden])){padding-top:16px}
 #hubTrail{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 18px;font-size:13px;color:#425571;line-height:1.65}
 #hubTrail button,#hubTrail a{color:#135876;background:none;padding:0;font-weight:660}
 #hubTrail .hubSave{display:flex;align-items:center;gap:6px;white-space:nowrap;background:white;padding:8px 12px;border:1px solid #ccd8e3;border-radius:9px}
@@ -815,7 +811,7 @@ td:last-child{border-right:none}tr:last-child>*{border-bottom:none}.compare-item
 @media(max-width:390px){.header .bar .favorites svg{display:none}.header .bar .aux{gap:3px}.header .bar .brand{font-size:16px}}
 @media print{#hubTrail{display:none}}
 
-@media(min-width:1091px){.header .bar .favorites{font-size:16px}}
+@media(min-width:1091px){#hubNav{align-self:stretch;height:auto}.header .bar .favorites{font-size:16px}}
 @media(min-width:1091px) and (max-width:1240px){#hubNav>a,#hubNav button{font-size:16px}#hubNav{gap:16px}.header .bar{gap:14px}}
 
 /* Identical text metrics for the five primary links and disclosure buttons. */
@@ -1353,7 +1349,6 @@ dialog.vpe-dialog.vpe-wide[open]{width:min(1200px,96vw)}
 .ais-route small{font-size:12px}
 }
 @media(max-width:700px){
-#ai-jump{flex-wrap:wrap;gap:4px 12px}
 #ai-sec-guide{scroll-margin-top:80px;margin-top:14px}
 #ai-sec-guide>header,.ais-page{padding:16px}
 #ai-sec-guide h2{font-size:20px}
