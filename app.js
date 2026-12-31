@@ -2131,6 +2131,7 @@ function equipment(params='',ids=''){
 
 
 function bindApiCompare(root) {
+  bindSecurityFlows(root);
   const records = [...root.querySelectorAll('[data-area]')];
   root.addEventListener('click', event => {
     const btn=event.target.closest('.vs-choice button');
@@ -2145,6 +2146,145 @@ function bindApiCompare(root) {
   });
 }
 
+function bindSecurityFlows(root) {
+  const blue='#1468c9', green='#07836c', red='#c63446', ink='#173955';
+  const descriptions=[
+    ['BIG-IP WAF','Local Edition','업무 서버','기존 BIG-IP에서 차단','HTTP 메타데이터','iControl REST'],
+    ['XC HTTP LB','API Discovery','원본 서버','XC에서 요청 즉시 검증','관찰 데이터','OpenAPI'],
+    ['Akamai 엣지','API Security','원본 서버','엣지에서 IP 차단','Native Connector','IP 차단 연동']
+  ];
+  const plans=[
+    [
+      [['in','계좌 조회 요청','앱이 기존 BIG-IP 가상 서버로 잔액 조회를 요청합니다.'],['out','정상 전달','BIG-IP WAF가 허용된 요청을 업무 서버로 보냅니다.'],['collect','내부 수집','BIG-IP가 HTTP 메타데이터를 TLS로 전송합니다. Local Edition이 API 목록을 갱신합니다.']],
+      [['in','미등록 경로 호출','앱에서 승인 목록에 없는 POST /v1/debug를 호출합니다.'],['out','첫 요청 통과','기존 WAF 정책에서 허용한 경로라 첫 요청이 업무 서버에 도달합니다.'],['collect','Shadow API 확인','Local Edition에서 수집한 경로와 메서드를 확인합니다. 개발팀이 운영에 불필요한 API로 판정합니다.'],['policy','관리자가 차단 적용','보안팀이 Block API를 선택합니다. Local Edition이 iControl REST로 BIG-IP WAF 정책을 변경합니다.'],['stop','후속 호출 차단','BIG-IP WAF가 해당 경로와 메서드의 후속 요청을 차단합니다. 다른 호출자도 영향을 받을 수 있습니다.']]
+    ],
+    [
+      [['in','요청 검사','XC HTTP LB에서 계좌 조회 요청을 승인된 OpenAPI 명세와 비교합니다.'],['out','명세 일치','검증을 통과한 요청을 CE를 거쳐 원본 서버로 전달합니다.'],['collect','API 관찰','HTTP LB에서 활성화한 Discovery가 관찰된 호출을 분석합니다.']],
+      [['policy','사전 설정 확인','보안팀이 이 경로의 요청 스키마 검증을 이미 Block으로 설정한 상황입니다.'],['stop','첫 요청 차단','필수 필드가 누락된 이체 요청을 XC HTTP LB에서 거부합니다. CE와 원본 서버까지 도달하지 않습니다.']]
+    ],
+    [
+      [['in','엣지 접수','모바일 앱의 거래 내역 조회 요청이 Akamai 엣지에 도착합니다.'],['out','원본 전달','허용된 요청을 원본 서버로 전달합니다.'],['collect','복사본 분석','Native Connector가 트래픽 복사본을 Akamai API Security로 전달합니다.']],
+      [['in','반복 조회','한 IP에서 거래 내역을 반복 조회합니다. 해당 IP는 아직 차단 목록에 없습니다.'],['out','초기 호출 통과','기존 엣지 정책이 허용한 요청은 원본 서버에 도달합니다.'],['collect','이상 행위 탐지','API Security가 Native Connector로 받은 복사본에서 비정상적인 조회 패턴을 탐지합니다.'],['policy','IP 차단 연동','App & API Protector 연동으로 해당 IP의 차단 정책을 엣지에 적용합니다.'],['stop','동일 IP 재시도 차단','정책 반영 후 엣지가 해당 IP의 후속 요청을 차단합니다. 공유 IP의 정상 사용자 영향도 확인해야 합니다.']]
+    ]
+  ];
+  const icon={
+    app:'<rect x="-25" y="-21" width="42" height="33" rx="4" fill="#264863"/><rect x="-21" y="-17" width="34" height="24" rx="1" fill="#d6edff"/><path d="M-30 12H22L17 17H-25Z" fill="#799bb8"/><path d="M-16 -11H6M-16 -5H-4M-16 1H2" stroke="#2786ce" stroke-width="3"/><rect x="7" y="-9" width="19" height="32" rx="4" fill="#153755"/><rect x="10" y="-5" width="13" height="21" fill="#5fcecf"/><circle cx="16" cy="19" r="1.4" fill="white"/>',
+    server:[-21,-6,9].map(y=>'<g transform="translate(0 '+y+')"><rect x="-23" width="46" height="13" rx="3" fill="#294d69"/><path d="M-17 6H1" stroke="#a4bfd7" stroke-width="3"/><circle cx="15" cy="6" r="2.5" fill="#52eed6"/></g>').join(''),
+    rack:'<path d="M-37 -12L-25 -24H25L37 -12Z" fill="#8399ac"/><rect x="-37" y="-12" width="74" height="31" rx="4" fill="#172e44"/><image href="mark.svg" x="-33" y="-6" width="20" height="20"/>'+Array.from({length:10},(_,i)=>'<rect x="'+(-8+i%5*8)+'" y="'+(-5+Math.floor(i/5)*10)+'" width="6" height="7" fill="#8aaac2" stroke="#0f2536"/><circle cx="'+(-5+i%5*8)+'" cy="'+(-4+Math.floor(i/5)*10)+'" r="1" fill="#81ffbc"/>').join(''),
+    chart:'<rect x="-28" y="-21" width="56" height="37" rx="5" fill="#105f64"/><rect x="-24" y="-17" width="48" height="29" rx="2" fill="#dcfff6"/><path d="M-18 4L-10 -5L-2 0L8 -11L18 -6" stroke="#07836c" stroke-width="3" fill="none"/><path d="M0 14V21M-13 22H13" stroke="#105f64" stroke-width="4"/>',
+    cloud:'<path d="M-21 14A14 14 0 0 1-22 -14A22 22 0 0 1 19 -13A14 14 0 1 1 22 14Z" fill="#2987ce"/><path d="M0 -14L16 -8Q16 13 0 23Q-16 13 -16 -8Z" fill="#103f67" stroke="white" stroke-width="2"/><path d="M-8 2L-2 8L9 -4" fill="none" stroke="#6fffd9" stroke-width="3"/>',
+    edge:'<circle r="23" fill="#0878bc"/><g fill="none" stroke="#b8e8ff" stroke-width="2"><ellipse rx="11" ry="23"/><path d="M-23 0H23M-20 -11H20M-20 11H20"/></g><path d="M5 1L18 -4L31 1Q31 19 18 24Q5 19 5 1" fill="#fb9927" stroke="white" stroke-width="2"/>',
+    ce:'<rect x="-21" y="-17" width="42" height="34" rx="9" fill="#224d78"/><path d="M-12 -6H11L5 -12M12 6H-11L-5 12" fill="none" stroke="#fff" stroke-width="3"/>'
+  };
+  function diagram(i,m){
+    const W=m?360:760, x=m?36:71, end=W-x, y=93, mid=i===1?(m?133:270):i===2?(m?155:282):W/2;
+    const cx=i===0?mid:i===1?(m?219:404):(m?275:574), cy=247;
+    const key='vflow'+i+(m?'m':'d');
+    const label=(a,b,t,color=ink,size=14)=>'<text x="'+a+'" y="'+b+'" text-anchor="middle" font-size="'+size+'" font-weight="700" fill="'+color+'">'+t+'</text>';
+    const region=(a,b,w,h,title,fill='#edf4fc')=>'<rect x="'+a+'" y="'+b+'" width="'+w+'" height="'+h+'" rx="14" fill="'+fill+'" stroke="#c6d9e6"/>'+label(a+w/2,b+21,title,'#486680',13);
+    const node=(a,b,k,name,s=1)=>'<g transform="translate('+a+' '+b+') scale('+s+')">'+icon[k]+'</g>'+label(a,b+40,name,ink,m?12:15);
+    const defs=[blue,green,red].map((c,n)=>'<marker id="'+key+n+'" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="'+c+'"/></marker>').join('');
+    const path=(id,d,n)=>'<path data-wire="'+id+'" d="'+d+'" fill="none" stroke="'+[blue,green,red][n]+'" stroke-width="2.4" stroke-dasharray="'+['none','7 5','3 5'][n]+'" marker-end="url(#'+key+n+')"/>';
+    const [guard,analysis,origin,,tap,rule]=descriptions[i];
+    const left=m?75:144, gap=m?29:42;
+    let h='<svg class="flow-map '+(m?'narrow':'wide')+'" viewBox="0 0 '+W+' 320" role="img" aria-label="'+guard+'에서 '+origin+'로 전달, '+analysis+'에서 분석, '+guard+'에서 차단"><defs>'+defs+'</defs>';
+    if(i===0)h+=region(left,7,W-left-6,305,'고객 데이터센터')+region(mid-(m?81:139),183,m?162:278,121,'내부 분석망','#e1f6f0');
+    if(i===1)h+=region(left,7,(m?184:477)-left,165,'F5 XC · RE')+region(m?191:486,7,m?165:267,165,'고객망')+region(5,185,m?276:481,124,'XC 정책 및 분석','#e1f6f0');
+    if(i===2)h+=region(left,7,m?134:275,165,'Akamai Edge','#fff4e5')+region(m?176:414,186,m?179:338,123,'Akamai · 분석 환경','#e1f6f0');
+    h+=path('in','M'+(x+(m?23:32))+' 93H'+(mid-gap),0)+path('out','M'+(mid+gap)+' 93H'+(end-(m?21:30)),0);
+    if(i===0){
+      h+=path('collect','M'+(mid-19)+' 143V220',1)+path('policy','M'+(mid+19)+' 220V143',2)
+        +label(mid-(m?72:105),162,m?'메타데이터':tap,green)+label(mid-(m?63:105),180,'TLS 6514',green,13)
+        +label(mid+(m?69:112),162,rule,red,13)+label(mid+(m?69:112),180,'HTTPS 443',red,13);
+    }else if(i===1){
+      const px=m?65:146;
+      h+=path('policy','M'+px+' 227V156H'+(mid-20)+'V140',2)+path('collect','M'+(mid+20)+' 140V156H'+cx+'V221',1)
+        +node(px,cy,'ce','OpenAPI · Block',.96)+node(m?225:548,y,'ce','CE',m?.68:1)
+        +label(px,181,'사전 적용',red,13)+label(cx+(m?41:59),181,'관찰',green,13);
+    }else{
+      h+=path('collect','M'+(mid+19)+' 141V155H'+cx+'V219',1)+path('policy','M'+(cx-34)+' 247H'+(mid-29)+'V141',2)
+        +label(cx+(m?10:16),146,tap,green,13)+label(mid-29,270,'IP 차단 연동',red,13)+label(mid-29,287,'App & API Protector',ink,12);
+    }
+    h+=node(x,y,'app','모바일 앱',m?.7:1)+node(end,y,'server',origin,m?.78:1)+node(mid,y,['rack','cloud','edge'][i],guard,m?.72:1)+node(cx,cy,'chart',analysis)
+      +'<g transform="translate('+mid+' 49)"><rect x="-40" y="-13" width="80" height="21" rx="10" fill="#ffe1e4"/>'+label(0,2,'차단 지점',red,12)+'</g>'
+      +'<g data-deny="" visibility="hidden" transform="translate('+(mid-gap)+' 93)"><circle r="13" fill="'+red+'" stroke="white" stroke-width="2"/><path d="M-5 -5L5 5M-5 5L5 -5" stroke="white" stroke-width="3"/></g><g data-dot="" visibility="hidden"><circle r="12" opacity=".2"/><circle r="6" stroke="white" stroke-width="2"/></g></svg>';
+    return h;
+  }
+  root.querySelectorAll('.flow-card').forEach((card,i)=>{
+    const get=s=>card.querySelector(s);
+    get('.flow-drawing').innerHTML=diagram(i,false)+diagram(i,true);
+    const maps=[...card.querySelectorAll('.flow-map')];
+    let mode=0, step=0, frame=0, start=0, elapsed=0;
+    const pause=get('[data-play]'), timeline=get('.flow-track');
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const plan=()=>plans[i][mode];
+    function paint(t){
+      const [id]=plan()[step];
+      for(const map of maps){
+        const wire=map.querySelector('[data-wire="'+(id==='stop'?'in':id)+'"]');
+        const dot=map.querySelector('[data-dot]');
+        const pos=wire.getPointAtLength(wire.getTotalLength()*t);
+        dot.setAttribute('transform','translate('+pos.x+' '+pos.y+')');
+        dot.setAttribute('fill',id==='collect'?green:id==='policy'||mode?red:blue);
+        dot.setAttribute('visibility',id==='stop'&&t===1?'hidden':'visible');
+        map.querySelector('[data-deny]').setAttribute('visibility',id==='stop'&&t===1?'visible':'hidden');
+        map.querySelector('[data-wire="out"]').style.opacity=id==='stop'?'.15':'1';
+      }
+    }
+    function display(){
+      const [id,title,desc]=plan()[step];
+      card.dataset.phase=id;
+      get('.flow-note').textContent=desc;
+      timeline.querySelectorAll('button').forEach((btn,j)=>btn.setAttribute('aria-current',j===step?'step':'false'));
+      paint(1);
+    }
+    function stop(){
+      cancelAnimationFrame(frame);
+      frame=0;
+      pause.textContent=elapsed?'계속 재생':'다시 재생';
+    }
+    function tick(now){
+      if(!card.isConnected||!card.getClientRects().length){stop();return}
+      if(!start)start=now-elapsed;
+      elapsed=now-start;
+      paint(reduced?1:Math.min(1,elapsed/1650));
+      if(elapsed>=3450){
+        elapsed=start=0;
+        if(step===plan().length-1){stop();return}
+        step++;
+        display();
+        if(!reduced)paint(0);
+      }
+      frame=requestAnimationFrame(tick);
+    }
+    function play(){
+      root.querySelectorAll('.flow-card [data-play]').forEach(btn=>{if(btn!==pause&&btn.textContent==='일시정지')btn.click()});
+      if(!elapsed){step=0;display();if(!reduced)paint(0)}
+      start=0;
+      pause.textContent='일시정지';
+      frame=requestAnimationFrame(tick);
+    }
+    function select(n,run){
+      mode=n;step=elapsed=0;stop();
+      card.querySelectorAll('[data-mode]').forEach((b,j)=>b.setAttribute('aria-pressed',String(n===j)));
+      timeline.innerHTML=plan().map((a,j)=>'<button type="button" data-step="'+j+'">'+(j+1)+' '+a[1]+'</button>').join('');
+      display();
+      if(run)play();
+      else pause.textContent='재생';
+    }
+    card.addEventListener('click',e=>{
+      const b=e.target.closest('button');
+      if(!b)return;
+      if(b===pause){if(frame)stop();else play()}
+      if(b.hasAttribute('data-mode'))select(+b.dataset.mode,true);
+      if(b.hasAttribute('data-step')){
+        elapsed=0;stop();step=+b.dataset.step;display();
+        if(step<plan().length-1){elapsed=1700;pause.textContent='계속 재생'}
+      }
+    });
+    select(0,false);
+  });
+}
 function bindApiIntro(root) {
   const one = sel => root.querySelector(sel);
   const places = { changwon:['창원',18], seoul:['서울',15], busan:['부산',20] };
