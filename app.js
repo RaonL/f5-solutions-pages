@@ -912,7 +912,13 @@ function createArchitecture({rect,label,glyph}){
  function orchestrator(p,i,compact){
    // F5 and Fortinet marks via Simple Icons (simpleicons.org).
    const modes=p.brochure.modes, mode=modes[i],purple='#64509e';
-   const rows=[
+   const swg=p.id==='swg',blocked=i===1,action=blocked?red:green;
+   const rows=swg?[
+     ['웹 요청','사내 사용자 → BIG-IP',blocked?'직원이 개인 파일 공유 사이트에 접속합니다.':'직원이 업무용 협업 사이트에 접속합니다.',blue],
+     ['URL 분류','SWG · 범주 조회',blocked?'요청한 사이트를 개인 파일 공유 범주로 분류합니다.':'요청한 사이트를 업무 협업 도구 범주로 분류합니다.',purple],
+     [blocked?'전송 중단':'요청 전달',blocked?'SWG · 제한 정책':'BIG-IP → 업무용 사이트',blocked?'제한 범주에 해당하고 사용자 예외가 없어 외부로 HTTP 요청을 전달하지 않습니다.':'업무용 허용 목록에 일치해 외부 웹 서버로 요청을 전달합니다.',action],
+     [blocked?'차단 안내':'응답 전달','BIG-IP → 사내 사용자',blocked?'이 예시는 TLS를 종료하고 차단 페이지를 반환합니다. 외부 사이트의 응답과 구분하세요.':'업무용 사이트에서 받은 응답을 단말의 TLS 연결로 돌려줍니다.',blocked?red:blue]
+   ]:[
     [['TLS 접속','사내 단말 → SSLO','사용자가 외부 웹에 접속하면 SSLO가 목적지와 보안 정책을 확인합니다.',blue],
      ['복호화','Client SSL → 검사 구간','검사 대상으로 분류된 연결을 종료하고 HTTP 내용을 검사 체인으로 보냅니다.',green],
      ['보안 검사','서비스 체인 → SSLO','인라인 장비가 허용한 요청을 SSLO가 돌려받습니다. 장비별 순서는 다음 탭에서 확인하세요.',green],
@@ -957,6 +963,46 @@ function createArchitecture({rect,label,glyph}){
    const lock=(x,y,open=false)=>group(x-10,y-10,1,block(2,9,16,12,open?green:blue,3)+path(open?'M6 10V6a5 5 0 0 1 10 0':'M5 10V6a5 5 0 0 1 10 0V10','none',open?green:blue,2.4)+dot(10,15,1.8,white));
    const user=(y)=>card(14,y,184,'laptop','사내 단말','Client',blue);
    const web=(y)=>card(802,y,184,'firewall','경계 방화벽','외부 웹 서버로',blue);
+   if(swg){
+     const result=blocked?'접속 차단':'접속 허용',category=blocked?'개인 파일 공유':'업무 협업 도구';
+     const host=blocked?'share.example':'work.example';
+     const svg=(k,w,h,v)=>'<svg class="sslo-static swg-view map-'+k+'" role="img" aria-label="'+esc(mode[0]+' · '+mode[1])+'" viewBox="0 0 '+w+' '+h+'" xmlns="http://www.w3.org/2000/svg">'+v+'</svg>';
+     const panel=(x,y,w)=>{
+       let body=rect(x,y,w,247,white,red,11)+block(x,y,w,47,red,10)+block(x,y+34,w,13,red,0)+
+         txt(x+w/2,y+30,'BIG-IP    |    SSLO + SWG',w-28,white,20);
+       const lines=[['접속 주소',host],['사이트 범주',category],['정책 대조',blocked?'제한 범주 · 예외 없음':'업무용 허용 목록 일치']];
+       lines.forEach(([t,u],j)=>{
+         const cy=y+76+45*j;
+         let line=txt(x+43,cy,t,94,ink,16,'start')+txt(x+w-16,cy,u,w-159,j===1?purple:gray,16,'end');
+         if(j<2)line+=block(x+15,cy+16,w-30,1,'#dfe6ed',0);
+         body+=j===1?flow(2,x+21,cy-5,line):line;
+       });
+       return body+rect(x+12,y+188,w-24,47,tint(action),'none',7)+
+         glyph(x+39,y+212,blocked?'deny':'approved',25,action)+txt(x+w/2,y+218,result,w-106,action,20);
+     };
+     const stop=(x,y)=>dot(x,y,13,red)+block(x-8,y-2,16,4,white,1);
+     const site=(x,y,w)=>card(x,y,w,'monitor',blocked?'미승인 사이트':'업무용 사이트',host,blocked?gray:green);
+     const staff=(x,y,w)=>card(x,y,w,'laptop','사내 사용자','웹 브라우저');
+     const policy=(x,y,w)=>rect(x,y,w,78,'#f6f4fc',purple,10)+icon(x+32,y+39,'inspect',purple)+
+        txt(x+59,y+33,'웹 접근 정책',w-76,purple,17,'start')+txt(x+59,y+57,'범주별 허용 · 제한 / 사용자 예외',w-72,gray,15,'start');
+     const wide=svg('wide',1000,419,
+       staff(10,122,188)+site(802,122,188)+panel(324,23,352)+
+       flow(1,217,105,arrow(198,133,324,133),'웹 요청')+lock(303,100)+
+       flow(3,695,105,blocked?arrow(676,133,733,133,red)+stop(746,133):arrow(676,133,802,133,green),blocked?'전송 중단':'요청 전달')+
+       (blocked?tag(894,230,'요청 미도달',156,gray):arrow(802,178,676,178,green)+txt(739,217,'웹 응답',113,green,16))+
+       flow(4,215,217,arrow(324,178,198,178,blocked?red:blue),blocked?'차단 안내':'응답 전달')+
+       arrow(500,327,500,270,purple)+txt(524,304,'정책 적용',130,purple,15,'start')+policy(324,327,352)+
+       txt(104,79,'사내 네트워크',180,gray,16)+txt(896,79,'외부 웹',180,gray,16));
+     const small=svg('small',360,620,
+       staff(55,8,252)+panel(55,159,295)+
+       flow(1,173,121,arrow(139,86,139,159),'HTTPS 요청')+
+       flow(4,25,127,path('M55 335H25V47H45','none',blocked?red:blue,2.3)+arrow(44,47,55,47,blocked?red:blue))+
+       tag(25,155,blocked?'차단':'응답',47,blocked?red:blue)+
+       flow(3,188,441,blocked?arrow(157,406,157,435,red)+stop(157,447):arrow(157,406,157,472,green),blocked?'전송 중단':'요청 전달')+
+       site(55,472,295)+(blocked?'':arrow(323,472,323,406,green))+
+       tag(180,587,blocked?'외부 사이트로 요청이 전달되지 않습니다.':'허용한 사이트의 응답을 단말로 전달합니다.',342,action));
+     return compact==='scene'?{html:wide+small,steps}:compact?small:wide+small;
+   }
    let s='';
    if(i===0){
      s=user(85)+web(85)+bar(337,42,326,'BIG-IP SSL Orchestrator','정책 판단   ·   TLS 종단   ·   재암호화')+
@@ -1043,7 +1089,7 @@ function createArchitecture({rect,label,glyph}){
    return compact==='scene'?{html:wide+small,steps}:compact?small:wide+small;
  }
  function draw(p,i,compact=false){
-   if(p.id==='sslo')return orchestrator(p,i,compact);
+   if(p.id==='sslo'||p.id==='swg')return orchestrator(p,i,compact);
    // WAAP's before/after tab compares operations and stays in the portfolio layout.
    if(detailedIds.has(p.id)&&!(p.id==='xc-waap'&&i===1))return detail(p,i,compact);
    const d=p.brochure,id=p.id,mode=d.modes[i],cfg=mode[2];
