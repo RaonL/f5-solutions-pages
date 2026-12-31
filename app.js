@@ -6311,6 +6311,8 @@ const SecurityCompare = (() => {
 // Decision examples for the Solution Hub. All scenarios are illustrative and run locally.
 const NetworkCompare=(()=>{
  const sources={
+  gtm:'https://techdocs.f5.com/en-us/bigip-15-0-0/big-ip-dns-load-balancing/global-server-load-balancing.html',
+  service:'https://www.f5.com/products/distributed-cloud-services/dns-load-balancer',
   "portal": "https://techdocs.f5.com/en-us/bigip-17-1-0/big-ip-access-policy-manager-portal-access/overview-of-portal-access.html",
   "app": "https://techdocs.f5.com/en-us/bigip-17-1-0/big-ip-access-policy-manager-application-access/configuring-app-tunnel-access.html",
   "vpn": "https://techdocs.f5.com/en-us/bigip-17-1-0/big-ip-access-policy-manager-network-access/configuring-network-access-resources.html",
@@ -6374,7 +6376,7 @@ const NetworkCompare=(()=>{
   cases:[
    {id:'public',name:'RE 단독',use:'공개 웹 서비스',art:'globe',type:'Public',title:'F5 공인 VIP에서 공인 원본으로 연결합니다',
     note:'사용자는 F5의 Regional Edge(RE)에 접속합니다. RE가 요청을 검사하고 원본 전용 주소로 새 연결을 엽니다. 고객사에 CE를 배치하지 않는 예입니다.',
-    nodes:[['browser','외부 사용자','shop.example'],['cloud','F5 RE','공인 VIP · WAF'],['server','공인 원본','203.0.113.20']],
+    nodes:[['browser','외부 사용자','www.example.com'],['cloud','F5 RE','공인 VIP · WAF'],['server','공인 원본','203.0.113.20']],
     edges:['HTTPS','원본 TLS'],fault:[1,'원본 방화벽 거부','RE까지의 접속은 정상입니다. 원본 방화벽에서 RE의 연결을 거부하면 서버까지 요청이 전달되지 않습니다. 허용 출발지와 원본 측 접속 기록을 대조합니다.'],
     row:['RE 단독','RE 공인 VIP','RE에서 공인 원본 연결','공인 원본의 접근 제한'],
     vip:'Internet을 선택하고 공개 서비스 이름이 RE VIP를 가리키는지 확인합니다.',
@@ -6382,7 +6384,7 @@ const NetworkCompare=(()=>{
     check:'원본의 인증서 이름과 SNI, 접속 허용 대상을 확인합니다. RE 요청 기록과 원본 수신 시각을 대조합니다.'},
    {id:'hybrid',name:'RE + CE',use:'공개 앱 · 사설 서버',art:'cloud',type:'App-DMZ',title:'외부 접속은 RE가 받고 원본은 사설망에 둡니다',
     note:'RE가 HTTPS를 종료하고 요청을 검사합니다. 허용된 요청은 암호화 터널로 고객사 Customer Edge(CE)까지 이동합니다. 원본 서버에 공인 IP를 할당할 필요가 없습니다.',
-    nodes:[['browser','외부 사용자','shop.example'],['cloud','F5 RE','공인 VIP · WAF'],['edge','고객사 CE','사설망 연결'],['server','사설 원본','10.20.0.15']],
+    nodes:[['browser','외부 사용자','www.example.com'],['cloud','F5 RE','공인 VIP · WAF'],['edge','고객사 CE','사설망 연결'],['server','사설 원본','10.20.0.15']],
     edges:['HTTPS','보안 터널','원본 TLS'],fault:[1,'터널 연결 중단','RE의 공인 VIP가 응답해도 CE로 가는 모든 터널이 끊기면 사설 원본에 도달할 수 없습니다. CE 상태, 터널과 대체 경로를 먼저 확인합니다.'],
     row:['RE + CE','RE 공인 VIP','보안 터널을 거쳐 CE가 사설 원본에 연결','CE 통신과 사설망 경로'],
     vip:'Internet을 선택해 RE에서 서비스를 공개합니다. 공개 DNS에는 원본의 사설 IP를 넣지 않습니다.',
@@ -6414,15 +6416,15 @@ const NetworkCompare=(()=>{
   refs:[['lb','배포 모델 4종'],['adv','HTTP LB'],['origin','Origin Pool'],['smg','Site Mesh Group'],['nets','네트워크 연결'],['private','Private Interconnect']]
  };
  const dns={
-  id:'dns-compare',title:'DNS 제품 비교',short:'DNS 제품',ic:'dns',desc:'BIG-IP DNS · XC DNS · DNS LB',
+  id:'dns-compare',title:'DNS 제품 비교',short:'DNS 제품',ic:'dns',desc:'BIG-IP DNS(구 GTM) · XC DNS · XC DNS LB(GSLB)',
   tags:'도메인 네임서버 BIG-IP DNS GTM Wide IP 와이드아이피 GSLB 권한 DNS XC DNS Load Balancer DNS LB Primary Secondary 주 보조 DNS SOA 존 전송 Zone NS 네임 서버 위임 TTL 재귀 캐시 DR 재해 복구 센터 장애 전환 헬스 체크 DNS CNF Kubernetes',
-  lead:'도메인 레코드를 어디서 관리하고, 장애가 나면 누가 새 접속 주소를 알려 줄까요?',
-  controls:'제품과 운영 방식',conditions:'서울 센터 상태',modes:[['ready','정상'],['cached','장애 감지 후'],['expired','캐시 만료 후']],
+  lead:'BIG-IP DNS(구 GTM)와 XC DNS LB(GSLB)는 접속할 센터를 선택합니다. XC DNS의 주·보조 영역은 권한 DNS를 운영하는 방식입니다.',
+  controls:'제품과 운영 방식',conditions:'DNS와 센터 장애 조건',modes:[['ready','정상'],['ns','권한 NS 장애'],['cached','서울 장애 · 캐시 유지'],['expired','서울 장애 · 재조회']],
   cases:[
-   {id:'bigip',name:'BIG-IP DNS',use:'직접 운영 · GSLB',art:'appliance',dynamic:true,who:'BIG-IP DNS',type:'Wide IP',
+   {id:'bigip',name:'BIG-IP DNS(구 GTM)',use:'직접 운영 · GSLB',art:'appliance',dynamic:true,who:'BIG-IP DNS',type:'Wide IP',
     title:'직접 운영하는 BIG-IP DNS가 센터를 선택합니다',
     note:'서비스 이름을 Wide IP에 등록하고 정상 센터의 VIP를 응답합니다. 이 예시는 서울을 우선하고, 부산을 대체 센터로 지정한 구성입니다.',
-    row:['BIG-IP DNS','장비 또는 VE 직접 운영','Wide IP와 풀로 응답 선택','기존 센터 운영 체계와 연동'],
+    row:['BIG-IP DNS(구 GTM)','장비 또는 VE 직접 운영','Wide IP와 풀로 응답 선택','기존 센터 운영 체계와 연동'],
     steps:[['대상 등록','Data Center, Server, Virtual Server에 서울·부산의 서비스 VIP를 등록하고 실제 업무 상태를 확인하는 모니터를 연결합니다.'],
      ['응답 구성','Wide IP에 A 레코드용 풀과 센터 우선순위를 구성합니다. 기존 DNS 앞에 배치했다면 Wide IP에 해당하지 않는 질의의 전달 대상도 확인합니다.'],
      ['검증','주 센터 제외 전후의 풀 상태와 권한 응답, 재귀 DNS 캐시, 신규 HTTPS 접속 대상을 차례로 확인합니다.']]},
@@ -6440,10 +6442,10 @@ const NetworkCompare=(()=>{
     steps:[['영역 전송 준비','기존 주 DNS의 영역 전송 허용 목록과 TCP 53 경로를 확인합니다. 전송 권한은 필요한 대상만 허용합니다.'],
      ['보조 영역 연결','XC에 Secondary Zone을 만들고 주 DNS 주소를 지정합니다. 동기화 후 기존 주 DNS를 공개 NS에 둘지 숨길지에 맞춰 위임을 조정합니다.'],
      ['검증','주 DNS에서 시험 레코드를 변경합니다. 양쪽 권한 서버의 SOA Serial과 응답 값이 일치한 뒤 재귀 DNS 캐시 만료까지 확인합니다.']]},
-   {id:'gslb',name:'XC DNS LB',use:'SaaS · GSLB',art:'balance',dynamic:true,who:'XC DNS LB',type:'상태 기반 선택',
+   {id:'gslb',name:'XC DNS LB(GSLB)',use:'SaaS · GSLB',art:'balance',dynamic:true,who:'XC DNS LB',type:'상태 기반 선택',
     title:'XC가 서비스 상태에 따라 응답할 주소를 고릅니다',
     note:'XC DNS Load Balancer는 권한 영역에 연결하는 기능입니다. 예시에서는 상태 검사를 켜고 Priority 방식으로 서울을 우선합니다. 사용자의 HTTPS 연결은 응답받은 센터 VIP로 향합니다.',
-    row:['XC DNS LB','XC에서 풀과 규칙 관리','상태와 우선순위로 주소 선택','SaaS 환경에서 센터 전환'],
+    row:['XC DNS LB(GSLB)','XC에서 풀과 규칙 관리','상태와 우선순위로 주소 선택','SaaS 환경에서 센터 전환'],
     steps:[['상태 검사 설정','서비스 포트와 정상 응답 조건을 지정합니다. 상태 검사를 켜지 않으면 모든 멤버를 정상으로 간주하므로 반드시 설정을 확인합니다.'],
      ['풀과 영역 연결','Priority 방식으로 서울 10, 부산 20을 지정하는 예입니다. 숫자가 작은 멤버가 우선합니다. 풀과 규칙을 DNS LB에 연결하고 해당 영역에 DNS Load Balancer 레코드를 추가합니다.'],
      ['검증','서울이 비정상으로 판정되면 새 권한 응답이 부산을 가리키는지 확인합니다. 재귀 캐시가 만료된 뒤 새 연결이 실제 부산 VIP에 도착하는지도 확인합니다.']]}
@@ -6453,8 +6455,8 @@ const NetworkCompare=(()=>{
   tips:[['주·보조와 주·대기','Primary와 Secondary는 영역 데이터를 관리하고 복제하는 역할입니다. 앱 서버의 운영·대기 순서는 별도의 풀과 정책에서 정합니다.'],
    ['TTL과 전환 시간','TTL은 DNS 응답을 캐시에 보관할 수 있는 시간입니다. 장애 판정 시간과 클라이언트의 재조회 시점도 확인하세요. 이미 연결된 세션은 DNS가 이전하지 않습니다.'],
    ['Kubernetes 환경','컨테이너 환경에서 DNS를 직접 운영한다면 BIG-IP Next DNS CNF도 검토할 수 있습니다. 사용 중인 플랫폼과 버전의 지원 기능을 확인합니다.']],
-  links:[['product/dns','BIG-IP DNS'],['product/xc-dns','XC DNS'],['product/xc-dns-lb','XC DNS Load Balancer'],['xc-packages','XC 패키지 비교']],
-  refs:[['dnsprod','DNS 제품군'],['big','Wide IP와 기존 DNS'],['auth','주·보조 DNS'],['zone','영역 설정'],['gslb','DNS LB 설정'],['ttl','풀의 TTL']]
+  links:[['product/dns','BIG-IP DNS(구 GTM)'],['product/xc-dns','XC DNS'],['product/xc-dns-lb','XC DNS LB(GSLB)'],['xc-packages','XC 패키지 비교']],
+  refs:[['dnsprod','DNS 제품군'],['big','Wide IP와 기존 DNS'],['auth','주·보조 DNS'],['zone','영역 설정'],['gslb','DNS LB 설정'],['ttl','풀의 TTL'],['gtm','GTM 분산 방식'],['service','XC GSLB'],['adv','HTTP LB']]
  };
  // Line drawings share a 48-unit grid. Text stays in HTML for zoom, printing and narrow screens.
  const art={
@@ -6520,8 +6522,180 @@ const NetworkCompare=(()=>{
    steps:[['VIP Advertisement',c.vip],['Origin Pool',c.origin],['검증 항목',c.check]]
   };
  }
+ function dnsFlow(root,c,mode){
+  const box=root.querySelector('.df-map'),svg=box.querySelector('svg.df-lines'),nsFail=mode==='ns',cached=mode==='cached';
+  const outage=cached||mode==='expired',dr=mode==='expired'&&c.dynamic,bad=outage&&!dr;
+  const server=nsFail?'b':'a',target=dr?'busan':'seoul';
+  const blue='#1267b3',purple='#7543ab',green='#007765',red='#b22340';
+  const steps=[];
+  function add(from,to,color,text){steps.push({from,to,color,text})}
+  add('user','resolver',blue,'사용자가 재귀 DNS에 www.example.com의 A 레코드를 질의합니다.');
+  if(!cached){
+   if(nsFail)add('resolver','a',red,'첫 번째 권한 NS가 응답하지 않습니다. 재귀 DNS가 다른 NS를 시도합니다.');
+   add('resolver',server,blue,nsFail?'두 번째 권한 NS에 같은 이름을 다시 질의합니다.':'캐시가 없어 재귀 DNS가 권한 NS에 질의합니다.');
+   add(server,'resolver',purple,(c.dynamic?'상태와 정책으로 선택한 ':'고정 레코드의 ')+(dr?'부산 VIP':'서울 VIP')+'를 권한 NS가 응답합니다.');
+  }
+  add('resolver','user',purple,cached?'남은 TTL 40초 동안 기존 서울 주소를 반환합니다. 권한 NS로 재질의하지 않습니다.':'재귀 DNS가 '+(dr?'부산':'서울')+' 주소를 저장하고 사용자에게 응답합니다.');
+  add('user',target,bad?red:green,bad?'사용자가 서울 VIP로 직접 접속을 시도하지만 연결에 실패합니다.':'사용자가 DNS 경로와 별개로 '+(dr?'부산':'서울')+' VIP에 HTTPS로 연결합니다.');
+  if(!bad)add(target,'user',green,'선택된 센터에서 처리한 HTTPS 응답이 사용자에게 돌아옵니다.');
+  const nodes=Object.fromEntries([...box.querySelectorAll('[data-df]')].map(n=>[n.dataset.df,n]));
+  const btn=k=>root.querySelector('[data-flow-btn="'+k+'"]'),label=root.querySelector('.df-stage');
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let current=0,time=0,last=0,frame=0,playing=!reduce;
+  const coords={user:[14,33],resolver:[49,33],a:[85,17],b:[85,49],seoul:[49,84],busan:[85,84]};
+  function draw(){
+   const w=box.clientWidth,h=box.clientHeight;
+   if(!w)return;
+   const pt=key=>[coords[key][0]*w/100,coords[key][1]*h/100];
+   const route=(a,b)=>{
+    if(b==='user'&&a!=='resolver'||a==='a'||a==='b')return route(b,a).reverse();
+    const [x,y]=pt(a),[u,v]=pt(b);
+    if(b==='seoul'||b==='busan')return [[x,y],[x,h*.665],[u,h*.665],[u,v]];
+    if(a==='resolver'&&b!=='user')return [[x,y],[(x+u)/2,y],[(x+u)/2,v],[u,v]];
+    return [[x,y],[u,v]];
+   };
+   svg.innerHTML=steps.map((s,i)=>{
+    const p=route(s.from,s.to),off=i===steps.length-1&&!bad?3:0;
+    // Keep the moving marker visible between card edges, including on narrow screens.
+    const trim=(a,b,key)=>{
+     const axis=a[0]===b[0]?1:0;
+     a[axis]+=Math.sign(b[axis]-a[axis])*(axis?nodes[key].offsetHeight:nodes[key].offsetWidth)/2;
+    };
+    trim(p[0],p[1],s.from);trim(p.at(-1),p.at(-2),s.to);
+    return `<polyline points="${p.map(([x,y])=>[x,y+off].join(',')).join(' ')}" stroke="${s.color}" fill="none" stroke-linejoin="round"/>`;
+   }).join('')+'<circle r="7" stroke="white" stroke-width="2"/>';
+   steps.forEach((s,i)=>{s.path=svg.children[i];s.length=s.path.getTotalLength()});
+   paint();
+  }
+  function move(){
+   const s=steps[current],dot=svg.lastElementChild;
+   if(!s.path)return;
+   const p=s.path.getPointAtLength(s.length*Math.min(1,time/1300));
+   dot.setAttribute('cx',p.x);dot.setAttribute('cy',p.y);dot.setAttribute('fill',s.color);
+   dot.style.visibility=reduce||time>=1300?'hidden':'visible';
+   nodes[s.to].classList.toggle('df-hit',time>=820||reduce||!playing);
+  }
+  function paint(){
+   const s=steps[current];
+   if(!s.path)return;
+   for(const n of Object.values(nodes)){n.classList.remove('df-hit');n.style.setProperty('--route',s.color)}
+   nodes[s.from].classList.add('df-hit');
+   steps.forEach((t,i)=>{
+    t.path.style.opacity=i===current?'1':i<current?'.44':'.19';
+    t.path.setAttribute('stroke-width',i===current?4:2);
+    t.path.setAttribute('stroke-dasharray',i>current||t.color===red?'6 4':'none');
+   });
+   label.style.setProperty('--route',s.color);
+   label.innerHTML=`<b>${current+1} / ${steps.length}</b><span>${s.text}</span>`;
+   btn('play').textContent=playing?'Ⅱ 정지':time>=2300?'↻ 다시 보기':'▶ 재생';
+   btn('prev').disabled=!current;btn('next').disabled=current===steps.length-1;
+   move();
+  }
+  function tick(now){
+   if(!box.isConnected||!playing)return;
+   if(last&&!document.hidden)time+=Math.min(100,now-last);
+   last=now;
+   if(time>=2300){
+    if(current===steps.length-1)playing=false;
+    else{current++;time=0}
+    paint();
+   }else move();
+   if(playing)frame=requestAnimationFrame(tick);
+  }
+  function seek(i,run){
+   cancelAnimationFrame(frame);last=0;current=i;time=0;playing=run;paint();
+   if(run)frame=requestAnimationFrame(tick);
+  }
+  btn('prev').onclick=()=>seek(current-1,false);
+  btn('next').onclick=()=>seek(current+1,false);
+  btn('restart').onclick=()=>seek(0,true);
+  btn('play').onclick=()=>{
+   if(time>=2300)return seek(0,true);
+   playing=!playing;last=0;cancelAnimationFrame(frame);paint();if(playing)frame=requestAnimationFrame(tick);
+  };
+  draw();
+  const obs=new ResizeObserver(draw);obs.observe(box);
+  if(playing)frame=requestAnimationFrame(tick);
+  return ()=>{obs.disconnect();cancelAnimationFrame(frame)};
+ }
+ function dnsMap(c,mode){
+  const fail=mode==='ns',down=mode==='cached'||mode==='expired';
+  const ns=c.id==='secondary'?['기존 Primary','XC Secondary']:c.id==='bigip'?['BIG-IP DNS 1','BIG-IP DNS 2']:['XC 권한 NS 1','XC 권한 NS 2'];
+  const card=(key,pic,title,detail,state='')=>`<div data-df="${key}" class="df-card ${state}">${drawing(pic)}<div><b>${title}</b><small>${detail}</small></div></div>`;
+  return `<div class="df-legend"><b>● DNS 질의</b><b>● DNS 응답</b><b>● HTTPS 왕복</b><b>× 장애</b></div>
+   <div class="df-map">
+    <svg class="df-lines" aria-hidden="true"></svg>
+    ${card('user','laptop','사용자','웹 브라우저')}
+    ${card('resolver','cache','재귀 DNS',mode==='cached'?'서울 · 40초 남음':'캐시 없음 → 조회')}
+    ${card('a',c.id==='secondary'?'server':c.art,ns[0],fail?'응답 없음':c.type,fail?'df-down':'')}
+    ${card('b',c.art,ns[1],c.id==='secondary'?'영역 사본':'동일한 정책')}
+    <div class="df-band">HTTPS · 443</div>
+    ${card('seoul','appliance','서울 LTM'+(down?' × 장애':''),'192.0.2.10',down?'df-down':'df-vip')}
+    ${card('busan','appliance','부산 LTM','198.51.100.20','df-vip')}
+   </div>
+   <div class="df-play"><div class="df-stage" aria-live="polite"></div><div>${[['restart','↻','처음부터'],['prev','‹','이전 단계'],['play','▶ 재생','재생 또는 정지'],['next','›','다음 단계']].map(([k,v,t])=>`<button type="button" data-flow-btn="${k}" title="${t}" aria-label="${t}">${v}</button>`).join('')}</div></div>`;
+ }
+
+ function dnsGuide(){
+  function table(title,subtitle,heads,rows){
+   return `<div class="sc-section"><h2>${title}</h2><p>${subtitle}</p></div>${matrix({matrix:title,heads,cases:rows.map((row,i)=>({row,id:'dns-detail-'+i}))})}`;
+  }
+  return table('DNS 서버 이중화와 IDC 이중화','DNS 응답을 받을 수 있는지와 응답받은 IP로 접속할 수 있는지를 따로 확인합니다.',
+   ['구분','권한 DNS 서버 이중화','IDC 서비스 이중화 · GSLB'],[
+   ['보호 대상','도메인 이름에 대한 권한 응답','애플리케이션이 서비스되는 센터와 VIP'],
+   ['평상시','공개 NS로 위임된 Primary와 Secondary는 모두 질의에 답할 수 있습니다.','Active-Standby는 서울 우선, Active-Active는 비율이나 위치를 기준으로 선택합니다.'],
+   ['장애 시','NS 하나가 응답하지 않으면 재귀 DNS가 다른 NS를 시도합니다. 고정 A 레코드는 서울 그대로입니다.','서울이 비정상이면 정상인 부산 VIP를 새 DNS 응답에 포함합니다. 기존 캐시와 연결은 별도입니다.'],
+   ['구성 예','BIND Primary → Zone Transfer → XC Secondary. 영역 전송은 사용자 질의와 별개입니다.','BIG-IP DNS의 Wide IP 또는 XC DNS LB의 Pool·Rule과 Health Check를 사용합니다.'],
+   ['검증','두 권한 NS의 위임, SOA Serial, 전송 상태와 사본 만료 여부를 확인합니다.','서비스 상태 판정, 권한 응답, 재귀 DNS의 남은 TTL, 새 접속의 원본 로그 순으로 대조합니다.']
+  ])+table('F5 제품명과 기능 비교','GSLB는 여러 센터 중 접속 목적지를 정하는 기능입니다. BIG-IP DNS는 기존 GTM에서 이름이 바뀐 제품이며, XC에서는 DNS Load Balancer가 이 역할을 합니다.',
+   ['항목','BIG-IP DNS(구 GTM)','XC DNS','XC DNS LB(GSLB)'],[
+   ['제공 방식','고객이 장비 또는 VE와 DNS 설정을 운영','F5 관리형 권한 DNS. 고객은 영역과 위임 관리','F5 관리형 GSLB. 고객은 멤버·상태 검사·규칙 관리'],
+   ['영역과 레코드','권한 DNS를 구성하거나 기존 DNS와 연동 가능','Primary에서 A·AAAA·MX·TXT 등을 관리하거나 Secondary로 사본 제공','XC DNS 영역에 DNS LB 레코드를 연결해 특정 이름의 응답을 선택'],
+   ['서버 상태','모니터와 BIG-IP 간 상태 정보 연동','고정 레코드 자체는 웹 서버 상태를 판정하지 않음','Pool에서 Health Check를 켜고 서비스 조건을 지정'],
+   ['센터 분산','Wide IP에서 풀을 고르고 풀에서 가상 서버 선택','여러 주소를 등록해도 장애 주소가 자동으로 제외되지는 않음','질의 조건으로 풀을 고르고 정상 멤버 중 우선순위·비율 등으로 선택'],
+   ['운영 고려','업그레이드·장비 이중화·설정 동기화 직접 관리','기존 DNS와 역할 분담, NS 위임, DNSSEC·DS 전환 검토','상태 검사 도달성, 정책 동등성, 서비스 구독 범위 확인']
+  ])+table('GTM 설정을 XC로 옮길 때','같은 목적을 수행하는 설정끼리 비교했습니다. 기존 장비의 동작을 그대로 재현할 수 있는지는 전환 전에 검증하세요.',
+   ['기능','BIG-IP DNS(구 GTM)','XC DNS LB(GSLB)'],[
+   ['서비스 도메인','Wide IP','DNS Load Balancer + 영역의 DNS LB Record'],
+   ['주소 그룹','GSLB Pool','DNS Load Balancer Pool'],
+   ['응답 대상','Virtual Server','Pool Member · 센터별 서비스 VIP'],
+   ['상태 확인','Monitor','Health Check · 포트, 요청 경로, 정상 응답, Host·SNI 확인'],
+   ['주·대기','Global Availability · 목록 순서','Priority · 작은 숫자가 우선'],
+   ['가중치 분산','Ratio','Ratio-Member · DNS 응답 비율과 실제 요청 비율은 캐시 때문에 다를 수 있음'],
+   ['일관된 선택','Static Persist','Static-Persist · 동일성 판단과 장애 시 재선택 검증'],
+   ['지역별 정책','Topology','GEO·ASN·IP Prefix 조건과 Pool 선택 규칙'],
+   ['캐시','Pool TTL','RRSet TTL 사용 또는 풀별 TTL 지정'],
+   ['장비 간 연동','iQuery로 BIG-IP 상태 정보 교환','iQuery와 직접 대응하는 설정은 없음. 외부 상태 검사가 포착할 수 있는 장애 범위 확인'],
+   ['DNS 요청 수신','DNS Listener','F5가 운영하는 권한 NS 인프라']
+  ])+table('XC DNS LB와 XC HTTP LB','DNS LB의 응답 주소가 기존 LTM VIP라면 사용자 HTTPS는 해당 LTM으로 갑니다. XC에서 웹 트래픽도 검사하려면 XC HTTP LB를 경유하도록 설계합니다.',
+   ['비교 항목','XC DNS LB · GSLB','XC HTTP LB · 리버스 프록시'],[
+   ['선택 시점','이름 해석 시 DNS 응답 주소 선택','실제 HTTP 요청을 받아 라우트와 원본 선택'],
+   ['경유 경로','사용자 → 선택된 서비스 VIP','사용자 → XC HTTP LB → Origin Pool'],
+   ['TLS와 보호','사용자 TLS 종료 및 HTTP 본문 검사 없음','HTTPS 종료를 구성하고 WAF·API Security 정책 연결 가능'],
+   ['장애 전환','상태 판정과 재조회·TTL의 영향','원본 상태, 라우팅, 연결·재시도 정책의 영향'],
+   ['기존 제품 대응','BIG-IP DNS의 GSLB 역할','BIG-IP LTM의 HTTP 처리 역할. TCP 서비스는 XC TCP LB, 웹 방화벽은 Advanced WAF 또는 XC WAF 검토']
+  ])+table('요구사항별 선택','제품 선정 시 기존 운영 방식과 트래픽 경유 조건을 함께 확인하세요.',
+   ['고객 요구','우선 검토','확인할 내용'],[
+   ['BIND 이전','XC DNS Primary','레코드 이관 후 권한 응답을 비교하고 NS 위임 전환'],
+   ['BIND 유지·DNS 이중화','XC DNS Secondary','영역 전송 경로와 허용 대상, 기존 주 DNS 공개 여부'],
+   ['서울·부산 DR','XC DNS LB · Priority','기존 LTM·WAF 유지 가능. DR 데이터 동기화와 인증서도 별도 준비'],
+   ['국내·해외 분산','XC DNS LB · GEO 규칙','재귀 DNS 위치와 실제 사용자 위치가 다를 수 있어 지역별 실측 필요'],
+   ['GTM을 SaaS로 전환','XC DNS LB','동적 알고리즘, iQuery, Topology, 모든 멤버 장애 시 대체 응답 검증'],
+   ['폐쇄망·LTM 연동','BIG-IP DNS','내부 권한 위임, iQuery 통신 경로와 모니터 검증'],
+   ['HTTP 분산·웹 보안','XC HTTP LB + WAF','TLS 종료와 Origin Pool, 보호 정책 범위 확인'],
+   ['글로벌 DNS와 WAAP','XC DNS + DNS LB + HTTP LB + WAAP','서비스별 역할과 구독을 확인하고 보호 경유가 필요한 VIP만 응답']
+  ])+`<div class="sc-section"><h2>서울 우선 · 부산 DR 설정 예시</h2><p>www.example.com의 A 레코드를 기준으로 한 가상 구성입니다.</p></div>
+  <div class="df-check"><div><b>01　서비스 검사</b><p>HTTPS 443 · GET /health · 정상 응답 200. 실제 서비스에 맞는 Host와 인증서, 상태 검사 출발지 허용을 확인합니다.</p></div>
+  <div><b>02　응답 정책</b><p>www-gslb · A Pool · Priority. 서울 192.0.2.10은 10, 부산 198.51.100.20은 20으로 지정합니다. Health Check를 켜고 영역에 DNS LB 레코드를 연결합니다. TTL 예시는 60초입니다.</p></div>
+  <div><b>03　복구와 예외</b><p>양쪽 정상 또는 부산만 장애면 서울, 서울만 장애면 부산을 선택합니다. 서울 복구 후에는 우선순위와 재조회 시점을 확인합니다. 양쪽 모두 장애일 때는 대체 응답 정책을 따로 시험합니다.</p></div>
+  <div><b>04　전환 검증</b><p>시험 도메인과 실제 NS 이름으로 바꿔 권한 응답과 재귀 캐시를 비교합니다. 마지막으로 각 센터의 접속 로그를 확인합니다.</p><pre>dig @ns1.example.com www.example.com A +norecurse
+dig @ns2.example.com www.example.com A +norecurse
+dig @192.0.2.53 www.example.com A
+curl -I https://www.example.com/</pre></div></div>`;
+ }
+
  function dnsScene(c,mode){
-  const down=mode!=='ready',cached=mode==='cached';
+  const down=mode==='cached'||mode==='expired',cached=mode==='cached';
   const answer=down&&c.dynamic,client=answer&&!cached,failed=down&&!client;
   const center=dr=>dr?'부산':'서울',ip=dr=>dr?'198.51.100.20':'192.0.2.10';
   const stamp=cached?'20초 경과':down?'60초 경과':'최초 조회';
@@ -6529,6 +6703,7 @@ const NetworkCompare=(()=>{
     <div>${drawing(key)}<b>${label}</b></div><strong>${center(dr)} <span>${ip(dr)}</span></strong><small>${detail}</small>
    </div>`;
   let summary=c.note;
+  if(mode==='ns')summary='첫 NS가 응답하지 않아 재귀 DNS가 다른 권한 NS에서 서울 VIP를 받았습니다. 서울 서비스가 정상이므로 IDC는 바뀌지 않습니다. '+(c.id==='secondary'?'예시의 XC Secondary는 기존 Primary에서 받은 유효한 영역 사본으로 응답합니다.':'두 권한 NS가 같은 응답 정책을 갖는 구성입니다.');
   if(down&&c.dynamic)summary=cached
    ?'상태 검사에서 서울 장애를 확인해 권한 서버는 부산 주소를 응답합니다. 재귀 DNS에는 서울 주소가 40초 더 남아 있어 이 사용자의 새 연결은 아직 서울로 향합니다.'
    :'캐시가 만료되어 재귀 DNS가 다시 질의합니다. 권한 서버가 응답한 부산 주소로 새 HTTPS 연결을 맺습니다. 기존 서울 세션은 자동으로 옮겨지지 않습니다.';
@@ -6537,15 +6712,15 @@ const NetworkCompare=(()=>{
    :'재귀 DNS가 새로 질의해도 고정 A 레코드는 서울 주소 그대로입니다. '+(c.id==='primary'?'XC에서 주소를 변경하거나 상태 기반 DNS LB를 구성해야 합니다.':'주소를 변경하려면 기존 주 DNS에서 수정하고 XC 보조 영역으로 전송됐는지 확인해야 합니다.');
   return {
    diagram:`<div class="nc-dns">
-    <div class="nc-clock"><b>shop.example</b><span>TTL 60초 · ${stamp}</span>
+    <div class="nc-clock"><b>www.example.com</b><span>TTL 60초 · ${stamp}</span>
      <span class="${down?'nc-down':''}">서울 ${down?'장애':'정상'}</span><span>부산 정상</span></div>
-    <div class="nc-answers">
-     ${panel(c.art,'권한 DNS 응답',answer,c.who+' · '+c.type)}
+    ${dnsMap(c,mode)}<div class="nc-answers">
+     ${panel(c.art,cached?'현재 권한 응답값':'권한 DNS 응답',answer,c.who+' · '+c.type)}
      ${panel('cache','재귀 DNS 캐시',client,cached?'기존 응답 · 40초 남음':down?'다시 조회 · TTL 60초':'첫 응답 저장 · TTL 60초',cached?'nc-amber':'')}
      ${panel('server','새 HTTPS 연결',client,failed?'서울 VIP 연결 실패':center(client)+' VIP 연결 성공',failed?'nc-red':'nc-green')}
     </div></div>`,
-   title:c.title,summary,warning:failed,result:failed?'서울 접속 실패':client?'부산 접속 성공':'서울 접속 성공',
-   caption:'설명용 시간입니다. 첫 조회 20초 뒤 서울 장애를 확인하고 60초에 재조회합니다. 클라이언트의 별도 캐시와 재시도는 제외했습니다.',
+   title:mode==='ns'?'DNS 서버 이중화 · 다른 NS로 재질의':down?'IDC 이중화 · '+(c.dynamic?'정상 VIP 선택':'고정 주소 유지'):c.title,summary,warning:failed,result:failed?'서울 접속 실패':client?'부산 접속 성공':'서울 접속 성공',
+   caption:mode==='ns'||!down?'공개 NS 두 개 중 첫 번째를 먼저 선택한 예입니다. 두 서버는 평소에도 응답할 수 있습니다. XC의 NS는 논리적 응답 경로를 나타내며 상태 검사는 별도입니다.':'설명용 시간입니다. 첫 조회 20초 뒤 서울 장애를 확인하고 60초에 재조회합니다. 클라이언트의 별도 캐시와 재시도는 제외했습니다.',
    steps:c.steps
   };
  }
@@ -6596,6 +6771,7 @@ const NetworkCompare=(()=>{
    <div class="sc-print-name">F5 Solution Hub　 /　 ${g.title}</div>
    <div class="sc-section"><h2 class="nc-config"></h2></div>
    <ol class="sc-steps"></ol>
+   ${g===dns?dnsGuide():''}
    <div class="sc-section"><h2>설계 시 주의사항</h2></div>
    <div class="sc-notes">${g.tips.map(([label,v])=>`<div><strong>${label}</strong><p>${v}</p></div>`).join('')}</div>
    <div class="sc-links"><strong>함께 보기</strong>${g.links.map(([k,v])=>`<a href="#${k}">${v} ${icon('arrow')}</a>`).join('')}</div>
@@ -6603,7 +6779,10 @@ const NetworkCompare=(()=>{
    <span class="sc-live" role="status"></span>
   </div>`;
   const root=host.querySelector('.net-compare');
+  let dispose;
+  if(g===dns)window.addEventListener('hashchange',()=>dispose?.(),{once:true});
   function show(){
+   dispose?.();
    const out=scene(active,mode[0]);
    for(const b of root.querySelectorAll('[data-net-case]'))b.setAttribute('aria-pressed',String(active.id===b.dataset.netCase));
    for(const b of root.querySelectorAll('[data-net-mode]'))b.setAttribute('aria-pressed',String(mode[0]===b.dataset.netMode));
@@ -6612,6 +6791,7 @@ const NetworkCompare=(()=>{
    root.querySelector('.nc-scene').innerHTML=`${out.diagram}
     <div class="nc-explain ${out.warning?'nc-alert':''}"><b>${icon(out.warning?'activity':'check')}${out.result}</b><p>${out.summary}</p></div>
     <p class="nc-caption">${out.caption}</p>`;
+   if(g===dns)dispose=dnsFlow(root,active,mode[0]);
    root.querySelector('.nc-print-summary').innerHTML=printOutcomes(g,active,scene);
    root.querySelector('.nc-config').textContent=active.name+' 설정과 검증';
    root.querySelector('.sc-steps').innerHTML=out.steps.map(([k,v])=>`<li><strong>${k}</strong><p>${v}</p></li>`).join('');

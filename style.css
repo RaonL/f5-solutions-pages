@@ -3303,6 +3303,56 @@ body:has(#traffic-lab.tl-full){overflow:hidden}
  .net-compare .sc-links,.net-compare .sc-refs{margin-top:22px;font-size:10pt;padding-top:14px}
 }
 
+[data-net-page=dns-compare] .nc-top{flex-wrap:wrap;gap:6px}
+[data-net-page=dns-compare] .nc-modes{max-width:100%;flex-wrap:wrap}
+[data-net-page=dns-compare] .nc-modes button{font-size:13px;padding:5px 9px}
+[data-net-page=dns-compare] .nc-dns{margin:10px 0}
+[data-net-page=dns-compare] .nc-answer{padding:9px 12px}
+[data-net-page=dns-compare] .nc-answer strong{margin-top:2px;font-size:16px}
+[data-net-page=dns-compare] .nc-answer strong span{font-size:16px}
+[data-net-page=dns-compare] .nc-cases strong{font-size:clamp(13px,1.32vw,16px)}
+.df-legend,.df-play,.df-play>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.df-legend{font-size:13px;gap:13px;color:#1267b3;margin:7px 0}
+.df-legend b:nth-child(2){color:#7543ab}.df-legend b:nth-child(3){color:#007765}.df-legend b:last-child{color:#b22340}
+.df-map{position:relative;height:264px;background:linear-gradient(#f0f6fc 0 60%,#eef9f6 60%);border-radius:9px}
+.df-card{position:absolute;transform:translate(-50%,-50%);border:1px solid #b6cfe3;border-radius:8px;background:white;display:flex;align-items:center;justify-content:center;gap:9px;color:#174e7b;width:27%;max-width:235px;height:26%;line-height:1.35;text-align:left}
+.df-card .nc-draw{width:31px}
+.df-card b,.df-card small{display:block;font-size:15px}
+.df-card small{font-size:13px;color:#435d77}
+[data-df=user]{left:14%;top:33%}[data-df=resolver]{left:49%;top:33%}
+[data-df=a]{left:85%;top:17%}[data-df=b]{left:85%;top:49%}
+[data-df=seoul]{left:49%;top:84%}[data-df=busan]{left:85%;top:84%}
+.df-vip{color:#006c5e;border-color:#8dcfc1}
+.df-down{color:#a11b36;border-color:#db6a7a;background:#fff1f2}
+.df-hit{outline:2px solid var(--route);outline-offset:1px}
+.df-lines{position:absolute;width:100%;height:100%;inset:0}
+.df-band{position:absolute;left:14%;top:84%;transform:translate(-50%,-50%);color:#007061;font-size:14px;font-weight:bold}
+.df-play{margin:8px 0 12px;justify-content:space-between;gap:6px;background:#f4f7fb;padding:8px;border-radius:8px}
+.df-play .df-stage{font-size:14px;color:#143859;flex:1 0 60%;flex-wrap:nowrap}
+.df-stage b{white-space:nowrap;color:white;background:var(--route);padding:3px 8px;border-radius:5px}
+.df-play button{border-radius:5px;background:white;padding:5px 10px;min-width:32px;font-size:14px;font-weight:bold;border:1px solid #c1d1e1}
+.df-play button:disabled{opacity:.42}
+.df-play [data-flow-btn=play]{color:white;background:#164b7b;min-width:92px}
+.df-check{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.df-check>div{padding:15px;border-radius:10px;background:white;border:1px solid #d6e1eb;min-width:0}
+.df-check p{margin:5px 0;color:#425f76}
+.df-check pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#154768;font-size:13px}
+@media(max-width:800px){
+ .df-map{height:315px}.df-card{flex-direction:column;gap:3px;text-align:center;width:28%}.df-card .nc-draw{width:22px}
+ .df-card b{font-size:13px}.df-card small,.df-band{font-size:11px}
+ .df-play .df-stage{flex-basis:100%;min-height:45px;font-size:13px}
+ .df-check{grid-template-columns:1fr}
+ [data-net-page=dns-compare] .nc-modes{display:grid;grid-template-columns:1fr 1fr;width:100%}
+ .df-legend{font-size:11px;gap:7px}
+}
+@media(max-width:440px){
+ .df-card .nc-draw{width:16px}.df-card b{font-size:11px}.df-card small{font-size:10px}
+ .df-map{height:304px}.df-band{font-size:10px}
+ .df-card{overflow-wrap:anywhere;letter-spacing:-.04em}
+}
+@media print{.df-map,.df-check>div{break-inside:avoid}.df-map{height:230px}.df-lines circle{display:none}.df-play{display:none}.df-card{outline:none}}
+
+
 /* F5 XC. The topology stays in the document in both screen and print layouts. */
 .xcg{--mist:#f3f7fb;--line2:#cfdeeb;--act:#125d9c;--panel:clamp(18px,2vw,29px)}
 .xcg .xg-tabs{height:auto;display:flex;gap:clamp(22px,3vw,45px);border-bottom:1px solid #cedbe7;margin:4px 0 22px}
