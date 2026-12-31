@@ -6308,6 +6308,328 @@ const SecurityCompare = (() => {
  return {links,tags,render};
 })();
 
+// Decision examples for the Solution Hub. All scenarios are illustrative and run locally.
+const NetworkCompare=(()=>{
+ const sources={
+  "portal": "https://techdocs.f5.com/en-us/bigip-17-1-0/big-ip-access-policy-manager-portal-access/overview-of-portal-access.html",
+  "app": "https://techdocs.f5.com/en-us/bigip-17-1-0/big-ip-access-policy-manager-application-access/configuring-app-tunnel-access.html",
+  "vpn": "https://techdocs.f5.com/en-us/bigip-17-1-0/big-ip-access-policy-manager-network-access/configuring-network-access-resources.html",
+  "acl": "https://techdocs.f5.com/en-us/bigip-17-1-0/big-ip-access-policy-manager-portal-access/configure-access-control-lists.html",
+  "compat": "https://techdocs.f5.com/kb/en-us/products/big-ip_apm/manuals/product/apm-clientcompatmatrix-17-5-1.html",
+  "lb": "https://docs.f5.com/distributed-cloud/ves-concepts/lb-use-cases/",
+  "big": "https://techdocs.f5.com/en-us/bigip-17-5-0/big-ip-dns-implementations/placing-big-ip-dns-in-front-of-a-pool-of-dns-servers.html",
+  "auth": "https://docs.f5.com/distributed-cloud/quick-start/dns-services/",
+  "zone": "https://docs.f5.com/distributed-cloud/how-to/app-networking/manage-dns-zones/",
+  "gslb": "https://docs.f5.com/distributed-cloud/how-to/app-networking/dns-load-balancer/",
+  "adv": "https://docs.f5.com/distributed-cloud/how-to/app-networking/http-load-balancer/",
+  "origin": "https://docs.f5.com/distributed-cloud/how-to/app-networking/origin-pools/",
+  "smg": "https://docs.f5.com/distributed-cloud/ves-concepts/ce-features/",
+  "ttl": "https://clouddocs.f5.com/cli/tmsh-reference/latest/modules/gtm/gtm_pool_a.html",
+  "dnsprod": "https://www.f5.com/ko_kr/products/enterprise-dns",
+  "private": "https://docs.f5.com/distributed-cloud/ves-concepts/f5-distributed-cloud-private-interconnect/",
+  "apm": "https://www.f5.com/products/big-ip-services/zero-trust-access",
+  "nets": "https://docs.f5.com/distributed-cloud/how-to/networking/network-connectors/"
+};
+ const remote={
+  id:'remote-access',title:'원격 접속 보안 비교',short:'원격 접속',ic:'lock',desc:'웹 포털 · 앱 터널 · SSL VPN',
+  tags:'APM BIG-IP Zero Trust Access ZTNA 제로 트러스트 원격접속 협력사 직원 AD MFA VPE 단말 검사 ACL Webtop Portal Access App Tunnel Network Access 앱 터널 SSLVPN 분할 터널 Split Tunnel',
+  lead:'같은 주소로 로그인해도 쓸 수 있는 서비스는 다릅니다. 업무에 맞춰 BIG-IP APM의 접속 범위를 정해 보세요.',
+  controls:'업무와 접속 방식',conditions:'접속 조건',modes:[['allow','조건 충족'],['device','단말 기준 미달'],['mfa','MFA 실패']],
+  cases:[
+   {id:'portal',name:'Portal Access',use:'협력사 · 발주 웹',art:'browser',who:'협력사 사용자',client:'웹 브라우저',path:'HTTPS',allocation:'웹 리소스',allow:[0],
+    title:'브라우저에서 발주 웹만 엽니다',
+    note:'APM이 발주 서버와 통신하며 페이지의 링크를 포털 주소로 바꿉니다. 협력사에 발주 웹과 필요한 경로만 할당하고 사내망 터널은 열지 않습니다.',
+    row:['웹 포털','웹 브라우저','지정한 웹 앱과 경로','링크 재작성과 웹 ACL'],
+    steps:[['리소스 지정','Portal Access에 발주 웹의 시작 주소와 필요한 경로를 등록합니다. 가상 서버의 Rewrite Profile과 접근 프로파일을 확인합니다.'],
+     ['권한 할당','VPE에서 협력사 AD 그룹과 인증 조건을 확인합니다. 성공 경로에 포털 리소스와 Webtop, 필요한 ACL을 할당하고 나머지 경로는 거부합니다.'],
+     ['확인 항목','발주 등록, 로그인 리디렉션, 첨부파일 다운로드를 점검합니다. 미할당 웹 주소가 열리지 않는지와 스크립트 재작성 호환성도 확인합니다.']]},
+   {id:'tunnel',name:'App Tunnel',use:'재무팀 · 전용 ERP',art:'app',who:'재무팀 직원',client:'ERP 전용 프로그램',path:'앱 터널',allocation:'지정 TCP 포트',allow:[1],
+    title:'전용 프로그램에 필요한 TCP 연결만 엽니다',
+    note:'지원 단말에서 ERP 클라이언트가 지정된 서버의 TCP 8443으로 접속합니다. 대상 서버와 포트를 제한하고 다른 포트는 별도 ACL로 거부합니다.',
+    row:['앱 터널','지원 클라이언트 구성 요소','지정 호스트와 TCP 포트','필요한 포트와 ACL 순서'],
+    steps:[['연결 정의','Application Access의 App Tunnel에 ERP 서버와 서비스 포트를 등록합니다. 이름 해석과 추가 연결이 필요한지 확인합니다.'],
+     ['접근 제어','재무팀 성공 경로에 터널과 Webtop을 할당합니다. 자동 생성된 Allow ACL 뒤에 나머지 연결을 거부할 명시적 Reject 규칙이 적용되는지 확인합니다.'],
+     ['확인 항목','지원하는 OS와 브라우저에서 ERP 조회가 되는지 확인합니다. 같은 서버의 미승인 포트와 다른 업무 서버에는 접근할 수 없어야 합니다.']]},
+   {id:'vpn',name:'SSL VPN',use:'직원 · 복수 서비스',art:'laptop',who:'내부 직원',client:'관리 단말 · VPN',path:'VPN 터널',allocation:'Network Access',allow:[0,1,2],
+    title:'관리 단말에 필요한 사내 경로와 권한을 줍니다',
+    note:'Network Access가 단말에 가상 IP를 할당합니다. 이 예시는 세 업무 서비스로 가는 경로만 터널로 보내며, ACL로 각 목적지와 포트를 허용합니다. 관리망은 허용하지 않습니다.',
+    row:['SSL VPN','지원 VPN 클라이언트','허용 대역의 여러 서비스','가상 IP, DNS, 경로와 ACL'],
+    steps:[['네트워크 준비','Network Access에서 Lease Pool, 내부 DNS, 분할 터널 대상 대역을 지정합니다. 내부 서버에서 VPN 주소로 응답이 돌아오는 경로 또는 SNAT 구성을 확인합니다.'],
+     ['정책 연결','VPE에서 직원 그룹, MFA와 관리 단말 조건을 확인합니다. 성공 시 Network Access와 업무별 ACL을 할당하고 불필요한 관리망은 제외합니다.'],
+     ['확인 항목','접속 후 가상 IP와 사내 이름 해석, 업무 앱 및 파일 공유를 확인합니다. 미허용 관리망은 차단되고 로그아웃 시 터널 경로가 해제되어야 합니다.']]}
+  ],
+  matrix:'업무별 접속 범위',heads:['접속 방식','단말 요건','허용 범위','구축 전 확인'],
+  caption:'BIG-IP Zero Trust Access(구 APM)의 세 가지 구성 예시입니다. 허용 범위는 조직이 설정한 정책에 따라 달라집니다.',
+  tips:[['Webtop과 권한','Webtop은 할당된 리소스를 보여 줍니다. 실제 허용 범위는 정책에서 할당한 리소스와 ACL을 함께 확인하세요.'],
+   ['경로와 접근 권한','분할 터널과 전체 터널은 어떤 트래픽을 VPN으로 보낼지 정합니다. 터널을 통과하는 서비스의 권한은 ACL로 따로 제한합니다.'],
+   ['단말 호환성','포털 웹을 브라우저로 열어도 단말 검사는 추가 구성 요소가 필요할 수 있습니다. OS와 브라우저별 지원표를 확인하세요.']],
+  links:[['product/apm','BIG-IP Zero Trust Access · APM 구축 예시'],['login-protection','로그인 보호 방식 비교']],
+  refs:[['apm','Zero Trust Access'],['portal','Portal Access'],['app','App Tunnel'],['vpn','Network Access'],['acl','ACL 적용'],['compat','클라이언트 호환성']]
+ };
+ const xc={
+  id:'xc-connect',title:'XC 연결 방식 비교',short:'XC 연결',ic:'network',desc:'RE · CE · 하이브리드 · 사이트 간 연결',
+  tags:'F5 Distributed Cloud RE CE 리전 엣지 고객 엣지 연결 방식 XC 연결방식 배포 구성 HTTP LB Origin Pool VIP 광고 Anycast 공인 사설 App-DMZ 하이브리드 사이트 간 연결 터널 Site Mesh Group SMG Private Interconnect App Connect Network Connect 인라인 OOB',
+  lead:'사용자가 접속하는 가상 IP(VIP)와 원본 서버의 위치를 기준으로 네 가지 HTTPS 경로를 살펴보세요.',
+  controls:'HTTP 로드밸런서 구성',conditions:'연결 상태',modes:[['ok','정상 연결'],['fault','경로 장애']],
+  cases:[
+   {id:'public',name:'RE 단독',use:'공개 웹 서비스',art:'globe',type:'Public',title:'F5 공인 VIP에서 공인 원본으로 연결합니다',
+    note:'사용자는 F5의 Regional Edge(RE)에 접속합니다. RE가 요청을 검사하고 원본 전용 주소로 새 연결을 엽니다. 고객사에 CE를 배치하지 않는 예입니다.',
+    nodes:[['browser','외부 사용자','shop.example'],['cloud','F5 RE','공인 VIP · WAF'],['server','공인 원본','203.0.113.20']],
+    edges:['HTTPS','원본 TLS'],fault:[1,'원본 방화벽 거부','RE까지의 접속은 정상입니다. 원본 방화벽에서 RE의 연결을 거부하면 서버까지 요청이 전달되지 않습니다. 허용 출발지와 원본 측 접속 기록을 대조합니다.'],
+    row:['RE 단독','RE 공인 VIP','RE에서 공인 원본 연결','공인 원본의 접근 제한'],
+    vip:'Internet을 선택하고 공개 서비스 이름이 RE VIP를 가리키는지 확인합니다.',
+    origin:'공인 IP 또는 원본 전용 DNS 이름을 지정합니다. 공개 서비스 이름을 다시 원본으로 지정해 순환하지 않도록 합니다.',
+    check:'원본의 인증서 이름과 SNI, 접속 허용 대상을 확인합니다. RE 요청 기록과 원본 수신 시각을 대조합니다.'},
+   {id:'hybrid',name:'RE + CE',use:'공개 앱 · 사설 서버',art:'cloud',type:'App-DMZ',title:'외부 접속은 RE가 받고 원본은 사설망에 둡니다',
+    note:'RE가 HTTPS를 종료하고 요청을 검사합니다. 허용된 요청은 암호화 터널로 고객사 Customer Edge(CE)까지 이동합니다. 원본 서버에 공인 IP를 할당할 필요가 없습니다.',
+    nodes:[['browser','외부 사용자','shop.example'],['cloud','F5 RE','공인 VIP · WAF'],['edge','고객사 CE','사설망 연결'],['server','사설 원본','10.20.0.15']],
+    edges:['HTTPS','보안 터널','원본 TLS'],fault:[1,'터널 연결 중단','RE의 공인 VIP가 응답해도 CE로 가는 모든 터널이 끊기면 사설 원본에 도달할 수 없습니다. CE 상태, 터널과 대체 경로를 먼저 확인합니다.'],
+    row:['RE + CE','RE 공인 VIP','보안 터널을 거쳐 CE가 사설 원본에 연결','CE 통신과 사설망 경로'],
+    vip:'Internet을 선택해 RE에서 서비스를 공개합니다. 공개 DNS에는 원본의 사설 IP를 넣지 않습니다.',
+    origin:'사이트를 지정하는 IP 또는 DNS 유형을 선택하고 사설 원본에 도달할 CE와 네트워크를 지정합니다.',
+    check:'CE 터널과 Origin Pool 상태를 각각 확인합니다. 원본에 직접 외부 연결을 열지 않고 RE를 거친 요청이 수신되는지 검증합니다.'},
+   {id:'local',name:'CE 단독',use:'사내 전용 포털',art:'edge',type:'Private',title:'사내 요청을 고객사 CE에서 처리합니다',
+    note:'내부 DNS가 CE의 사설 VIP를 안내합니다. CE가 현장에서 요청을 검사하고 같은 사이트의 원본으로 전달합니다. 관리와 관측을 위한 SaaS 통신은 별도로 확인합니다.',
+    nodes:[['laptop','사내 단말','work.example'],['edge','사내 CE','사설 VIP · WAF'],['server','사내 포털','10.20.0.15']],
+    edges:['사내 HTTPS','원본 TLS'],fault:[0,'VIP 경로 단절','내부 DNS가 정확해도 단말에서 CE VIP까지 경로가 없으면 요청이 CE에 들어오지 않습니다. VIP 광고 네트워크와 사내 라우팅, 방화벽을 확인합니다.'],
+    row:['CE 단독','CE 사설 VIP 예시','같은 사이트에서 직접 처리','내부 DNS와 VIP 도달성'],
+    vip:'Custom으로 광고할 Site 또는 Virtual Site, 네트워크와 VIP를 선택합니다. 내부 DNS에서 이 VIP로 연결합니다.',
+    origin:'로컬 사이트에서 도달 가능한 원본 IP 또는 DNS 이름을 지정합니다. CE의 원본 측 네트워크와 복귀 경로를 검토합니다.',
+    check:'내부 단말의 DNS 답변 및 CE 요청 로그와 원본 수신을 확인합니다. 외부 공개가 필요한 경우 공인 NAT와 방화벽 설계도 검토합니다.'},
+   {id:'sites',name:'CE 간 연결',use:'지점과 본사',art:'sites',type:'Distributed',title:'지점 VIP에서 본사 앱까지 사이트를 연결합니다',
+    note:'지점 CE가 받은 요청을 기본 구성에서는 RE 백본을 거쳐 본사 CE로 전달합니다. Site Mesh Group(SMG)을 구성하면 조건에 따라 CE 간 직접 터널도 사용할 수 있습니다.',
+    nodes:[['laptop','지점 단말','erp.example'],['edge','지점 CE','사설 VIP · WAF'],['cloud','RE 백본','사이트 간 전송'],['edge','본사 CE','원본 측 연결'],['server','본사 ERP','10.30.0.25']],
+    edges:['HTTPS','터널','터널','원본 TLS'],fault:[3,'본사 원본 경로 단절','사이트 사이 터널이 정상이어도 본사 CE에서 ERP까지 경로가 끊기면 서비스는 열리지 않습니다. 원본 사이트 선택과 본사 내부 경로, 상태 검사 결과를 확인합니다.'],
+    row:['CE 간 연결','지점 CE VIP 예시','RE 백본 또는 직접 터널을 거쳐 본사 CE로 전달','사이트 선택과 터널 상태'],
+    vip:'지점의 CE 사이트에 VIP를 광고합니다. 전송 경로에 RE가 있어도 외부 공인 VIP 광고가 필요한 것은 아닙니다.',
+    origin:'본사 CE 사이트와 해당 네트워크의 ERP 서버를 선택합니다. 지점과 본사에서 같은 사설 주소를 쓰면 사이트 구분에 특히 주의합니다.',
+    check:'지점 VIP, 사이트 간 경로, 본사 원본 수신을 차례로 확인합니다. 직접 터널을 사용한다면 SMG와 실제 선택된 경로도 확인합니다.'}
+  ],
+  matrix:'VIP와 원본 위치에 따른 선택',heads:['구성','접속 지점','원본까지의 경로','운영 핵심'],
+  caption:'RE는 F5가 운영하는 엣지, CE는 고객 환경에 배치하는 엣지입니다. 그림은 HTTPS 종료와 WAF, 원본 TLS를 설정한 예시입니다.',
+  tips:[['앱만 연결할 때','App Connect로 특정 앱이나 API만 게시할 수 있습니다. 어느 VIP에서 어떤 원본으로 연결할지 정합니다.'],
+   ['네트워크를 연결할 때','Network Connect로 네트워크 간 L3 경로를 구성합니다. 주소 대역 중복, 경로 교환과 방화벽 정책을 별도로 설계합니다.'],
+   ['사설 회선이 필요할 때','RE와 고객망을 Private Interconnect로 연결하는 방법도 있습니다. 지원 위치와 회선 연결 조건을 먼저 확인합니다.']],
+  links:[['re-ce','RE·CE 구축 방안'],['re-ce/ce-oob','CE 복제 트래픽 분석 · 별도 가이드'],['product/xc-app-connect','XC App Connect'],['product/xc-network-connect','XC Network Connect']],
+  refs:[['lb','배포 모델 4종'],['adv','HTTP LB'],['origin','Origin Pool'],['smg','Site Mesh Group'],['nets','네트워크 연결'],['private','Private Interconnect']]
+ };
+ const dns={
+  id:'dns-compare',title:'DNS 제품 비교',short:'DNS 제품',ic:'dns',desc:'BIG-IP DNS · XC DNS · DNS LB',
+  tags:'도메인 네임서버 BIG-IP DNS GTM Wide IP 와이드아이피 GSLB 권한 DNS XC DNS Load Balancer DNS LB Primary Secondary 주 보조 DNS SOA 존 전송 Zone NS 네임 서버 위임 TTL 재귀 캐시 DR 재해 복구 센터 장애 전환 헬스 체크 DNS CNF Kubernetes',
+  lead:'도메인 레코드를 어디서 관리하고, 장애가 나면 누가 새 접속 주소를 알려 줄까요?',
+  controls:'제품과 운영 방식',conditions:'서울 센터 상태',modes:[['ready','정상'],['cached','장애 감지 후'],['expired','캐시 만료 후']],
+  cases:[
+   {id:'bigip',name:'BIG-IP DNS',use:'직접 운영 · GSLB',art:'appliance',dynamic:true,who:'BIG-IP DNS',type:'Wide IP',
+    title:'직접 운영하는 BIG-IP DNS가 센터를 선택합니다',
+    note:'서비스 이름을 Wide IP에 등록하고 정상 센터의 VIP를 응답합니다. 이 예시는 서울을 우선하고, 부산을 대체 센터로 지정한 구성입니다.',
+    row:['BIG-IP DNS','장비 또는 VE 직접 운영','Wide IP와 풀로 응답 선택','기존 센터 운영 체계와 연동'],
+    steps:[['대상 등록','Data Center, Server, Virtual Server에 서울·부산의 서비스 VIP를 등록하고 실제 업무 상태를 확인하는 모니터를 연결합니다.'],
+     ['응답 구성','Wide IP에 A 레코드용 풀과 센터 우선순위를 구성합니다. 기존 DNS 앞에 배치했다면 Wide IP에 해당하지 않는 질의의 전달 대상도 확인합니다.'],
+     ['검증','주 센터 제외 전후의 풀 상태와 권한 응답, 재귀 DNS 캐시, 신규 HTTPS 접속 대상을 차례로 확인합니다.']]},
+   {id:'primary',name:'XC DNS 주 영역',use:'XC에서 레코드 관리',art:'edit',dynamic:false,who:'XC Primary',type:'고정 A 레코드',
+    title:'XC에서 도메인과 레코드를 직접 관리합니다',
+    note:'Primary는 레코드를 편집하는 주 영역입니다. 이 예시의 고정 A 레코드는 서울 주소를 응답합니다. 센터 상태에 따라 바꾸려면 DNS LB와 같은 추가 구성이 필요합니다.',
+    row:['XC DNS · Primary','XC에서 레코드 편집','영역의 레코드로 응답','권한 DNS를 SaaS로 이전'],
+    steps:[['이전 준비','기존 영역의 A, AAAA, MX, TXT와 TTL을 확인합니다. DNSSEC를 사용하면 서명 키와 상위 영역의 DS 전환 절차도 준비합니다.'],
+     ['영역과 위임','Primary Zone에 레코드를 구성합니다. 할당된 권한 서버에 직접 질의해 기존 값과 대조한 뒤 상위 영역의 NS 위임을 변경합니다.'],
+     ['검증','기존 및 신규 권한 서버의 응답과 재귀 서버의 남은 TTL을 확인합니다. 고정 A 레코드만으로는 자동 장애 전환이 일어나지 않습니다.']]},
+   {id:'secondary',name:'XC DNS 보조 영역',use:'기존 주 DNS 유지',art:'sync',dynamic:false,who:'XC Secondary',type:'전송받은 A 레코드',
+    title:'기존 DNS에서 편집하고 XC도 권한 응답을 제공합니다',
+    note:'기존 Primary에서 영역을 전송받은 XC Secondary도 평소에 DNS 질의에 답할 수 있습니다. 보조 영역을 추가해도 웹 서버 장애를 판단해 A 레코드를 바꾸지는 않습니다.',
+    row:['XC DNS · Secondary','기존 주 DNS에서 편집','전송받은 사본으로 응답','기존 관리 절차와 권한 DNS 병행'],
+    steps:[['영역 전송 준비','기존 주 DNS의 영역 전송 허용 목록과 TCP 53 경로를 확인합니다. 전송 권한은 필요한 대상만 허용합니다.'],
+     ['보조 영역 연결','XC에 Secondary Zone을 만들고 주 DNS 주소를 지정합니다. 동기화 후 기존 주 DNS를 공개 NS에 둘지 숨길지에 맞춰 위임을 조정합니다.'],
+     ['검증','주 DNS에서 시험 레코드를 변경합니다. 양쪽 권한 서버의 SOA Serial과 응답 값이 일치한 뒤 재귀 DNS 캐시 만료까지 확인합니다.']]},
+   {id:'gslb',name:'XC DNS LB',use:'SaaS · GSLB',art:'balance',dynamic:true,who:'XC DNS LB',type:'상태 기반 선택',
+    title:'XC가 서비스 상태에 따라 응답할 주소를 고릅니다',
+    note:'XC DNS Load Balancer는 권한 영역에 연결하는 기능입니다. 예시에서는 상태 검사를 켜고 Priority 방식으로 서울을 우선합니다. 사용자의 HTTPS 연결은 응답받은 센터 VIP로 향합니다.',
+    row:['XC DNS LB','XC에서 풀과 규칙 관리','상태와 우선순위로 주소 선택','SaaS 환경에서 센터 전환'],
+    steps:[['상태 검사 설정','서비스 포트와 정상 응답 조건을 지정합니다. 상태 검사를 켜지 않으면 모든 멤버를 정상으로 간주하므로 반드시 설정을 확인합니다.'],
+     ['풀과 영역 연결','Priority 방식으로 서울 10, 부산 20을 지정하는 예입니다. 숫자가 작은 멤버가 우선합니다. 풀과 규칙을 DNS LB에 연결하고 해당 영역에 DNS Load Balancer 레코드를 추가합니다.'],
+     ['검증','서울이 비정상으로 판정되면 새 권한 응답이 부산을 가리키는지 확인합니다. 재귀 캐시가 만료된 뒤 새 연결이 실제 부산 VIP에 도착하는지도 확인합니다.']]}
+  ],
+  matrix:'제품과 영역 운영 방식',heads:['제품 · 구성','운영 위치','DNS 응답 기준','적합한 상황'],
+  caption:'XC DNS의 Primary와 Secondary는 같은 서비스의 두 운영 방식입니다. 표의 BIG-IP DNS와 XC DNS LB는 상태 검사를 구성한 GSLB 예시입니다.',
+  tips:[['주·보조와 주·대기','Primary와 Secondary는 영역 데이터를 관리하고 복제하는 역할입니다. 앱 서버의 운영·대기 순서는 별도의 풀과 정책에서 정합니다.'],
+   ['TTL과 전환 시간','TTL은 DNS 응답을 캐시에 보관할 수 있는 시간입니다. 장애 판정 시간과 클라이언트의 재조회 시점도 확인하세요. 이미 연결된 세션은 DNS가 이전하지 않습니다.'],
+   ['Kubernetes 환경','컨테이너 환경에서 DNS를 직접 운영한다면 BIG-IP Next DNS CNF도 검토할 수 있습니다. 사용 중인 플랫폼과 버전의 지원 기능을 확인합니다.']],
+  links:[['product/dns','BIG-IP DNS'],['product/xc-dns','XC DNS'],['product/xc-dns-lb','XC DNS Load Balancer'],['xc-packages','XC 패키지 비교']],
+  refs:[['dnsprod','DNS 제품군'],['big','Wide IP와 기존 DNS'],['auth','주·보조 DNS'],['zone','영역 설정'],['gslb','DNS LB 설정'],['ttl','풀의 TTL']]
+ };
+ // Line drawings share a 48-unit grid. Text stays in HTML for zoom, printing and narrow screens.
+ const art={
+  browser:'<rect x="3" y="6" width="42" height="36" rx="4"/><path d="M3 16h42M10 11h1m5 0h1M11 23h11v12H11zm17 1h9m-9 6h7"/>',
+  app:'<rect x="4" y="5" width="40" height="38" rx="4"/><path d="M4 14h40M11 9.5h1M12 23l6 5-6 5m12 0h10"/>',
+  laptop:'<rect x="6" y="6" width="36" height="28" rx="3"/><path d="M6 34l-4 6q0 2 3 2h38q3 0 3-2l-4-6M20 38h8"/><circle cx="24" cy="16" r="4"/><path d="M16 28a8 6 0 0 1 16 0"/>',
+  shield:'<path d="M24 3l18 7v12c0 11-10 19-18 23C16 41 6 33 6 22V10z"/><path d="M15 23l6 6 12-12"/>',
+  denied:'<path d="M24 3l18 7v12c0 11-10 19-18 23C16 41 6 33 6 22V10z"/><path d="M18 17l12 12m0-12L18 29"/>',
+  globe:'<circle cx="24" cy="24" r="20"/><ellipse cx="24" cy="24" rx="9" ry="20"/><path d="M6 16h36M6 32h36M4 24h40"/>',
+  edge:'<rect x="4" y="6" width="40" height="36" rx="6"/><path d="M4 30h40M11 36h3m5 0h3m10 0h4M12 16h23l-4-4m4 11H12l4 4"/>',
+  cloud:'<path d="M12 36H9A10 10 0 0 1 9 16a15 15 0 0 1 29 1 10 10 0 0 1 1 19h-3"/><path d="M24 20l9 4v6q0 9-9 13-9-4-9-13v-6zM20 30l3 3 5-6"/>',
+  sites:'<path d="M5 42V12l14-6v36M29 42V21l14-6v27M2 42h44M10 18h3m-3 7h3m-3 7h3m21-5h4m-4 6h4M25 10h16l-5-5"/>',
+  server:'<rect x="5" y="5" width="38" height="16" rx="3"/><rect x="5" y="27" width="38" height="16" rx="3"/><path d="M11 13h13m9 0h3M11 35h13m9 0h3"/>',
+  appliance:'<rect x="3" y="13" width="42" height="23" rx="4"/><path d="M3 23h42M10 30h2m4 0h2m4 0h2m9-1h5M10 18h14"/>',
+  edit:'<path d="M23 41H8q-4 0-4-4V10q0-4 4-4h23M12 15h12m-12 8h7m1 15 2-8 17-17 6 6-17 17-8 2zm14-20 6 6"/>',
+  sync:'<path d="M6 20a18 18 0 0 1 34-4M41 5v12H29M42 28A18 18 0 0 1 8 32M7 43V31h12"/><circle cx="24" cy="24" r="5"/>',
+  balance:'<rect x="16" y="3" width="16" height="12" rx="2"/><path d="M24 15v9H9v8m15-8h15v8"/><rect x="2" y="32" width="14" height="12" rx="2"/><rect x="32" y="32" width="14" height="12" rx="2"/>',
+  cache:'<circle cx="24" cy="24" r="19"/><path d="M24 12v13l8 5"/>'
+ };
+ function drawing(key){
+  return `<svg class="nc-draw" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">${art[key]}</svg>`;
+ }
+ function node([key,title,detail],tone=''){
+  return `<div class="nc-node ${tone}">${drawing(key)}<div><strong>${title}</strong><small>${detail}</small></div></div>`;
+ }
+ function edge(label,state=''){
+  return `<div class="nc-edge ${state}"><span>${label}</span><i aria-hidden="true"></i></div>`;
+ }
+ function remoteScene(c,mode){
+  const valid=mode==='allow',count=valid?c.allow.length:0;
+  const services=[['app','발주 웹','HTTPS'],['db','ERP','TCP 8443'],['file','파일 서버','SMB']];
+  const results=services.map(([img,label,info],i)=>{
+   const ok=valid&&c.allow.includes(i);
+   return `<div class="nc-resource ${ok?'nc-grant':'nc-deny'}">${icon(img)}<b>${label}</b><small>${info}</small><span>${icon(ok?'check':'x')}${ok?'허용':'차단'}</span></div>`;
+  }).join('');
+  const policy=valid?c.allocation:mode==='device'?'단말 정책 거부':'인증 실패';
+  return {
+   diagram:`<div class="nc-path nc-apm">
+    ${node([c.art,c.who,c.client])}${edge(valid?c.path:'접속 요청')}
+    ${node([valid?'shield':'denied','BIG-IP APM',policy],valid?'nc-policy':'nc-red')}
+    ${edge(valid?({portal:'HTTPS',tunnel:'TCP 8443',vpn:'ACL 적용'})[c.id]:'접속 거부',valid?'nc-ok':'nc-cut')}
+    <div class="nc-resources">${results}</div>
+   </div>`,
+   title:valid?c.title:mode==='device'?'단말이 보안 기준에 미달해 접속을 거부합니다':'추가 인증에 실패해 접속을 거부합니다',summary:valid?c.note:mode==='device'
+    ?'인증을 통과해도 단말이 해당 그룹의 보안 기준에 미달하면 접근 정책이 세션을 거부합니다. 이 예시에서는 제한용 대체 리소스를 제공하지 않습니다.'
+    :'두 번째 인증을 통과하지 못했습니다. 정책의 실패 경로가 Deny로 끝나므로 포털, 앱 터널, VPN을 할당하지 않습니다.',
+   result:valid?`${count}개 서비스 허용`:'리소스 할당 없음',warning:!valid,
+   caption:'예시 정책은 그룹별 인증과 단말 검사를 통과한 뒤 지정한 리소스만 허용합니다. 관리망 접속은 모두 거부합니다.',
+   steps:c.steps
+  };
+ }
+ function xcScene(c,mode){
+  const fail=mode==='fault',cut=fail?c.fault[0]:-1;
+  const path=c.nodes.map((n,i)=>{
+   const state=fail&&i>cut?'nc-dim':i===1?'nc-policy':i===c.nodes.length-1?'nc-green':'';
+   const part=node(n,state);
+   return i===c.edges.length?part:part+edge(c.edges[i],i===cut?'nc-cut':fail&&i>cut?'nc-fade':'');
+  }).join('');
+  return {
+   diagram:`<div class="nc-path nc-xc nc-count-${c.nodes.length}">${path}</div>`,
+   title:fail?c.nodes[cut][1]+' → '+c.nodes[cut+1][1]+' 구간에서 연결이 끊겼습니다':c.title,summary:fail?c.fault[2]:c.note,result:fail?c.fault[1]:'원본까지 전달',warning:fail,
+   caption:`${c.type} · ${fail?'붉은 선은 중단 지점입니다. 대체 경로가 없는 상황을 가정합니다.':'화살표는 사용자의 요청 방향을 나타냅니다. VIP 앞의 DNS 조회와 관리 연결은 생략했습니다.'}`,
+   steps:[['VIP Advertisement',c.vip],['Origin Pool',c.origin],['검증 항목',c.check]]
+  };
+ }
+ function dnsScene(c,mode){
+  const down=mode!=='ready',cached=mode==='cached';
+  const answer=down&&c.dynamic,client=answer&&!cached,failed=down&&!client;
+  const center=dr=>dr?'부산':'서울',ip=dr=>dr?'198.51.100.20':'192.0.2.10';
+  const stamp=cached?'20초 경과':down?'60초 경과':'최초 조회';
+  const panel=(key,label,dr,detail,tone='')=>`<div class="nc-answer ${tone}">
+    <div>${drawing(key)}<b>${label}</b></div><strong>${center(dr)} <span>${ip(dr)}</span></strong><small>${detail}</small>
+   </div>`;
+  let summary=c.note;
+  if(down&&c.dynamic)summary=cached
+   ?'상태 검사에서 서울 장애를 확인해 권한 서버는 부산 주소를 응답합니다. 재귀 DNS에는 서울 주소가 40초 더 남아 있어 이 사용자의 새 연결은 아직 서울로 향합니다.'
+   :'캐시가 만료되어 재귀 DNS가 다시 질의합니다. 권한 서버가 응답한 부산 주소로 새 HTTPS 연결을 맺습니다. 기존 서울 세션은 자동으로 옮겨지지 않습니다.';
+  if(down&&!c.dynamic)summary=cached
+   ?'서울 센터 장애를 운영자가 확인했습니다. 이 구성은 고정 A 레코드만 사용하므로 권한 서버와 재귀 DNS 모두 여전히 서울 주소를 안내합니다.'
+   :'재귀 DNS가 새로 질의해도 고정 A 레코드는 서울 주소 그대로입니다. '+(c.id==='primary'?'XC에서 주소를 변경하거나 상태 기반 DNS LB를 구성해야 합니다.':'주소를 변경하려면 기존 주 DNS에서 수정하고 XC 보조 영역으로 전송됐는지 확인해야 합니다.');
+  return {
+   diagram:`<div class="nc-dns">
+    <div class="nc-clock"><b>shop.example</b><span>TTL 60초 · ${stamp}</span>
+     <span class="${down?'nc-down':''}">서울 ${down?'장애':'정상'}</span><span>부산 정상</span></div>
+    <div class="nc-answers">
+     ${panel(c.art,'권한 DNS 응답',answer,c.who+' · '+c.type)}
+     ${panel('cache','재귀 DNS 캐시',client,cached?'기존 응답 · 40초 남음':down?'다시 조회 · TTL 60초':'첫 응답 저장 · TTL 60초',cached?'nc-amber':'')}
+     ${panel('server','새 HTTPS 연결',client,failed?'서울 VIP 연결 실패':center(client)+' VIP 연결 성공',failed?'nc-red':'nc-green')}
+    </div></div>`,
+   title:c.title,summary,warning:failed,result:failed?'서울 접속 실패':client?'부산 접속 성공':'서울 접속 성공',
+   caption:'설명용 시간입니다. 첫 조회 20초 뒤 서울 장애를 확인하고 60초에 재조회합니다. 클라이언트의 별도 캐시와 재시도는 제외했습니다.',
+   steps:c.steps
+  };
+ }
+ const guides=[remote,xc,dns];
+ const directory=new Map(guides.map(g=>[g.id,g]));
+ const listing=g=>[g.id,g.title,g.desc,g.ic];
+ const menu={remote:listing(remote),xc:listing(xc),dns:listing(dns)};
+ const tags=route=>directory.get(route)?.tags||'';
+ function matrix(g){
+  return `<div class="sc-matrix"><table aria-label="${g.matrix}"><thead><tr>${g.heads.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead>
+   <tbody>${g.cases.map(c=>`<tr data-net-row="${c.id}"><th scope="row">${c.row[0]}</th>${c.row.slice(1).map((v,i)=>`<td data-label="${g.heads[i+1]}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+ }
+ // Printed notes retain the alternatives that would otherwise require clicking a button.
+ function printOutcomes(g,active,scene){
+  return `<h2>${active.name} · 조건별 예상 결과</h2>`+g.modes.map(([key,label])=>{
+   const out=scene(active,key);
+   return `<div><b>${label}</b><strong class="${out.warning?'nc-issue':''}">${out.result}</strong><span>${out.summary}</span></div>`;
+  }).join('');
+ }
+ function render(id,key,option){
+  const g=directory.get(id);
+  const scene=g===remote?remoteScene:g===xc?xcScene:dnsScene;
+  let active=g.cases.find(c=>c.id===key)||g.cases[0],mode=g.modes.find(m=>m[0]===option)||g.modes[0];
+  const host=$('page');
+  document.title=g.title+' | F5 Solution Hub';
+  host.innerHTML=`<div class="sec-compare net-compare" data-net-page="${id}">
+   <div class="sc-heading"><div><h1>${g.title}</h1><p>${g.lead}</p></div>
+    <div class="sc-actions"><button class="btn" data-action="copy">${icon('link')} 링크 복사</button><button class="btn dark" data-action="print">${icon('print')} 인쇄 / PDF</button></div>
+   </div>
+   <div class="sc-tabs" role="navigation" aria-label="접속 및 연결 비교">
+    ${guides.map(p=>`<a href="#${p.id}"${p===g?' aria-current="page"':''}>${icon(p.ic)}${p.short}</a>`).join('')}
+    <small>F5 Solution Hub · 구성 예시</small>
+   </div>
+   <section class="sc-box nc-scenario" aria-label="${g.controls}">
+    <div class="nc-cases" role="group" aria-label="${g.controls}">
+     ${g.cases.map(c=>`<button type="button" data-net-case="${c.id}">${drawing(c.art)}<span><strong>${c.name}</strong><small>${c.use}</small></span></button>`).join('')}
+    </div>
+    <div class="nc-body">
+     <div class="nc-top"><h2></h2>
+      <div class="nc-modes" role="group" aria-label="${g.conditions}">${g.modes.map(([k,v])=>`<button type="button" data-net-mode="${k}">${v}</button>`).join('')}</div>
+     </div>
+     <div class="nc-scene"></div>
+    </div>
+   </section>
+   <div class="sc-section"><h2>${g.matrix}</h2><p>${g.caption}</p></div>
+   ${matrix(g)}
+   <div class="nc-print-summary"></div>
+   <div class="sc-print-name">F5 Solution Hub　 /　 ${g.title}</div>
+   <div class="sc-section"><h2 class="nc-config"></h2></div>
+   <ol class="sc-steps"></ol>
+   <div class="sc-section"><h2>설계 시 주의사항</h2></div>
+   <div class="sc-notes">${g.tips.map(([label,v])=>`<div><strong>${label}</strong><p>${v}</p></div>`).join('')}</div>
+   <div class="sc-links"><strong>함께 보기</strong>${g.links.map(([k,v])=>`<a href="#${k}">${v} ${icon('arrow')}</a>`).join('')}</div>
+   <div class="sc-refs"><strong>F5 공식 문서</strong>${g.refs.map(([k,v])=>`<a href="${sources[k]}" target="_blank" rel="noopener">${v} ${icon('outside')}</a>`).join('')}</div>
+   <span class="sc-live" role="status"></span>
+  </div>`;
+  const root=host.querySelector('.net-compare');
+  function show(){
+   const out=scene(active,mode[0]);
+   for(const b of root.querySelectorAll('[data-net-case]'))b.setAttribute('aria-pressed',String(active.id===b.dataset.netCase));
+   for(const b of root.querySelectorAll('[data-net-mode]'))b.setAttribute('aria-pressed',String(mode[0]===b.dataset.netMode));
+   for(const row of root.querySelectorAll('[data-net-row]'))row.classList.toggle('sc-highlight',row.dataset.netRow===active.id);
+   root.querySelector('.nc-top h2').textContent=out.title;
+   root.querySelector('.nc-scene').innerHTML=`${out.diagram}
+    <div class="nc-explain ${out.warning?'nc-alert':''}"><b>${icon(out.warning?'activity':'check')}${out.result}</b><p>${out.summary}</p></div>
+    <p class="nc-caption">${out.caption}</p>`;
+   root.querySelector('.nc-print-summary').innerHTML=printOutcomes(g,active,scene);
+   root.querySelector('.nc-config').textContent=active.name+' 설정과 검증';
+   root.querySelector('.sc-steps').innerHTML=out.steps.map(([k,v])=>`<li><strong>${k}</strong><p>${v}</p></li>`).join('');
+   root.querySelector('.sc-live').textContent=[active.name,mode[1],out.result].join(' · ');
+  }
+  show();
+  root.addEventListener('click',e=>{
+   const b=e.target.closest('[data-net-case],[data-net-mode]');
+   if(!b)return;
+   if(b.dataset.netCase)active=g.cases.find(c=>c.id===b.dataset.netCase);
+   else mode=g.modes.find(m=>m[0]===b.dataset.netMode);
+   history.replaceState(null,'',`#${id}/${active.id}/${mode[0]}`);
+   show();
+  });
+ }
+ return {menu,links:Object.values(menu),tags,render};
+})();
+
 'use strict';
 const $ = id => document.getElementById(id);
 const all = selector => Array.from(document.querySelectorAll(selector));
@@ -6714,6 +7036,10 @@ adspView.addEventListener('click',e=>{
 
 // XC subscription comparison
 // One directory for the navigation, document search and guide bookmarks.
+const comparisonRoutes=new Map([SecurityCompare,NetworkCompare].flatMap(module=>
+ module.links.map(([route])=>[route,module])
+));
+const comparisonTags=route=>comparisonRoutes.get(route)?.tags(route)||'';
 const hubGroups=[
  ['guides','기술 가이드',[
  ['API 기초 및 운영',[
@@ -6729,15 +7055,17 @@ const hubGroups=[
  ['ai-overview/guide','보안 설계','Guardrails · PII · RAG · MCP · DLP','layers'],
  ['ai-delivery','AI 딜리버리','학습·추론 경로와 F5 제품 배치','network']]]]],
  ['comparisons','솔루션 비교',[
- ['패키지와 제품',[
+ ['제품과 연결 방식',[
  ['xc-packages','XC 패키지 비교','Essentials와 Enterprise 제공 범위','cloud'],
- ['compare/awaf,xc-waf,nginx-waf','WAF 제품 비교','Advanced WAF · XC · NGINX','layers'],
+ NetworkCompare.menu.xc,
+ NetworkCompare.menu.dns,
  ['compare','직접 비교','원하는 솔루션 최대 3개 비교','compare']]],
  ['보안 솔루션',[
+ ['compare/awaf,xc-waf,nginx-waf','WAF 제품 비교','Advanced WAF · XC · NGINX','layers'],
  ['compare/ai-guardrails,workforce-ai,ai-gateway','AI 보안 비교','모델 보호 · 직원 사용 · 도구 권한','ai'],
  ['api-compare','API 보안 비교','XC · Local Edition · Akamai','shield','vs-nav','api-compare-template'],
  ['compare/local-api,xc-api-security','F5 API Security 비교','Local Edition과 XC 기능 대조','grid']]],
- ['보안 정책과 동작',SecurityCompare.links]]],
+ ['보안 정책과 동작',[NetworkCompare.menu.remote,...SecurityCompare.links]]]],
  ['tools','엔지니어 도구',[
  ['구축 및 점검',[
  ['traffic','트래픽 시뮬레이터','BIG-IP 패킷 흐름과 장애 실습','network'],
@@ -6755,7 +7083,7 @@ const hubDocs=[],hubNav=$('hubNav'),hubSmall=matchMedia('(max-width:1090px)');
 function hubGroup([id,label,cols]){
  return `<div class="hubGroup"><button type="button" aria-expanded="false" aria-controls="panel-${id}" id="open-${id}"><span class="hubLabel">${label}</span>${id==='comparisons'?'<span class="badge" id="compare-count" hidden></span>':''}${icon('down')}</button><div hidden class="hubPanel" id="panel-${id}" style="--cols:${cols.length}">${cols.map(([name,links])=>`<div><strong>${name}</strong>${links.map(([url,title,desc,img,cls='',tpl])=>{
  const out=url.startsWith('https:'),href=out?url:'#'+url;
- const badge=SecurityCompare.tags(url)||['ssl-lab','traffic','cert','tmsh','xc-packages'].includes(url)?'NEW':url==='api-compare'?'UPDATE':'';
+ const badge=comparisonTags(url)||['ssl-lab','traffic','cert','tmsh','xc-packages'].includes(url)?'NEW':url==='api-compare'?'UPDATE':'';
  const chapters=tpl?Array.from($(tpl).content.querySelectorAll('[data-chapter]'),(node,i)=>({
  href:href+(i?'/'+node.dataset.chapter:''),title:node.dataset.label,body:norm(node.innerText||node.textContent)
  })):[];
@@ -6827,7 +7155,7 @@ function hubMatches(box,tokens,favorites){
  if(!favorites&&!tokens.length)return;
  for(const d of hubDocs){
    if(favorites&&!hubSaved.includes(d.url))continue;
-   const base=norm(d.title+d.desc+d.label+SecurityCompare.tags(d.url)+(d.url==='ai-overview/guide'?' AI 보안 설계 가이드 한국어 PII':d.url==='ai-delivery'?' AI Delivery S3 스토리지':d.url==='ai-overview'?' AI Security':'')+(d.url==='ssl-lab'?' SSL 디크립션 패킷 캡처 복호화 tcpdump Wireshark Bridging TLS':d.url==='traffic'?' 트래픽 시뮬레이터 traffic simulator LTM SNAT Automap One-arm Two-arm inline TLS HA 패킷 절체 비대칭 라우팅':d.url==='cert'?' 인증서 유효기간 단축 분석 PEM DER CER CRT 47일 SSL X509 ACME 도메인 갱신':d.url==='tmsh'?' CLI 티엠쉘 초기구축 컨피그 configuration config DNS NTP route VS VLAN 관리 IP self pool virtual server SNAT UCS 백업 설정 저장':'')+(d.url==='xc-packages'?' 월 요청량 CDN GSLB DNS WAF JWT 민감정보 스키마 검증 API Testing API Discovery DDoS 컴플라이언스 로그':''));
+   const base=norm(d.title+d.desc+d.label+comparisonTags(d.url)+(d.url==='ai-overview/guide'?' AI 보안 설계 가이드 한국어 PII':d.url==='ai-delivery'?' AI Delivery S3 스토리지':d.url==='ai-overview'?' AI Security':'')+(d.url==='ssl-lab'?' SSL 디크립션 패킷 캡처 복호화 tcpdump Wireshark Bridging TLS':d.url==='traffic'?' 트래픽 시뮬레이터 traffic simulator LTM SNAT Automap One-arm Two-arm inline TLS HA 패킷 절체 비대칭 라우팅':d.url==='cert'?' 인증서 유효기간 단축 분석 PEM DER CER CRT 47일 SSL X509 ACME 도메인 갱신':d.url==='tmsh'?' CLI 티엠쉘 초기구축 컨피그 configuration config DNS NTP route VS VLAN 관리 IP self pool virtual server SNAT UCS 백업 설정 저장':'')+(d.url==='xc-packages'?' 월 요청량 CDN GSLB DNS WAF JWT 민감정보 스키마 검증 API Testing API Discovery DDoS 컴플라이언스 로그':''));
    const match=tokens.every(t=>base.includes(t));
    const section=!match&&d.chapters.find(c=>tokens.every(t=>base.includes(t)||c.body.includes(t)));
    if(!match&&!section)continue;
@@ -6916,7 +7244,7 @@ function route(){
  const aiPage=path==='ai-overview'||path==='ai-delivery';
  const designRoute=path==='ai-overview'&&params==='guide';
  const aiList=path==='explore'&&params==='ai';
- page=designRoute?'ai-overview/guide':aiPage?path:['ssl-lab','traffic','cert','tmsh','xc-packages','cases','saved','compare','hardware','re-ce','owasp','api-ops','api-intro','api-compare',...SecurityCompare.links.map(link=>link[0])].includes(path)?path:'explore';
+ page=designRoute?'ai-overview/guide':aiPage?path:['ssl-lab','traffic','cert','tmsh','xc-packages','cases','saved','compare','hardware','re-ce','owasp','api-ops','api-intro','api-compare',...comparisonRoutes.keys()].includes(path)?path:'explore';
  if(page==='compare'&&params&&!closing){
    chosen=validIds(params.split(',')).slice(0,3);write('compare',chosen);
  }
@@ -6935,7 +7263,7 @@ function route(){
  }else if(page==='ai-overview'){
    if(!closing)expandAI(true);
    highlightAI(/^[1-4]$/.test(params)?params:'');
- }else if(SecurityCompare.tags(page)){SecurityCompare.render(page,params,scenario)
+ }else if(comparisonRoutes.has(page)){comparisonRoutes.get(page).render(page,params,scenario)
  }else if(page==='ssl-lab')sslLab();else if(page==='traffic')trafficLab(params==='lab'?sslContext?.params:params);else if(page==='cert'||page==='tmsh')engineeringTool(page);else if(page==='xc-packages')xcPackages();else if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else if(page==='api-intro'||page==='api-compare')edgeGuide(params,scenario,false,false,page);else if(page==='api-ops')edgeGuide(params,scenario,false,true);else if(page==='owasp')edgeGuide(params,scenario,true);else if(page==='re-ce')edgeGuide(params,scenario);else compare();
  updateCounts();
  hubTrail();
