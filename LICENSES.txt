@@ -883,3 +883,11 @@ https://clouddocs.f5.com/training/community/iam/html/archived/class33/module9/la
 https://clouddocs.f5.com/training/community/iam/html/class2/module4/lab01.html
 https://clouddocs.f5.com/training/community/iam/html/archived/class9/module6/lab1.html
 https://clouddocs.f5.com/training/community/iam/html/archived/class33/module1/lab02.html
+
+
+AI Security lab illustrations · selected F5 GUI excerpts (WebP conversions)
+F5 AI Security 소개자료 (© 2026 F5), PDF pp. 25, 26, 35, 38.
+F5 training labs · GUI excerpts, including legacy CalypsoAI console views.
+https://clouddocs.f5.com/training/community/genai/html/class5/class5.html
+https://clouddocs.f5.com/training/community/adc/html/class12/labs/lab2.html
+https://clouddocs.f5.com/training/community/genai/html/class6/class6.html
