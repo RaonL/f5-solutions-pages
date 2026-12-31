@@ -9,26 +9,19 @@
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="field.webp?v=adsp-1228" as="image">
-<link rel="stylesheet" href="style.css?v=edge-map-1231a">
+<link rel="stylesheet" href="style.css?v=hub-nav-1231b">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<script defer src="app.js?v=edge-map-1231a"></script>
+<script defer src="app.js?v=hub-nav-1231b"></script>
 </head>
 <body>
 <a href="#main" class="skip">본문으로 이동</a>
 <header class="header">
   <div class="wrap bar">
     <a href="#explore" class="brand" id="home"><img src="mark.svg" alt="F5" width="39" height="39">Solution Hub</a>
-    <nav aria-label="주 메뉴">
-      <a data-page="explore" href="#explore">솔루션 탐색</a>
-      <a data-page="cases" href="#cases">도입 시나리오</a>
-      <a data-page="hardware" href="#hardware">장비 간단 스펙</a>
-      <a data-page="compare" href="#compare">솔루션 비교<span class="badge" id="compare-count" hidden></span></a>
-    </nav>
+    <nav id="hubNav" aria-label="주 메뉴"></nav>
     <div class="aux">
-      <div class="hub-tools">
-        <a class="life" href="https://raonl.github.io/f5-lifecycle-pages/" target="_blank" rel="noopener">Lifecycle Tracker <i data-icon="outside"></i></a>
-        <a class="security" href="https://raonl.github.io/f5-security-pages/" target="_blank" rel="noopener">Security Tracker <i data-icon="outside"></i></a><a class="edge-link" href="#re-ce" target="_blank" rel="noopener" data-page="re-ce">RE·CE 구축 방안 <i data-icon="outside"></i></a><a class="edge-link intro-nav" data-page="api-intro" href="#api-intro">API란?</a><a class="edge-link ow-nav" data-page="owasp" href="#owasp">OWASP API Top 10</a><a class="edge-link ops-nav" data-page="api-ops" href="#api-ops">API 운영 가이드</a><a class="edge-link vs-nav" data-page="api-compare" href="#api-compare">API 보안 비교</a><a class="rfq" href="https://raonl.github.io/RFQ/" target="_blank" rel="noopener">RFQ 장비 선정 <i data-icon="outside"></i></a>
-      </div>
+      <button id="hubSearch" aria-label="통합 검색" title="통합 검색 (/)"><i data-icon="search"></i></button>
+      <button id="hubToggle" style="order:3" aria-label="전체 메뉴" aria-expanded="false" aria-controls="hubNav"><i data-icon="list"></i></button>
       <a class="favorites" data-page="saved" href="#saved"><i data-icon="bookmark"></i>저장함<span id="save-count" hidden></span></a>
     </div>
   </div>
@@ -42,7 +35,7 @@
         <p>개념도로 트래픽 흐름을 살펴보고, 도입 시나리오별로 F5 솔루션을 비교하세요.</p>
         <form class="search" id="search" role="search">
           <button type="submit" aria-label="검색 결과로 이동"><i data-icon="search"></i></button>
-          <input id="q" type="search" placeholder="제품명, 약어, 기능으로 검색" autocomplete="off" aria-label="솔루션 검색" maxlength="100">
+          <input id="q" type="search" placeholder="제품, 기술 문서, 시나리오 검색" autocomplete="off" aria-label="통합 검색" maxlength="100">
           <button type="button" id="clear" aria-label="검색어 지우기" hidden><i data-icon="x"></i></button>
           <kbd id="key">/</kbd>
         </form>
@@ -55,6 +48,7 @@
     </div>
   </section>
   <div class="wrap main">
+    <div id="hubTrail" hidden></div>
     <div id="catalog">
       <div class="category-row" id="filter-row">
         <div class="filters" id="filters" role="group" aria-label="제품군"></div>
@@ -467,7 +461,7 @@
 <footer>
   <div class="wrap foot">
     <div><b>F5 Solution Hub</b><p>F5 공개 자료를 바탕으로 정리한 비공식 한국어 가이드입니다.<br>제공 기능과 라이선스는 버전 및 계약 조건에 따라 달라질 수 있습니다.</p></div>
-    <div class="footer-links"><a href="https://community.f5.com/c/articles/technical-articles/21" target="_blank" rel="noopener">DevCentral 기술 아티클 <i data-icon="outside"></i></a><a href="https://www.f5.com/products" target="_blank" rel="noopener">F5 제품 안내 <i data-icon="outside"></i></a><a href="https://docs.f5.com/" target="_blank" rel="noopener">F5 공식 문서 <i data-icon="outside"></i></a><a href="https://raonl.github.io/f5-lifecycle-pages/" target="_blank" rel="noopener">Lifecycle Tracker <i data-icon="outside"></i></a><a class="security" href="https://raonl.github.io/f5-security-pages/" target="_blank" rel="noopener">Security Tracker <i data-icon="outside"></i></a><a class="edge-link" href="#re-ce" target="_blank" rel="noopener" data-page="re-ce">RE·CE 구축 방안 <i data-icon="outside"></i></a><a class="rfq" href="https://raonl.github.io/RFQ/" target="_blank" rel="noopener">RFQ 장비 선정 <i data-icon="outside"></i></a><button data-action="top" aria-label="맨 위로"><i data-icon="up"></i></button></div>
+    <div class="footer-links"><a href="https://community.f5.com/c/articles/technical-articles/21" target="_blank" rel="noopener">DevCentral 기술 아티클 <i data-icon="outside"></i></a><a href="https://www.f5.com/products" target="_blank" rel="noopener">F5 제품 안내 <i data-icon="outside"></i></a><a href="https://docs.f5.com/" target="_blank" rel="noopener">F5 공식 문서 <i data-icon="outside"></i></a><a href="https://raonl.github.io/f5-lifecycle-pages/" target="_blank" rel="noopener">Lifecycle Tracker <i data-icon="outside"></i></a><a class="security" href="https://raonl.github.io/f5-security-pages/" target="_blank" rel="noopener">Security Tracker <i data-icon="outside"></i></a><a class="edge-link" href="#re-ce">RE·CE 구축 방안</a><a class="rfq" href="https://raonl.github.io/RFQ/" target="_blank" rel="noopener">RFQ 장비 선정 <i data-icon="outside"></i></a><button data-action="top" aria-label="맨 위로"><i data-icon="up"></i></button></div>
   </div>
 </footer>
 <dialog id="adsp-view" aria-labelledby="adsp-title">

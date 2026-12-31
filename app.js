@@ -2719,7 +2719,7 @@ function card(p){
  </article>`
 }
 function updateCounts(){
- $('save-count').textContent=saved.length;$('save-count').hidden=!saved.length;
+ $('save-count').textContent=saved.length+hubSaved.length;$('save-count').hidden=!saved.length&&!hubSaved.length;
  $('compare-count').textContent=chosen.length;$('compare-count').hidden=!chosen.length;
  all('[data-save]').forEach(b=>b.setAttribute('aria-pressed',saved.includes(b.dataset.save)));
  all('[data-compare]').forEach(b=>{
@@ -2873,6 +2873,7 @@ function catalog(){
  const vsMatch=!favorites && /akamai|아카마이|noname|노네임|api보안비교|apisecurity비교|api비교|api제품비교|^api$/.test(norm(query));
  caseResults.hidden=!packMatch&&!vsMatch&&!intro&&!ops&&!ow&&!related.length&&!isHw&&!edge&&!ceLab&&!oob;
  caseResults.innerHTML=(packMatch?`<a href="#xc-packages"><span>XC 패키지 비교</span><b>Essentials와 Enterprise 기본 제공량 및 API 보안</b>${icon('arrow')}</a>`:'')+(vsMatch?`<a href="#api-compare"><span>API 보안 비교</span><b>F5 XC, Local Edition과 Akamai API Security (Noname)</b>${icon('arrow')}</a>`:'')+(intro?`<a href="#api-intro"><span>입문 가이드</span><b>API란? 요청과 응답 이해하기</b>${icon('arrow')}</a>`:'')+(ops?`<a href="#api-ops"><span>Local Edition</span><b>F5 API Security 통합 운영 가이드</b>${icon('arrow')}</a>`:'')+(ow?`<a href="#owasp"><span>보안 가이드</span><b>OWASP API Security Top 10</b>${icon('arrow')}</a>`:'')+(oob?`<a href="#re-ce/ce-oob"><span>Early Access</span><b>CE Out-of-Band API Discovery 구축 가이드</b>${icon('arrow')}</a>`:'')+(ceLab?`<a href="#re-ce/ce-discovery"><span>XC 실습</span><b>CE 단독 API Discovery 구축 가이드</b>${icon('arrow')}</a>`:'')+(edge?`<a href="#re-ce"><span>API Discovery</span><b>RE·CE 구축 방안</b>${icon('arrow')}</a>`:'')+(isHw?`<a href="#hardware${device?'/'+device.model:''}"><span>장비 간단 스펙</span><b>${device?'BIG-IP '+device.model:'rSeries 모델 비교'}</b>${icon('arrow')}</a>`:'')+related.map(s=>`<a href="${guideURL(s.guide)}"><span>도입 시나리오</span><b>${esc(s.title)}</b>${icon('arrow')}</a>`).join('');
+ hubMatches(caseResults,tokens,favorites);
  const relatedProducts=new Set(related.flatMap(s=>s.steps.map(([id])=>id)));
  const results=items.filter((p,i)=>(!favorites||saved.includes(p.id))&&(relatedProducts.has(p.id)||tokens.every(t=>keywords[i].includes(t))));
  const oldScroll=$('filters').scrollLeft;
@@ -2892,7 +2893,7 @@ function catalog(){
  $('xc-intro').hidden=favorites||!(category==='xc'||(tokens.length&&['xc','f5xc','distributedcloud'].includes(norm(query))));
  $('clear').hidden=!query;$('key').hidden=!!query;
  $('products').className='products '+view;
- $('products').innerHTML=filtered.slice(0,limit).map(card).join('')||empty(favorites&&!saved.length);
+ $('products').innerHTML=filtered.slice(0,limit).map(card).join('')||(caseResults.hidden?empty(favorites&&!saved.length):'');
  $('more-row').hidden=limit>=filtered.length;
  $('more').innerHTML=`더 보기 (${Math.min(limit,filtered.length)} / ${filtered.length}) ${icon('down')}`;
  all('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));
@@ -3057,11 +3058,123 @@ adspView.addEventListener('click',e=>{
 });
 
 // XC subscription comparison
-all('a[data-page="re-ce"]').forEach(link=>{
- const a=document.createElement('a');
- a.href='#xc-packages';a.dataset.page='xc-packages';a.className='edge-link';a.textContent='XC 패키지 비교';
- link.after(a);
+// One directory for the navigation, document search and guide bookmarks.
+const hubGroups=[
+ ['guides','기술 가이드',[
+ ['기초 개념',[
+ ['api-intro','API란?','요청과 응답으로 이해하는 API','code','intro-nav','api-intro-template'],
+ ['owasp','OWASP API Top 10','주요 위협과 방어 방법','shield','ow-nav','owasp-template']]],
+ ['아키텍처 및 구축',[
+ ['re-ce','RE·CE 구축 방안','환경별 배포 구조와 선택 기준','network','','edge-template'],
+ ['re-ce/ce-discovery','CE 단독 API Discovery','인라인 구축과 검증 절차','layers','','ce-discovery-template'],
+ ['re-ce/ce-oob','CE Out-of-Band','복제 트래픽 분석 · Early Access','activity','','ce-oob-template']]],
+ ['보안 및 운영',[
+ ['api-ops','API 운영 가이드','Local Edition 자산 관리와 명세 갱신','file','ops-nav','ops-template']]]]],
+ ['comparisons','솔루션 비교',[
+ ['패키지와 제품',[
+ ['xc-packages','XC 패키지 비교','Essentials와 Enterprise 제공 범위','cloud'],
+ ['compare','직접 비교','원하는 솔루션 최대 3개 비교','compare']]],
+ ['보안 기능',[
+ ['api-compare','API 보안 비교','XC · Local Edition · Akamai','shield','vs-nav','api-compare-template'],
+ ['compare/awaf,xc-waf,nginx-waf','WAF 제품 비교','Advanced WAF · XC · NGINX','layers'],
+ ['compare/local-api,xc-api-security','F5 API Security 비교','Local Edition과 XC 기능 대조','grid']]]]],
+ ['tools','엔지니어 도구',[
+ ['운영 관리',[
+ ['https://f5-lifecycle.onrender.com/','Lifecycle Tracker','제품별 지원 종료 일정','activity'],
+ ['https://raonl.github.io/f5-security-pages/','Security Tracker','CVE 및 보안 취약점 추적','lock']]],
+ ['설계 및 견적',[
+ ['hardware','장비 간단 스펙','rSeries 사양과 성능 비교','server'],
+ ['https://raonl.github.io/RFQ/','RFQ 장비 선정','요구 조건에 맞는 장비 찾기','target']]]]]
+];
+const hubDocs=[],hubNav=$('hubNav'),hubSmall=matchMedia('(max-width:1090px)');
+function hubGroup([id,label,cols]){
+ return `<div class="hubGroup"><button type="button" aria-expanded="false" aria-controls="panel-${id}" id="open-${id}">${label}${id==='comparisons'?'<span class="badge" id="compare-count" hidden></span>':''}${icon('down')}</button><div hidden class="hubPanel" id="panel-${id}" style="--cols:${cols.length}">${cols.map(([name,links])=>`<div><strong>${name}</strong>${links.map(([url,title,desc,img,cls='',tpl])=>{
+ const out=url.startsWith('https:'),href=out?url:'#'+url;
+ const badge=url==='xc-packages'?'NEW':url==='api-compare'?'UPDATE':'';
+ const chapters=tpl?Array.from($(tpl).content.querySelectorAll('[data-chapter]'),(node,i)=>({
+ href:href+(i?'/'+node.dataset.chapter:''),title:node.dataset.label,body:norm(node.innerText||node.textContent)
+ })):[];
+ hubDocs.push({id,label,url,href,title,desc,out,chapters});
+ return `<a class="${cls}" href="${href}" ${out?'target="_blank" rel="noopener"':''}>${icon(img)}<span><b>${title}${out?icon('outside'):''}${badge&&Date.now()<Date.UTC(2027,0,31)?'<em>'+badge+'</em>':''}</b><small>${desc}</small></span></a>`;
+ }).join('')}</div>`).join('')}</div></div>`;
+}
+hubNav.innerHTML='<a data-page="explore" href="#explore">솔루션 탐색</a>'+hubGroup(hubGroups[0])+hubGroup(hubGroups[1])+'<a data-page="cases" href="#cases">도입 시나리오</a>'+hubGroup(hubGroups[2]);
+const hubStored=read('guides',[]);
+let hubSaved=Array.isArray(hubStored)?[...new Set(hubStored.filter(k=>hubDocs.some(d=>!d.out&&d.url===k)))]:[];
+let hubTimer;
+function hubPanel(group){
+ clearTimeout(hubTimer);
+ for(const g of hubNav.querySelectorAll('.hubGroup')){
+   const open=g===group;
+   g.firstElementChild.setAttribute('aria-expanded',String(open));
+   g.lastElementChild.hidden=!open;
+ }
+}
+function hubClose(){
+ hubPanel(null);hubNav.classList.remove('shown');$('hubToggle').setAttribute('aria-expanded','false');
+}
+$('hubToggle').onclick=()=>{
+ if(hubNav.classList.contains('shown'))hubClose();
+ else{hubNav.classList.add('shown');$('hubToggle').setAttribute('aria-expanded','true')}
+};
+for(const g of hubNav.querySelectorAll('.hubGroup')){
+ const button=g.firstElementChild;
+ g.onpointerenter=e=>{if(!hubSmall.matches&&e.pointerType==='mouse'){clearTimeout(hubTimer);hubTimer=setTimeout(()=>hubPanel(g),140)}};
+ g.onpointerleave=()=>{if(!hubSmall.matches){clearTimeout(hubTimer);hubTimer=setTimeout(()=>hubPanel(null),260)}};
+ button.onclick=e=>hubPanel(!g.lastElementChild.hidden&&(hubSmall.matches||!e.detail)?null:g);
+ button.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();hubPanel(g);g.querySelector('a').focus()}};
+}
+hubNav.addEventListener('click',e=>{if(e.target.closest('a'))hubClose()});
+hubNav.addEventListener('focusout',e=>{if(e.relatedTarget&&!hubNav.contains(e.relatedTarget)&&e.relatedTarget!==$('hubToggle'))hubClose()});
+document.addEventListener('pointerdown',e=>{if(!hubNav.contains(e.target)&&!$('hubToggle').contains(e.target))hubClose()});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){
+ const active=hubNav.querySelector('[aria-expanded="true"]');
+ if(active){hubPanel(null);active.focus()}else if(hubNav.classList.contains('shown')){hubClose();$('hubToggle').focus()}
+ }
 });
+hubSmall.addEventListener('change',hubClose);
+function hubTrail(){
+ hubClose();
+ const key=location.hash.slice(1),bar=$('hubTrail');
+ const doc=hubDocs.find(d=>d.url===key)||hubDocs.find(d=>d.url.includes('/')&&key.startsWith(d.url+'/'))||hubDocs.find(d=>d.url===page);
+ for(const b of hubNav.querySelectorAll('button'))b.classList.toggle('active',b.id==='open-'+doc?.id);
+ for(const a of hubNav.querySelectorAll('.hubPanel a'))a.classList.toggle('active',a.getAttribute('href')===doc?.href);
+ bar.hidden=page==='explore';
+ if(bar.hidden){bar.replaceChildren();return}
+ const name=doc?.title||(page==='saved'?'저장함':'도입 시나리오');
+ const sub=doc?.chapters.find(c=>c.href===location.hash&&c.href!==doc.href);
+ bar.innerHTML='<div><a href="#explore">홈</a>'+(doc?' / <button id="hubParent">'+doc.label+'</button>':'')+' / '+(sub?'<a href="'+doc.href+'">'+name+'</a> / '+esc(sub.title):name)+'</div>';
+ if(!doc)return;
+ $('hubParent').onclick=()=>{if(hubSmall.matches&&!hubNav.classList.contains('shown'))$('hubToggle').click();const b=$('open-'+doc.id);hubPanel(b.parentElement);b.focus()};
+ if(page==='compare'||page==='hardware')return;
+ const b=document.createElement('button');b.className='hubSave';
+ const sync=()=>{const on=hubSaved.includes(doc.url);b.setAttribute('aria-pressed',String(on));b.innerHTML=icon('bookmark')+(on?'저장됨':'가이드 저장')};
+ b.onclick=()=>{hubSaved=hubSaved.includes(doc.url)?hubSaved.filter(x=>x!==doc.url):[...hubSaved,doc.url];if(!write('guides',hubSaved))notify('이 창에서만 유지됩니다.');sync();updateCounts()};
+ bar.append(b);sync();
+}
+function hubMatches(box,tokens,favorites){
+ if(!favorites&&!tokens.length)return;
+ for(const d of hubDocs){
+   if(favorites&&!hubSaved.includes(d.url))continue;
+   const base=norm(d.title+d.desc+d.label);
+   const match=tokens.every(t=>base.includes(t));
+   const section=!match&&d.chapters.find(c=>tokens.every(t=>base.includes(t)||c.body.includes(t)));
+   if(!match&&!section)continue;
+   const href=section?.href||d.href;
+   if(Array.from(box.querySelectorAll('a')).some(a=>a.getAttribute('href')===d.href||a.getAttribute('href')===href))continue;
+   box.insertAdjacentHTML('beforeend',`<a href="${href}" ${d.out?'target="_blank" rel="noopener"':''}><span>${d.label}</span><b>${d.title}${section?' · '+esc(section.title):''}</b>${icon(d.out?'outside':'arrow')}</a>`);
+   box.hidden=false;
+ }
+}
+
+function hubSearch(){
+ hubClose();
+ const focus=()=>{$('q').focus();$('q').scrollIntoView({block:'center'})};
+ if(page==='explore')focus();
+ else{window.addEventListener('hashchange',focus,{once:true});location.hash='explore'}
+}
+$('hubSearch').onclick=hubSearch;
 function xcPackages(){
  const groups=[
  ['서비스 구성과 월 기본 제공량',[
@@ -3153,6 +3266,7 @@ function route(){
  }
  if(page==='xc-packages')xcPackages();else if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else if(page==='api-intro'||page==='api-compare')edgeGuide(params,scenario,false,false,page);else if(page==='api-ops')edgeGuide(params,scenario,false,true);else if(page==='owasp')edgeGuide(params,scenario,true);else if(page==='re-ce')edgeGuide(params,scenario);else compare();
  updateCounts();
+ hubTrail();
  if(!closing&&aiPage){
    if(path==='ai-delivery')(storage.hidden?dlMap:storage).scrollIntoView({block:'start'});
    else{
@@ -3167,7 +3281,7 @@ function route(){
 }
 let referrerEl;
 function search(s){query=s;if($('q').value!==s)$('q').value=s;category='all';$('filters').scrollLeft=0;limit=12;catalog()}
-function jump(){ $('filter-row').scrollIntoView({block:'start'});$('heading').focus({preventScroll:true}) }
+function jump(){ if(!$('case-results').hidden){$('case-results').scrollIntoView({block:'center'});return} $('filter-row').scrollIntoView({block:'start'});$('heading').focus({preventScroll:true}) }
 async function copy(url){
  try{await navigator.clipboard.writeText(url);notify('링크를 복사했습니다.')}
  catch{prompt('링크를 복사하세요.',url)}
@@ -3246,8 +3360,8 @@ $('clear').onclick=()=>{search('');$('q').focus()};
 $('sort').onchange=catalog;
 $('more').onclick=()=>{let first=limit;limit+=12;catalog();all('.card h3 a')[first]?.focus({preventScroll:true})};
 document.addEventListener('keydown',e=>{
- if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&page==='explore'&&!$('detail').open&&!adspView.open&&document.activeElement!==$('q')){
-   e.preventDefault();$('q').focus()
+ if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest('input,textarea,select,[contenteditable]')&&!$('detail').open&&!adspView.open&&document.activeElement!==$('q')){
+   e.preventDefault();hubSearch()
  }
 });
 window.addEventListener('hashchange',route);
