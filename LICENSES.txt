@@ -877,3 +877,9 @@ https://clouddocs.f5.com/training/community/iam/html/archived/class33/module1/la
 https://clouddocs.f5.com/training/community/iam/html/archived/class11/module3/lab02.html
 https://clouddocs.f5.com/training/community/access-solutions/solution2/guide/guide.html
 https://community.f5.com/t/f5-apm-acl-aces-bypassed/10294
+
+APM policy editor reference screens · F5 IAM (MIT notice above)
+https://clouddocs.f5.com/training/community/iam/html/archived/class33/module9/lab01.html
+https://clouddocs.f5.com/training/community/iam/html/class2/module4/lab01.html
+https://clouddocs.f5.com/training/community/iam/html/archived/class9/module6/lab1.html
+https://clouddocs.f5.com/training/community/iam/html/archived/class33/module1/lab02.html

@@ -1265,6 +1265,47 @@ dialog.fg-lightbox[open]{display:flex;flex-direction:column;max-width:96vw;width
 
 .swg-install details.sw-ex{margin:18px 0;border:1px solid #b6ccdf;border-radius:10px;padding:0 14px;overflow-wrap:anywhere}.swg-install .sw-ex>summary{color:#104e80}.swg-install .sw-ex>summary b{background:#12548c;color:white;border-radius:5px;padding:3px 8px;white-space:nowrap}.swg-install .sw-ex details:not([open])>summary:after{content:'+'}.swg-install .sw-ex td{overflow-wrap:anywhere;white-space:normal}
 
+/* APM policy diagram and per-agent reference */
+.vpe-figure{margin:15px 0 18px;border:1px solid #cfdbe7;background:white;border-radius:10px;overflow:hidden}
+.vpe-figure figcaption,.vpe-dialog>header,.vpe-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.vpe-figure figcaption{background:#edf4fa;padding:10px 14px;color:#173856;font-size:15px}
+.vpe-figure figcaption button,.vpe-tools button,.vpe-dialog>header button,.vpe-related button,.vpe-tools select{color:#144c7b;border:1px solid #bbccdc;background:#fff;font:inherit;font-size:14px;font-weight:600;min-height:36px;border-radius:6px;padding:5px 10px;cursor:pointer}
+.vpe-tools{padding:10px 14px;border-top:1px solid #dbe4ee}
+.vpe-tools select{max-width:100%;min-width:0;text-overflow:ellipsis}
+.vpe-figure .vpe-tools span{font-size:13px;color:#385872}
+.vpe-stage{position:relative;width:100%;isolation:isolate}
+.vpe-stage img{display:block;width:100%;height:auto;max-height:none;aspect-ratio:1120/664}
+.vpe-stage button.vpe-node{position:absolute;min-width:0;min-height:0;margin:0;padding:0;border:0;background:transparent;box-shadow:none;border-radius:4px;cursor:pointer;touch-action:manipulation;outline-offset:1px}
+.vpe-stage button.vpe-node:is(:hover,:focus-visible){z-index:1;background:#187ed51a;outline:2px solid #125f9f}
+.vpe-stage button.vpe-node:active{background:#125f9f33}
+dialog.vpe-dialog[open]{display:flex;flex-direction:column;width:min(830px,96vw);max-width:96vw;height:auto;max-height:94dvh;border:0;border-radius:12px;padding:0;margin:auto;background:white;color:#152e48;overflow:hidden;animation:none}
+dialog.vpe-dialog.vpe-wide[open]{width:min(1200px,96vw)}
+.vpe-dialog::backdrop{background:#0e1b2bc2}
+.vpe-dialog>header{flex:none;flex-wrap:nowrap;padding:13px 20px;background:#152d48;color:white}
+.vpe-dialog>header small,.vpe-dialog>header strong{display:block;font-size:12px;font-weight:500;color:#c1d8ed}
+.vpe-dialog>header strong{font-size:18px;font-weight:700;color:white;line-height:1.4}
+.vpe-dialog>header button{flex:none;background:#243e5d;color:white;border-color:#587492}
+.vpe-dialog .vpe-tools{flex:none;background:#f3f7fb;border-bottom:1px solid #dbe4ee;border-top:0;padding:9px 18px;flex-wrap:nowrap}
+.vpe-dialog .vpe-tools button{flex:none}
+.vpe-dialog .vpe-body{overflow:auto;overscroll-behavior:contain;min-height:0;padding:18px 20px 22px;line-height:1.72}
+.vpe-dialog.vpe-wide .vpe-body{padding:0}
+.vpe-dialog.vpe-wide .vpe-stage{max-width:calc((94dvh - 140px)*1.6867);margin:auto}
+.vpe-dialog.vpe-original .vpe-stage{width:1120px;max-width:none}
+.vpe-dialog .vpe-body ol{padding-left:22px;list-style:decimal;margin:12px 0}
+.vpe-dialog .vpe-body li{margin:8px 0}
+.vpe-related{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;padding-top:12px;border-top:1px solid #dbe4ee}
+.vpe-related button:hover,.vpe-figure figcaption button:hover{background:#e3f1ff}
+@media(max-width:640px){
+ .vpe-figure .vpe-tools select{width:100%}
+ .vpe-tools,.vpe-dialog .vpe-tools,.vpe-figure figcaption{padding:9px;gap:6px}
+ .vpe-dialog>header{padding:10px 12px}
+ .vpe-dialog .vpe-body{padding:12px}
+ .vpe-dialog>header strong{font-size:16px}
+ .vpe-dialog .vpe-tools select{flex:1;width:100%}
+ .vpe-tools select{font-size:16px}
+}
+@media print{.vpe-node,.vpe-tools,.vpe-figure figcaption button,dialog.vpe-dialog[open]{display:none!important}}
+
 /* Six header tools stay together. Leave space for comparison and saved counts. */
 .header .bar{max-width:1760px;width:94%;gap:20px}
 .header .hub-tools{gap:14px}
