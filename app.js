@@ -4675,37 +4675,59 @@ function bindSecurityFlows(root) {
   });
 }
 function bindApiIntro(root) {
-  const one = sel => root.querySelector(sel);
-  const places = { changwon:['창원',18], seoul:['서울',15], busan:['부산',20] };
-  const replies = {
-    '200':['OK','{"city":"changwon","temperature":18}','요청이 성공했습니다. 앱은 본문에서 기온을 꺼내 화면에 표시합니다.'],
-    '400':['Bad Request','{"error":"city_required"}','이 예시에서는 도시 이름이 빠졌습니다. 요청 조건을 확인합니다.'],
-    '401':['Unauthorized','{"error":"authentication_required"}','인증 정보가 없거나 유효하지 않습니다. 로그인이나 키 설정을 확인합니다.'],
-    '403':['Forbidden','{"error":"access_denied"}','이 예시에서는 로그인했지만 접근 권한이 없습니다. 필요한 권한과 허용 범위를 확인합니다.'],
-    '404':['Not Found','{"error":"not_found"}','요청한 자원을 찾을 수 없습니다. 주소, 버전과 대상 ID를 확인합니다.'],
-    '429':['Too Many Requests','{"error":"rate_limited"}','짧은 시간에 요청이 너무 많았습니다. 이 응답은 Retry-After에서 30초 뒤 재시도를 안내합니다.'],
-    '500':['Internal Server Error','{"error":"server_error"}','서버에서 처리 중 오류가 발생했습니다. 발생 시각과 요청 ID를 남기고 처리 여부를 확인합니다.']
+  const guide = root.querySelector('.api-intro');
+  const one = selector => guide.querySelector(selector);
+  const places = {
+    changwon: ['창원',18,'35.23','128.68'],
+    seoul: ['서울',15,'37.57','126.98'],
+    busan: ['부산',20,'35.18','129.08']
   };
+  let city = 'changwon';
+  const replies = {
+    '200':['OK',null,'성공했습니다. 앱이 JSON에서 기온을 읽어 표시합니다.'],
+    '400':['Bad Request','city_required','이 예시에서는 필수 입력인 city가 빠졌습니다. 도시 이름을 넣어 다시 요청합니다.'],
+    '401':['Unauthorized','authentication_required','인증이 필요한 서비스에서 토큰이 누락되었거나 만료된 경우입니다. 이 서버는 Bearer 인증을 요구합니다.'],
+    '403':['Forbidden','access_denied','이 예시에서는 로그인했지만 접근 권한이 없습니다. 계정의 권한과 접근 정책을 확인합니다.'],
+    '404':['Not Found','not_found','요청한 자원을 찾을 수 없습니다. 주소, 버전과 대상 ID를 확인합니다.'],
+    '429':['Too Many Requests','rate_limited','요청이 너무 많습니다. 이 서버는 Retry-After 헤더로 30초 뒤에 다시 요청하라고 안내합니다.'],
+    '500':['Internal Server Error','server_error','서버 내부 오류입니다. 발생 시각과 요청 ID를 기록하고 실제 처리 여부를 확인합니다.']
+  };
+  function weather() {
+    return JSON.stringify({city,temperature:places[city][1]});
+  }
   function showStatus(code) {
-    const [reason,body,tip] = replies[code];
-    one('[data-response]').textContent = 'HTTP/1.1 '+code+' '+reason+'\nContent-Type: application/json\n'+(code==='429'?'Retry-After: 30\n':'')+'\n'+body;
+    const [reason,error,tip] = replies[code];
+    const extra = code==='401'?'WWW-Authenticate: Bearer\n':code==='429'?'Retry-After: 30\n':'';
+    one('[data-response]').textContent = 'HTTP/1.1 '+code+' '+reason+'\nContent-Type: application/json\n'+extra+'\n'+(error?JSON.stringify({error}):weather());
     one('[data-reason]').textContent = tip;
   }
-  showStatus('200');
-  root.addEventListener('click',e=>{
+  function showCity() {
+    const [name,temp,lat,lon] = places[city];
+    const path = '/weather?city='+city;
+    guide.querySelectorAll('[data-url]').forEach(el=>el.textContent='GET '+path);
+    one('[data-json]').textContent=weather().replace(',',', ');
+    one('[data-temp]').textContent=name+' '+temp+'°C';
+    one('[data-summary]').textContent='앱은 응답의 temperature 값 '+temp+'에 단위를 붙여 '+name+' '+temp+'°C로 표시합니다.';
+    one('[data-target]').textContent='https://api.example'+path;
+    one('[data-query]').textContent='?city='+city;
+    one('[data-payload]').textContent=JSON.stringify({city,threshold_c:30}).replace(',',', ');
+    one('[data-observation]').textContent=name+'의 기온 조회에 성공한 경우 temperature 필드의 값은 '+temp+'입니다. 앱에서는 '+temp+'°C로 보입니다.';
+    const live='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m';
+    one('[data-live]').href=live;
+    one('[data-live]').textContent=name+' 인근 기온 조회하기 ↗';
+    one('[data-curl]').textContent='curl "'+live+'"';
+    showStatus(one('[data-status][aria-pressed="true"]').dataset.status);
+  }
+  showCity();
+  guide.addEventListener('click',e=>{
     const b=e.target.closest('.ai-choices button');
     if(!b)return;
     for(const choice of b.parentNode.querySelectorAll('button'))choice.setAttribute('aria-pressed',String(choice===b));
-    const {city,req,status,answer}=b.dataset;
-    if(city){
-      const [name,temperature]=places[city];
-      one('[data-url]').textContent='GET /weather?city='+city;
-      one('[data-json]').textContent=JSON.stringify({city,temperature});
-      one('[data-temp]').textContent=name+' '+temperature+'°C';
-    }
-    if(req)root.querySelectorAll('[data-http]').forEach(el=>el.hidden=el.dataset.http!==req);
+    const {city:next,req,status,answer}=b.dataset;
+    if(next){city=next;showCity()}
+    if(req)guide.querySelectorAll('[data-http]').forEach(el=>el.hidden=el.dataset.http!==req);
     if(status)showStatus(status);
-    if(answer)one('[data-feedback]').textContent=answer==='deny'?'맞습니다. 업무 서버는 조회 권한이 없으므로 잔액을 반환하지 않아야 합니다. 이 예시에서는 403을 사용합니다.':'명세에 맞아도 고객의 권한은 별도입니다. 계좌 소유 관계나 위임 권한을 확인하고, 권한이 없으면 조회를 거부합니다.';
+    if(answer)one('[data-feedback]').textContent=answer==='deny'?'맞습니다. 이 예시에서는 403 Forbidden으로 응답하고 계좌 정보는 보내지 않습니다.':'요청 형식이 맞아도 계좌를 조회할 권한은 따로 확인해야 합니다. 권한이 없으면 잔액을 반환하지 않습니다.';
   });
 }
 
