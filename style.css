@@ -1482,6 +1482,17 @@ dialog.vpe-dialog.vpe-wide[open]{width:min(1200px,96vw)}
 .gw-sim input[readonly]{background:#edf1f9;border-color:#d3deed}
 @media(max-width:680px){.gw-panel :is(.gw-inputs,.gw-fixed,.gw-keys,.gw-feedback){margin:11px}.gw-panel .gw-location,.gw-panel .gw-cap{padding:10px 11px}}
 
+/* Retest saved observations locally. No prompts or project data are submitted. */
+.ail-instructions li:has(.rm-compare){list-style:none;margin-left:-1.4em;max-width:calc(100% + 1.4em)}
+.rm-compare{background:#f6f8fc;border:1px solid #d0dbea;border-radius:10px;padding:16px;margin:15px 0;color:#142f4b}
+.rm-compare .gw-cap{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:space-between;border-bottom:1px solid #d6dfec;padding-bottom:9px;font-size:17px}
+.rm-compare .gw-keys button:first-child{background:white;color:#213c5e;border-color:#bfccde}
+.rm-verdict{padding:12px 14px;border-radius:8px;background:#ffebed;color:#96132b}
+.rm-verdict b{display:block;font-size:16px}
+.rm-verdict.rm-ok{background:#def6ed;color:#075943}
+.ail-lab .fg-shot a{display:inline-block}
+@media(max-width:680px){.rm-compare{padding:10px}.rm-compare .gw-keys button{padding:7px 9px;font-size:13px}}
+
 /* Six header tools stay together. Leave space for comparison and saved counts. */
 .header .bar{max-width:1760px;width:94%;gap:20px}
 .header .hub-tools{gap:14px}

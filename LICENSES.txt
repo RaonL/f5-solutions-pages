@@ -896,3 +896,11 @@ AI Gateway guide · F5 AI Security integration screenshots (© F5).
 F5 AI Security 소개자료 p. 35 and F5 GenAI class 5 (including the Flowise client) as above.
 F5 DevCentral · Deploying F5 AI Guardrails with NVIDIA NeMo, provider connection fields.
 https://community.f5.com/t/deploying-f5-ai-guardrails-with-nvidia-nemo-securing-enterprise-genai-at-scale/77375
+
+AI Remediate · GUI excerpts from F5, Inc. official product demonstration.
+From AI risk discovery to protection with AI Remediate (© F5).
+https://www.f5.com/resources/demos/from-ai-risk-discovery-to-protection-with-ai-remediate
+https://www.youtube.com/watch?v=Wiu9ju6P78Q
+F5 Guardrails · setting fields and lab log excerpts (© F5).
+https://www.f5.com/go/solution/f5-ai-security-with-guardrails
+https://clouddocs.f5.com/training/community/genai/html/class5/class5.html
