@@ -3089,13 +3089,13 @@ function xcPackages(){
  #xcpack table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:clamp(12px,2vw,15px);color:#172f48;background:white}
  #xcpack :is(td,th){padding:10px 6px;text-align:center;border-bottom:1px solid #dae4ee;overflow-wrap:anywhere;word-break:keep-all}
  #xcpack tr>:first-child{text-align:left;width:46%;padding-left:12px}
- #xcpack thead{background:#183853;color:white}
+ #xcpack thead th{background:#183853;color:#fff;font-weight:750;position:static}
  #xcpack tr.diff td:last-child{background:#def6ee;color:#00644e;font-weight:700}
  #xcpack aside{background:#edf4fb;color:#173452;padding:16px;border-radius:10px;margin:20px 0}
  #xcpack a{text-decoration:underline;text-underline-offset:3px}
  #xcpack button{background:#173452;color:white;border-radius:8px;padding:9px 15px;cursor:pointer}
  #xcpack p{margin:14px 0}
- @media print{#xcpack button{display:none}#xcpack table{font-size:10pt}#xcpack :is(td,th){padding:4px}#xcpack thead{color:black;background:white}#xcpack tr,#xcpack aside{break-inside:avoid}#xcpack h2{break-after:avoid}}
+ @media print{#xcpack button{display:none}#xcpack table{font-size:10pt}#xcpack :is(td,th){padding:4px}#xcpack thead th{color:#000;background:#fff;border-block:1.5px solid #183853}#xcpack tr,#xcpack aside{break-inside:avoid}#xcpack h2{break-after:avoid}}
  </style><a href="#explore">← 솔루션 탐색</a>
  <h1>F5 Distributed Cloud Services 패키지 비교표</h1>
  <p>Essentials와 Enterprise 모두 연간 구독으로 월 3,000만 건의 요청을 기본 제공합니다.</p>
