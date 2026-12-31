@@ -1509,6 +1509,20 @@ dialog.vpe-dialog.vpe-wide[open]{width:min(1200px,96vw)}
 @media(max-width:680px){.wf-diff{grid-template-columns:1fr}.wf-sim .gw-inputs,.wf-result{margin:11px}}
 @media print{.wf-sim,.wf-sim header,.wf-outcome b{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 
+/* AI Security Platform product shortcuts and local examples. */
+.ap-links{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
+.ap-links a,.ap-result a{display:inline-block;text-decoration:none;border-radius:7px;border:1px solid #c2d4e8;background:#f5f9fd;padding:8px 11px;font-weight:680;font-size:13px;line-height:1.55}
+.ap-links a:hover,.ap-result a:hover{border-color:#174977;text-decoration:underline}
+.ap-sim{margin:14px 0;border:1px solid #c3d3e5;background:#fff;border-radius:10px;overflow:hidden}
+.ap-sim label{display:grid;align-items:center;padding:16px;gap:12px;background:#193650;color:#fff;font-weight:700;grid-template-columns:auto minmax(0,1fr)}
+.ap-sim select{width:100%;max-width:100%;min-height:43px;padding:7px 10px;border:1px solid #99b0c6;border-radius:6px;background:#fff;color:#163958;font:inherit}
+.ap-result{padding:16px;overflow-wrap:anywhere}
+.ap-outcome{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#173752}
+.ap-outcome b{font-size:18px}
+.ap-outcome span{font-size:14px;color:#51348b;font-weight:730}
+.ap-path{background:#f1f4fa;color:#163856;border-left:3px solid #6448ac;font-weight:680;padding:12px;margin-top:10px}
+@media(max-width:680px){.ap-sim label{grid-template-columns:minmax(0,1fr);gap:6px}.ap-sim label,.ap-result{padding:10px}.ap-links a{flex:1 1 220px}.ap-sim select{font-size:13px;padding:5px}.ap-outcome b{font-size:16px}}
+
 /* Six header tools stay together. Leave space for comparison and saved counts. */
 .header .bar{max-width:1760px;width:94%;gap:20px}
 .header .hub-tools{gap:14px}
