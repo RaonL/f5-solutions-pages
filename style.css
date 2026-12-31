@@ -818,11 +818,6 @@ td:last-child{border-right:none}tr:last-child>*{border-bottom:none}.compare-item
 @media(min-width:1091px){.header .bar .favorites{font-size:16px}}
 @media(min-width:1091px) and (max-width:1240px){#hubNav>a,#hubNav button{font-size:16px}#hubNav{gap:16px}.header .bar{gap:14px}}
 
-@media(min-width:1091px){
- #hubNav{flex:1 1 auto;max-width:1160px;justify-content:space-evenly;column-gap:clamp(20px,3vw,64px)}
- #hubNav>*{flex:none}
-}
-
 /* Screen and print styles for product-specific solution briefs */
 [data-product=sslo],[data-product=ltm]{--tone:#bd1232;--tint:#fff3f4;--stroke:#edcbd1;--strong:#97112c}
 [data-product=ai-guardrails]{--tone:#006c34;--tint:#eff9f2;--stroke:#bedfca;--strong:#005124}
