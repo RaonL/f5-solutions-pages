@@ -3764,11 +3764,11 @@ html:has(.xf-focus[open]){overflow:hidden}
  .xf-map:before{inset:0;background:none}
  .xf-station{display:grid;grid-template-columns:calc(var(--art) + 14px) 1fr;grid-template-rows:auto auto;column-gap:16px;row-gap:2px;align-items:center;padding:13px 0;min-height:calc(var(--art) + 34px)}
  .xf-station+.xf-station:after{position:absolute;content:"";top:0;left:calc(var(--art) + 30px);right:0;border-top:1px solid #dce7f2}
- .xf-station .xf-hub{display:contents}
+ .xf-station .xf-hub{grid-column:2;grid-row:1;align-self:end;justify-self:start}
  .xf-region span:before,.xf-region span:after{border-width:1px 0 0}
  .xf-hub strong,.xf-focus .xf-hub strong{grid-column:2;grid-row:1;text-align:left;font-size:16px;align-self:end}
- .xf-hub:focus-visible strong{outline:2px solid #b70;outline-offset:1px}
- .xf-symbol{grid-column:1;grid-row:1/3;justify-self:center}
+ .xf-hub:focus-visible .xf-symbol{outline:2px solid #b70;outline-offset:1px}
+ .xf-station .xf-symbol{position:absolute;top:50%;left:7px;transform:translateY(-50%)}
  .xf-symbol i{width:19px;border-width:2px;font-size:12px}
  .xf-station[data-effect=stop] .xf-symbol i{font-size:19px}
  .xf-station[data-effect=now]{--symbol:"↓"}
