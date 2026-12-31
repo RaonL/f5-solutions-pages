@@ -6417,7 +6417,7 @@ const NetworkCompare=(()=>{
  };
  const dns={
   id:'dns-compare',title:'DNS 제품 비교',short:'DNS 제품',ic:'dns',desc:'BIG-IP DNS(구 GTM) · XC DNS · XC DNS LB(GSLB)',
-  tags:'기존 DNS 부분 위임 하위 도메인 CNAME BIND DNS LB 네임서버 도메인 네임서버 BIG-IP DNS GTM Wide IP 와이드아이피 GSLB 권한 DNS XC DNS Load Balancer DNS LB Primary Secondary 주 보조 DNS SOA 존 전송 Zone NS 네임 서버 위임 TTL 재귀 캐시 DR 재해 복구 센터 장애 전환 헬스 체크 DNS CNF Kubernetes',
+  tags:'GSLB 전용 도메인 제공사 CNAME 하나 자동 발급 FQDN 기존 DNS 부분 위임 하위 도메인 CNAME BIND DNS LB 네임서버 도메인 네임서버 BIG-IP DNS GTM Wide IP 와이드아이피 GSLB 권한 DNS XC DNS Load Balancer DNS LB Primary Secondary 주 보조 DNS SOA 존 전송 Zone NS 네임 서버 위임 TTL 재귀 캐시 DR 재해 복구 센터 장애 전환 헬스 체크 DNS CNF Kubernetes',
   lead:'BIG-IP DNS(구 GTM)와 XC DNS LB(GSLB)는 접속할 센터를 선택합니다. XC DNS의 주·보조 영역은 권한 DNS를 운영하는 방식입니다.',
   controls:'제품과 운영 방식',conditions:'DNS와 센터 장애 조건',modes:[['ready','정상'],['ns','권한 NS 장애'],['cached','서울 장애 · 캐시 유지'],['expired','서울 장애 · 재조회']],
   cases:[
@@ -6532,11 +6532,15 @@ const NetworkCompare=(()=>{
   add('user','resolver',blue,'사용자가 재귀 DNS에 www.example.com의 A 레코드를 질의합니다.');
   if(c.delegated){
    add('resolver','a',blue,'재귀 DNS가 기존 example.com 권한 DNS에 www 주소를 질의합니다.');
-   if(c.alias){
+   if(c.provider){
+    add('a','resolver',purple,'고객 DNS가 CNAME 한 건으로 '+c.zone+'을 안내합니다. 고객 영역의 NS는 그대로입니다.');
+    add('resolver','parent',blue,'재귀 DNS가 별칭 대상의 주소를 제공사 DNS에 묻습니다. 상위 영역 탐색은 생략했습니다.');
+    add('parent','resolver',purple,'제공사가 미리 등록한 NS 위임을 따라 XC 권한 서버를 확인합니다.');
+   }else if(c.alias){
     add('a','resolver',purple,'기존 DNS가 www의 CNAME 대상인 www-dr.example.com을 CNAME으로 응답합니다.');
     add('resolver','a',blue,'재귀 DNS가 별칭 대상 www-dr.example.com의 주소를 확인합니다. 위임을 이미 알면 이 단계는 생략됩니다.');
    }
-   add('a','resolver',purple,'기존 DNS가 '+c.zone+' 영역의 XC 권한 NS를 안내합니다. 이 응답에는 서비스 VIP가 필요하지 않습니다.');
+   if(!c.provider)add('a','resolver',purple,'기존 DNS가 '+c.zone+' 영역의 XC 권한 NS를 안내합니다. 이 응답에는 서비스 VIP가 필요하지 않습니다.');
    add('resolver','b',blue,'재귀 DNS가 XC 권한 서버에 '+c.zone+'의 A 레코드를 질의합니다.');
    add('b','resolver',purple,'XC DNS LB가 정상 멤버 중 '+(dr?'부산':'서울')+' VIP를 선택하고 XC 권한 서버가 응답합니다.');
   }else if(!cached){
@@ -6551,15 +6555,16 @@ const NetworkCompare=(()=>{
   const btn=k=>root.querySelector('[data-flow-btn="'+k+'"]'),label=root.querySelector('.df-stage');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let current=0,time=0,last=0,frame=0,playing=!reduce;
-  const coords={user:[14,33],resolver:[49,33],a:[85,17],b:[85,49],seoul:[49,84],busan:[85,84]};
+  const coords={user:[14,33],resolver:[49,33],a:[85,c.provider?11:17],parent:[85,33],b:[85,c.provider?55:49],seoul:[49,84],busan:[85,84]};
   function draw(){
    const w=box.clientWidth,h=box.clientHeight;
    if(!w)return;
    const pt=key=>[coords[key][0]*w/100,coords[key][1]*h/100];
    const route=(a,b)=>{
-    if(b==='user'&&a!=='resolver'||a==='a'||a==='b')return route(b,a).reverse();
+    if(b==='user'&&a!=='resolver'||a==='a'||a==='b'||a==='parent')return route(b,a).reverse();
     const [x,y]=pt(a),[u,v]=pt(b);
     if(b==='seoul'||b==='busan')return [[x,y],[x,h*.665],[u,h*.665],[u,v]];
+    if(b==='parent')return [[x,y],[u,v]];
     if(a==='resolver'&&b!=='user')return [[x,y],[(x+u)/2,y],[(x+u)/2,v],[u,v]];
     return [[x,y],[u,v]];
    };
@@ -6632,11 +6637,12 @@ const NetworkCompare=(()=>{
   const ns=c.delegated?['고객 DNS','XC DNS LB']:c.id==='secondary'?['기존 Primary','XC Secondary']:c.id==='bigip'?['BIG-IP DNS 1','BIG-IP DNS 2']:['XC 권한 NS 1','XC 권한 NS 2'];
   const card=(key,pic,title,detail,state='')=>`<div data-df="${key}" class="df-card ${state}">${drawing(pic)}<div><b>${title}</b><small>${detail}</small></div></div>`;
   return `<div class="df-legend"><b>● DNS 질의</b><b>● DNS 응답</b><b>● HTTPS 왕복</b><b>× 장애</b></div>
-   <div class="df-map">
+   <div class="df-map${c.provider?' dx-dedicated':''}">
     <svg class="df-lines" aria-hidden="true"></svg>
     ${card('user','laptop','사용자','웹 브라우저')}
     ${card('resolver','cache','재귀 DNS',mode==='cached'?'서울 · 40초 남음':'캐시 없음 → 조회')}
     ${card('a',c.delegated||c.id==='secondary'?'server':c.art,ns[0],fail?'응답 없음':c.type,fail?'df-down':'')}
+    ${c.provider?card('parent','globe','제공사 DNS','customer-a · NS 위임'):''}
     ${card('b',c.art,ns[1],c.delegated?c.zone:c.id==='secondary'?'영역 사본':'동일한 정책')}
     <div class="df-band">HTTPS · 443</div>
     ${card('seoul','appliance','서울 LTM'+(down?' × 장애':''),'192.0.2.10',down?'df-down':'df-vip')}
@@ -6646,9 +6652,9 @@ const NetworkCompare=(()=>{
  }
 
  function delegationView(host,option){
-  const alias=option!=='ns';
-  const label=alias?'www-dr':'www',zone=label+'.example.com';
-  const conf={delegated:true,alias,zone,dynamic:true,art:'balance',type:alias?'CNAME와 하위 NS':'하위 NS 위임'};
+  const provider=option==='provider',alias=option!=='ns';
+  const label=provider?'customer-a':alias?'www-dr':'www',zone=label+(provider?'.gslb-provider.example':'.example.com');
+  const conf={delegated:true,alias,provider,zone,dynamic:true,art:'balance',type:provider?'www · CNAME 1건':alias?'CNAME과 하위 NS':'하위 NS 위임'};
   const route='#dns-compare/delegate/';
   const records=`${label}  300  IN  NS  ns1.xc.example.
 ${label}  300  IN  NS  ns2.xc.example.`;
@@ -6657,32 +6663,40 @@ ${label}  300  IN  NS  ns2.xc.example.`;
    <p>example.com과 메일은 고객 DNS가 계속 관리합니다. XC DNS LB(GSLB)는 위임한 하위 영역에서 서울 또는 부산 VIP를 응답합니다.</p></div>
    <div class="sc-actions"><button class="btn" data-action="copy">${icon('link')} 링크 복사</button><button class="btn dark" data-action="print">${icon('print')} 인쇄 / PDF</button></div></div>
    <div class="dx-tabs"><a href="#dns-compare/gslb/ready">‹ DNS 제품 비교</a>
-   <a href="${route}cname" ${alias?'aria-current="page"':''}>01  CNAME으로 연결</a>
-   <a href="${route}ns" ${!alias?'aria-current="page"':''}>02  NS 직접 위임</a></div>
+   <a href="${route}cname" ${alias&&!provider?'aria-current="page"':''}>01  고객 CNAME + NS 위임</a>
+   <a href="${route}ns" ${!alias?'aria-current="page"':''}>02  NS 직접 위임</a>
+   <a href="${route}provider" ${provider?'aria-current="page"':''}>03  전용 도메인 · 고객 CNAME 1건</a></div>
+   <div class="dx-fact"><b>${provider?'고객 NS 변경 없음 · 제공사가 먼저 NS 위임':alias?'고객 NS 위임 필요 · CNAME 한 건으로 끝나지 않습니다':'고객 NS 위임 필요 · CNAME은 사용하지 않습니다'}</b>
+   <p>${provider?'제공사가 소유한 gslb-provider.example에서 customer-a를 XC에 먼저 위임합니다. 고객은 www에 CNAME만 등록합니다.':alias?'별칭 대상 www-dr.example.com도 고객 소유입니다. 고객이 www-dr를 XC에 먼저 위임해야 www의 CNAME을 따라 정상적으로 조회할 수 있습니다.':'고객이 www.example.com과 그 아래의 이름을 XC에 위임합니다. example.com 전체의 권한 DNS는 그대로 유지합니다.'}</p></div>
    <section class="sc-box nc-body">
-    <div class="nc-top"><h2>${alias?'www는 고객 DNS에 두고 별칭 대상을 XC에 위임':'www.example.com 자체를 XC에 위임'}</h2>
+    <div class="nc-top"><h2>${provider?'제공사 전용 도메인으로 GSLB 연결':alias?'www는 고객 DNS에 두고 별칭 대상을 XC에 위임':'www.example.com 자체를 XC에 위임'}</h2>
     <div class="nc-modes"><button data-dx="ready" aria-pressed="true">정상 · 서울</button><button data-dx="expired" aria-pressed="false">서울 장애 · 재조회</button></div></div>
     <div class="dx-path"></div>
-    <div class="dx-pair"><div><b>고객 DNS · example.com</b><p>${alias?'www → CNAME → www-dr.example.com<br>www-dr → XC 권한 NS 전체':'www → XC 권한 NS 전체<br>www 아래의 이름까지 XC가 관리'}</p></div>
+    <div class="dx-pair"><div><b>고객 DNS · example.com</b><p>${provider?'www → CNAME → customer-a.gslb-provider.example<br>기존 NS와 다른 서비스는 유지':alias?'www → CNAME → www-dr.example.com<br>www-dr → XC 권한 NS 전체':'www → XC 권한 NS 전체<br>www 아래의 이름까지 XC가 관리'}</p></div>
+    ${provider?'<div><b>제공사 DNS · gslb-provider.example</b><p>customer-a → XC 권한 NS 전체<br>제공사가 위임과 갱신을 관리</p></div>':''}
     <div><b>XC Primary Zone · ${zone}</b><p>영역 정점의 DNS LB 레코드 → www-gslb<br>응답할 A 레코드 → <strong data-dx-answer></strong></p></div></div>
     <p class="nc-caption">캐시가 없는 재귀 DNS에서 시작합니다. 루트와 상위 도메인 탐색은 생략했습니다. NS는 다음 질의 대상이며 웹 요청은 선택된 LTM으로 직접 갑니다.</p>
    </section>
-   <div class="sc-section"><h2>어느 이름을 넘길까?</h2><p>여기서 CNAME은 고객 DNS의 별칭입니다. XC의 Pool은 두 VIP를 담은 A 유형으로 구성합니다. 두 방식 모두 등록기관의 example.com 네임서버는 그대로 둡니다. XC에서 이미 권한 응답하는 별도 이름을 확보했다면 CNAME 방식에서 새 위임은 생략할 수 있습니다.</p></div>
-   ${matrix({matrix:'부분 적용 방식',heads:['비교','CNAME으로 연결','NS 직접 위임'],cases:[
-   {id:'c1',row:['적합한 경우','기존 서비스 주소를 유지하면서 별칭 대상만 미리 시험할 때','별칭 없이 서비스 이름과 그 하위를 XC가 직접 관리할 때']},
-   {id:'c2',row:['변경 범위','www의 A·AAAA를 CNAME으로 교체. 대상 이름은 별도 권한 경로 필요','www 경계에 NS 추가. www의 기존 주소와 하위 레코드를 XC로 이관']},
-   {id:'c3',row:['주의점','동일 이름의 TXT 등과 일반 CNAME은 공존 불가. example.com 정점에도 일반 CNAME 불가','www 아래의 _acme-challenge 등 인증서 검증 레코드도 함께 점검']},
-   {id:'c4',row:['전환 시간','CNAME과 대상 A의 캐시는 독립적. 같은 대상의 센터 전환은 주로 A 재조회 시점에 반영','NS 위임과 서비스 A의 TTL은 별개. 위임 변경 없이도 A 응답으로 센터 전환 가능']}
+   <div class="sc-section"><h2>누가 NS를 위임하나요?</h2><p>CNAME은 다른 이름을 가리킵니다. 그 이름에 대한 권한 DNS가 이미 준비돼 있으면 고객의 추가 위임은 필요 없습니다. 세 예시 모두 고객 도메인 전체의 NS는 유지합니다.</p></div>
+   ${matrix({matrix:'부분 적용 방식',heads:['비교','고객 CNAME + NS','NS 직접 위임','제공사 전용 도메인'],cases:[
+   {id:'c1',row:['고객 변경','www CNAME과 www-dr NS 등록','www NS 위임','www CNAME 한 건']},
+   {id:'c2',row:['위임 주체','고객 · www-dr.example.com','고객 · www.example.com','제공사 · customer-a.gslb-provider.example']},
+   {id:'c3',row:['적합한 경우','고객 소유 별칭 대상을 미리 시험','서비스 이름과 하위 레코드를 XC에서 관리','고객이 NS 변경을 허용하지 않지만 외부 별칭은 허용']},
+   {id:'c4',row:['주의점','같은 이름에 일반 CNAME과 다른 데이터 동시 등록 불가','인증서용 _acme-challenge 등 하위 레코드도 이관','제공사 도메인 갱신과 장애 대응, 계약 종료 시 별칭 회수 책임 지정']},
+   {id:'c5',row:['캐시','CNAME과 대상 A의 TTL은 독립적','위임 NS와 A의 TTL은 독립적','센터 전환 시 같은 CNAME을 유지하며 대상 A 재조회 시점이 중요']}
    ]})}
-   <div class="sc-section"><h2>${alias?'01  CNAME 연결':'02  NS 직접 위임'} · 실제 구성 순서</h2><p>F5 공식 콘솔 절차에 예시 값을 적용했습니다. DNS LB에 연결할 XC DNS 영역이 필요합니다. 구독에서 영역과 DNS LB를 모두 사용할 수 있는지 확인하세요.</p></div>
+   <div class="sc-section"><h2>F5가 CNAME 대상을 자동 발급하나요?</h2></div>
+   <div class="sc-notes"><div><strong>XC HTTP LB</strong><p>공식 가이드에 자동 생성 CNAME이 명시돼 있습니다. HTTPS 자동 인증서 검증에는 추가 레코드가 필요할 수 있습니다.</p></div>
+   <div><strong>XC DNS LB(GSLB)</strong><p>공식 설정 절차는 DNS LB 레코드를 XC 영역에 연결하도록 요구합니다. 생성만으로 바로 사용하는 F5 기본 FQDN은 공식 문서에서 확인되지 않았습니다. CNAME Pool은 응답 대상의 유형을 뜻합니다.</p></div></div>
+   <div class="sc-section"><h2>${provider?'03  전용 도메인 · 제공사 준비와 고객 전환':alias?'01  CNAME 연결':'02  NS 직접 위임'} · 실제 구성 순서</h2><p>${provider?'제공사가 별도 도메인을 확보하고 고객별 하위 영역을 위임하는 설계 예시입니다. F5 자동 발급 도메인이 아닙니다. 2~6단계는 제공사가 수행합니다.':'F5 공식 콘솔 절차에 예시 값을 적용했습니다.'} DNS LB에 연결할 XC DNS 영역이 필요합니다. 견적 전 F5에 DNS LB 단독 구독으로 필요한 권한 영역과 상태 검사를 이용할 수 있는지, 별도 과금 항목은 무엇인지 확인하세요.</p></div>
    <div class="df-check">
-    <div><b>1　기존 DNS 조사와 변경 준비</b><p>고객 DNS에서 영역 파일과 SOA Serial을 백업하고 www의 A·AAAA·TXT·CAA와 하위 이름, DNSSEC 상태를 확인합니다. 기존 주소 TTL을 미리 낮추고 기존 TTL이 지난 뒤 작업합니다. 예시는 IPv4 전용입니다. IPv6 운영 시 AAAA의 전환 계획도 세웁니다.</p>
+    ${provider?'<div><b>1　제공사와 고객의 사전 점검</b><p>제공사는 등록·갱신 권한을 보유한 전용 도메인에 고객별 고유 이름을 배정합니다. 예시의 gslb-provider.example은 가상 이름입니다. 고객별 접근 권한과 모니터링, 갱신 담당자, 장애 대응 및 종료 절차를 합의합니다. 고객은 기존 www의 레코드를 백업하고 TTL을 미리 낮춰 이전 캐시가 만료되도록 합니다.</p><p>아래는 IPv4 예시입니다. 기존 AAAA 사용자는 IPv6 경로를 별도 검증한 뒤 전환합니다.</p></div>':`<div><b>1　기존 DNS 조사와 변경 준비</b><p>고객 DNS에서 영역 파일과 SOA Serial을 백업하고 www의 A·AAAA·TXT·CAA와 하위 이름, DNSSEC 상태를 확인합니다. 기존 주소 TTL을 미리 낮추고 기존 TTL이 지난 뒤 작업합니다. 예시는 IPv4 전용입니다. IPv6 운영 시 AAAA의 전환 계획도 세웁니다.</p>
     <pre>dig www.example.com A
 dig www.example.com AAAA
 dig www.example.com CNAME
-dig example.com NS</pre></div>
+dig example.com NS</pre></div>`}
     <div><b>2　XC 하위 영역 생성</b><p>DNS Management → DNS Zone Management → Add Zone에서 Domain Name에 <strong>${zone}</strong>을 지정합니다. Zone Type에서 Primary DNS Configuration을 선택하고 Edit Configuration → Apply → Add DNS Zone으로 저장합니다. 영역에 배정된 모든 NS 이름을 기록합니다.</p>
-    <p>${alias?'www-dr는 기존에 사용하지 않는 별도 이름을 선택합니다.':'기존 www 하위의 검증용 TXT·CNAME 등 필요한 레코드도 위임 전에 이 영역에 복제합니다.'}</p></div>
+    <p>${provider?'제공사 DNS에 추가할 NS는 고객별 영역에 실제로 배정된 값입니다. 고객 DNS에 추가하지 않습니다.':alias?'www-dr는 기존에 사용하지 않는 별도 이름을 선택합니다.':'기존 www 하위의 검증용 TXT·CNAME 등 필요한 레코드도 위임 전에 이 영역에 복제합니다.'}</p></div>
     <div><b>3　HTTPS 상태 검사 생성</b><p>DNS Management → Manage → DNS Load Balancer Management → DNS Load Balancer Health Checks → Add DNS Load Balancer Health Check. 이름은 hc-www, 유형은 HTTPS, 포트는 443으로 지정합니다.</p><pre>GET /health HTTP/1.1\\r\\nHost: www.example.com\\r\\nConnection: close\\r\\n\\r\\n</pre><p>Send String의 HTTP 요청 구조 예시입니다. 실제 입력 형식은 콘솔 도움말을 따릅니다. Receive String은 정상 응답 전용 문자열(예시 READY), Virtual Host는 Enable Virtual Host → www.example.com으로 지정합니다. 두 센터에서 같은 이름의 인증서와 상태 검사 경로를 확인합니다.</p></div>
     <div><b>4　Pool과 DNS LB 연결</b><p>같은 관리 메뉴의 DNS Load Balancer Pools → Add DNS Load Balancer Pool에서 pool-www를 만들고 A 유형과 Priority를 선택합니다. Enable Health Check에서 hc-www를 연결합니다.</p>
     <pre>서울   192.0.2.10      Priority 10
@@ -6700,7 +6714,24 @@ dig @ns1.xc.example ${zone} A +norecurse
 curl --resolve www.example.com:443:192.0.2.10 https://www.example.com/health
 curl --resolve www.example.com:443:198.51.100.20 https://www.example.com/health</pre></div>
    </div>
-   <div class="sc-section"><h2>고객 DNS 변경 · BIND 예시</h2><p>example.com 영역 안에서 적용합니다. 아래 NS 두 개는 예시이므로 실제 배정된 전체 NS로 교체합니다. 기존 메일·다른 서비스와 도메인 정점의 NS는 유지합니다.</p></div>
+   ${provider?`<div class="sc-section"><h2>제공사 위임과 고객 CNAME 등록 · BIND 예시</h2><p>아래 두 레코드 묶음은 서로 다른 영역에 적용합니다. NS는 임의의 예시이며 실제 XC에서 받은 전체 목록으로 교체합니다.</p></div>
+   <div class="df-check">
+    <div><b>7　제공사만 작업 · gslb-provider.example</b>
+    <pre>${records}</pre>
+    <p>제공사 부모 영역에 위임을 반영하고 각 XC NS와 외부 재귀 DNS에서 A 응답을 검증합니다. DNSSEC 사용 시 DS와 서명 체인도 확인합니다. 정상 응답을 확인하기 전에는 고객에게 전환을 요청하지 않습니다.</p>
+    <pre>dig +trace customer-a.gslb-provider.example A
+dig customer-a.gslb-provider.example A</pre></div>
+    <div><b>8　고객만 작업 · example.com</b>
+    <pre>www  300  IN  CNAME  customer-a.gslb-provider.example.</pre>
+    <p>www의 기존 주소를 위 레코드로 교체합니다. 추가 NS 등록은 없습니다. 같은 이름의 TXT·CAA 등과 충돌하면 먼저 설계를 다시 검토합니다. 일반 CNAME은 영역 정점에 사용할 수 없습니다.</p><p>브라우저의 주소와 TLS SNI, HTTP Host는 www.example.com입니다. 두 LTM의 인증서와 가상 호스트도 이 이름을 유지합니다.</p></div>
+    <div><b>9　각 영역 변경 시 확인</b><p>각 관리자는 담당 영역의 SOA Serial을 올리고 구문을 검사한 뒤 반영합니다. 다음은 고객 측 파일 경로 예시입니다.</p>
+    <pre>named-checkzone example.com /etc/bind/db.example.com
+rndc reload example.com</pre></div>
+    <div><b>10　공동 검증</b>
+    <pre>dig www.example.com CNAME
+dig www.example.com A
+curl -I https://www.example.com/</pre>
+    <p>CNAME 대상은 그대로 두고 정상 시 서울, 서울 장애 판정 및 A 캐시 만료 후 부산으로 바뀌는지 확인합니다. 실제 접속 로그와 메일·다른 서비스의 변경 전후 결과를 대조합니다.</p></div></div>`:`   <div class="sc-section"><h2>고객 DNS 변경 · BIND 예시</h2><p>example.com 영역 안에서 적용합니다. 아래 NS 두 개는 예시이므로 실제 배정된 전체 NS로 교체합니다. 기존 메일·다른 서비스와 도메인 정점의 NS는 유지합니다.</p></div>
    <div class="df-check">
     <div><b>7　${alias?'대상 위임 후 www 전환':'www 하위 영역 위임'}</b>
     <pre>${records}</pre><p>${alias?'먼저 위임만 반영하고 www-dr.example.com의 재귀 조회가 정상인지 확인합니다. 그 다음 www의 기존 주소 레코드를 아래 CNAME으로 교체합니다.':'부모의 기존 www 주소를 남기지 않고 NS 위임으로 교체합니다. 서비스 주소는 XC 하위 영역 정점에서 응답합니다. 이 방식에서는 www CNAME이 필요 없습니다.'}</p>
@@ -6715,10 +6746,11 @@ dig www.example.com A
 curl -I https://www.example.com/</pre>
     <p>ns1.customer.example은 기존 권한 서버로 교체합니다. ${alias?'CNAME과 대상의 A를 각각 확인합니다.':'부모의 NS 위임과 자식의 A 응답을 대조합니다.'} 정상 시 서울, 승인된 시험 환경에서 서울을 비정상으로 판정한 뒤 캐시 만료 시 부산 주소와 실제 접속 로그가 일치해야 합니다. 메일 MX와 다른 서비스도 변경 전과 비교합니다.</p></div>
    </div>
+`}
    <div class="sc-section"><h2>원복 시 주의사항</h2></div>
-   <div class="sc-notes"><div><strong>고객 DNS 복원</strong><p>${alias?'www CNAME을 제거하고 백업한 기존 주소를 같은 변경으로 복원합니다. 기존 별칭 캐시가 남아 있으므로 대상 위임과 XC 응답은 유지합니다.':'부모의 www 위임을 해제하고 기존 www 주소와 하위 데이터를 복원합니다. 서명된 위임이라면 DS와 검증 캐시 전환을 함께 관리합니다.'}</p></div>
+   <div class="sc-notes"><div><strong>고객 DNS 복원</strong><p>${provider?'고객이 www CNAME을 삭제하고 백업한 원래 주소를 복원합니다. 제공사는 고객 측 전환과 캐시 만료를 확인한 뒤 위임과 리소스를 정리합니다. 남은 별칭이 가리키는 이름을 다른 고객에게 재할당하지 않습니다.':alias?'www CNAME을 제거하고 백업한 기존 주소를 같은 변경으로 복원합니다. 기존 별칭 캐시가 남아 있으므로 대상 위임과 XC 응답은 유지합니다.':'부모의 www 위임을 해제하고 기존 www 주소와 하위 데이터를 복원합니다. 서명된 위임이라면 DS와 검증 캐시 전환을 함께 관리합니다.'}</p></div>
     <div><strong>캐시 소진 확인</strong><p>관련 NS·CNAME·A·AAAA 및 음성 캐시의 기존 TTL과 실제 조회 결과를 확인합니다. 이전 경로의 질의가 끝나기 전에 XC 영역이나 LB를 삭제하지 않습니다.</p></div></div>
-   <div class="sc-refs"><strong>공식 문서</strong>${[[sources.zone,'XC 영역 생성'],[sources.gslb,'DNS LB 설정과 이름 제한'],[sources.auth,'DNS 운영 방식'],['https://www.rfc-editor.org/rfc/rfc1034.html','RFC 1034 · 위임과 별칭']].map(([url,title])=>`<a href="${url}" target="_blank" rel="noopener">${title} ${icon('outside')}</a>`).join('')}</div>
+   <div class="sc-refs"><strong>공식 문서</strong>${[[sources.adv,'HTTP LB 자동 CNAME'],[sources.zone,'XC 영역 생성'],[sources.gslb,'DNS LB 설정과 이름 제한'],[sources.auth,'DNS 운영 방식'],['https://www.rfc-editor.org/rfc/rfc1034.html','RFC 1034 · 위임과 별칭']].map(([url,title])=>`<a href="${url}" target="_blank" rel="noopener">${title} ${icon('outside')}</a>`).join('')}</div>
   </div>`;
   const root=host.querySelector('.dx');
   let stop;
@@ -6856,7 +6888,7 @@ curl -I https://www.example.com/</pre></div></div>`;
     ${guides.map(p=>`<a href="#${p.id}"${p===g?' aria-current="page"':''}>${icon(p.ic)}${p.short}</a>`).join('')}
     <small>F5 Solution Hub · 구성 예시</small>
    </div>
-   ${g===dns?'<div class="dx-tabs dx-entry"><b>기존 DNS 유지 · 특정 서비스만 GSLB 적용</b><a href="#dns-compare/delegate/cname">CNAME 구성과 설정 →</a><a href="#dns-compare/delegate/ns">NS 직접 위임 →</a></div>':''}
+   ${g===dns?'<div class="dx-tabs dx-entry"><b>기존 DNS 유지 · 특정 서비스만 GSLB 적용</b><a href="#dns-compare/delegate/cname">고객 CNAME + NS 위임 →</a><a href="#dns-compare/delegate/ns">NS 직접 위임 →</a><a href="#dns-compare/delegate/provider">전용 도메인 · 고객 CNAME 1건 →</a></div>':''}
    <section class="sc-box nc-scenario"  aria-label="${g.controls}">
     <div class="nc-cases" role="group" aria-label="${g.controls}">
      ${g.cases.map(c=>`<button type="button" data-net-case="${c.id}">${drawing(c.art)}<span><strong>${c.name}</strong><small>${c.use}</small></span></button>`).join('')}

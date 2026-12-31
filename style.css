@@ -3380,6 +3380,23 @@ body:has(#traffic-lab.tl-full){overflow:hidden}
 }
 @media print{.dx-tabs a:not([aria-current]){display:none}.dx .df-check{display:block}.dx .df-check>div{margin-bottom:8px}}
 
+.dx-fact{background:#e9f6f4;color:#095b56;border-left:4px solid #058578;padding:12px 18px;margin-bottom:14px;border-radius:6px}
+.dx-fact p{font-size:14px;margin:3px 0 0}
+.dx-dedicated{height:345px}
+.dx-dedicated [data-df=a]{top:11%}
+.dx-dedicated [data-df=parent]{left:85%;top:33%;color:#6842a1;border-color:#ac95cc}
+.dx-dedicated [data-df=b]{top:55%}
+.dx-dedicated .df-card{height:18%}
+.dx-dedicated [data-df=b] small{font-size:11px}
+.dx .dx-pair>div{overflow-wrap:anywhere;min-width:0}
+@media(max-width:800px){
+ .dx-dedicated{height:400px}
+ .dx-dedicated [data-df=b] small{font-size:10px}
+ .dx-dedicated [data-df=b] .nc-draw{display:none}
+ .dx-dedicated .df-card{gap:1px}
+ .dx .dx-tabs a:not(:first-child){flex:auto;text-align:center}
+}
+
 /* F5 XC. The topology stays in the document in both screen and print layouts. */
 .xcg{--mist:#f3f7fb;--line2:#cfdeeb;--act:#125d9c;--panel:clamp(18px,2vw,29px)}
 .xcg .xg-tabs{height:auto;display:flex;gap:clamp(22px,3vw,45px);border-bottom:1px solid #cedbe7;margin:4px 0 22px}
