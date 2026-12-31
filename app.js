@@ -913,7 +913,12 @@ function createArchitecture({rect,label,glyph}){
    // F5 and Fortinet marks via Simple Icons (simpleicons.org).
    const modes=p.brochure.modes, mode=modes[i],purple='#64509e';
    const swg=p.id==='swg',blocked=i===1,action=blocked?red:green;
-   const rows=swg&&i===2?[
+   const rows=p.id==='apm'?[
+     ['접속 요청','단말 → BIG-IP APM','공통 접속 주소 access.example에 HTTPS로 접속합니다.',blue],
+     ['그룹 확인','APM · 사용자 인증',i?'직원 계정으로 인증하고 임직원 그룹에 속하는지 확인합니다.':'외부 계정으로 인증하고 협력사 그룹에 속하는지 확인합니다.',purple],
+     ['정책 판단','APM · 접근 정책',i===2?'회사 단말의 필수 보안 프로그램이 실행되지 않아 거부 분기로 이동합니다.':i?'회사 단말에서 필수 보안 프로그램 실행을 확인합니다.':'협력사 그룹에 해당하면 납품 포털 전용 정책을 선택합니다.',i===2?red:purple],
+     [i===2?'접속 거부':'리소스 할당',i===2?'Deny':i?'Network Access · ACL':'Portal Access',mode[1],i===2?red:green]
+   ]:swg&&i===2?[
       ['TLS 검사','단말 → SSLO','테스트 단말의 웹 요청을 선별해 복호화하고 chainWeb으로 전달합니다.',blue],
       ['범주 조회','SWG · Category Lookup','요청별 정책 prpWeb에서 HTTP URI를 기준으로 카테고리를 조회합니다.',purple],
       ['필터 적용','URL Filter Assign','corpWeb에서 해당 범주의 Allow 또는 Block 동작을 확인합니다.',blue],
@@ -968,6 +973,26 @@ function createArchitecture({rect,label,glyph}){
    const lock=(x,y,open=false)=>group(x-10,y-10,1,block(2,9,16,12,open?green:blue,3)+path(open?'M6 10V6a5 5 0 0 1 10 0':'M5 10V6a5 5 0 0 1 10 0V10','none',open?green:blue,2.4)+dot(10,15,1.8,white));
    const user=(y)=>card(14,y,184,'laptop','사내 단말','Client',blue);
    const web=(y)=>card(802,y,184,'firewall','경계 방화벽','외부 웹 서버로',blue);
+   if(p.id==='apm'){
+     const deny=i===2,c=deny?red:green;
+     const svg=(k,w,h,v)=>'<svg class="sslo-static map-'+k+'" role="img" aria-label="'+esc(mode[0]+' · '+mode[1])+'" viewBox="0 0 '+w+' '+h+'">'+v+'</svg>';
+     const client=(x,y,w)=>card(x,y,w,'laptop',i?'내부 직원':'협력사 직원',i?'회사 지급 단말':'외부 계정',blue);
+     const panel=(x,y,w)=>bar(x,y,w,'BIG-IP   |   APM','access.example')+
+       rect(x,y+88,w,156,white,'#c9d4e1',10)+
+       flow(2,x+23,y+116,'','인증 성공',17)+txt(x+w-16,y+122,i?'임직원 그룹':'협력사 그룹',w-150,purple,16,'end')+
+       block(x+14,y+140,w-28,1,'#dde5ee',0)+
+       flow(3,x+23,y+165,'',i?'단말 검사':'그룹 정책',17)+txt(x+w-16,y+171,deny?'보안 프로그램 미실행':i?'보안 프로그램 실행':'웹 앱 전용',w-148,deny?red:ink,16,'end')+
+       tag(x+w/2,y+215,deny?'Deny   ·   리소스 미할당':i?'Allow   ·   Network Access':'Allow   ·   Portal Access',w-24,c);
+     const dest=(x,y,w)=>card(x,y,w,deny?'deny':'monitor',deny?'접속 거부':i?'사내 업무망':'납품 포털',deny?'VPN 연결 없음':i?'10.20.0.0/24':'웹 앱 1개',c);
+     const note=deny?'보안 프로그램 실행 후 재접속':i?'ACL 예시  ·  지정 대역만 허용':'웹 브라우저 사용  ·  VPN 미할당';
+     const wide=svg('wide',1000,340,client(10,118,194)+panel(331,34,338)+dest(796,118,194)+
+       flow(1,224,135,arrow(204,157,331,157),'HTTPS')+
+       flow(4,688,135,deny?block(669,156,88,3,red,0)+block(754,145,4,25,red,0):arrow(669,157,796,157,c),deny?'차단':i?'SSL VPN':'웹 프록시')+
+       tag(500,310,note,345,c));
+     const small=svg('small',360,574,client(46,7,268)+flow(1,202,112,arrow(180,85,180,137),'HTTPS')+panel(10,137,340)+
+       flow(4,202,407,deny?block(179,381,3,40,red,0)+block(167,419,27,4,red,0):arrow(180,381,180,438,c),deny?'차단':i?'SSL VPN':'웹 프록시')+dest(46,438,268)+tag(180,546,note,336,c));
+     return compact==='scene'?{html:wide+small,steps}:compact?small:wide+small;
+   }
    if(swg){
      const result=blocked?'접속 차단':'접속 허용',category=blocked?'개인 파일 공유':'업무 협업 도구';
      const host=blocked?'share.example':'work.example';
@@ -1116,7 +1141,7 @@ function createArchitecture({rect,label,glyph}){
    return compact==='scene'?{html:wide+small,steps}:compact?small:wide+small;
  }
  function draw(p,i,compact=false){
-   if(p.id==='sslo'||p.id==='swg')return orchestrator(p,i,compact);
+   if(['sslo','swg','apm'].includes(p.id))return orchestrator(p,i,compact);
    // WAAP's before/after tab compares operations and stays in the portfolio layout.
    if(detailedIds.has(p.id)&&!(p.id==='xc-waap'&&i===1))return detail(p,i,compact);
    const d=p.brochure,id=p.id,mode=d.modes[i],cfg=mode[2];
