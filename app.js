@@ -6684,9 +6684,15 @@ const XcGuide=(()=>{
     <p class="xg-note">기능별 역할을 보여 주는 구성도입니다. 사용 가능한 기능은 구독과 구성에 따라 달라집니다. 콘솔은 설정과 관측을 담당합니다.</p>
    </section>`;
  }
- const shotFor={ddos:4,web:2,normal:5,report:5,schema:5,shadow:1,ip:2,geo:2,asn:2,fp:4,http:2,waf:1,bot:3,rate:1,cache:4,fast:3,l7:3,autoacl:3,malicious:3,csd:3,custom:2,campaign:2,control:4};
+ const shotFor={l7js:3,l7captcha:3,botredirect:3,botflag:3,low:3,medium:3,ddos:4,web:2,normal:5,report:5,schema:5,shadow:1,ip:2,geo:2,asn:2,fp:4,http:2,waf:1,bot:3,rate:1,cache:4,fast:3,l7:3,autoacl:3,malicious:3,csd:3,custom:2,campaign:2,control:4};
  const examples=[
   ['web','정상 웹 요청','policy','GET /shop','원본 전달','사용자별 요청 한도가 남아 있습니다. 서비스 정책의 거부 조건에 해당하지 않고 마지막 허용 규칙에 일치합니다. WAF 검사에서도 위반이 없어 원본으로 전달됩니다.','Requests의 Policy Hits에서 최종 허용 규칙을 열고 풀 멤버와 원본 접근 로그를 대조합니다.','pass'],
+  ['l7js','L7 DDoS · JS','l7','GET /catalog','JS Challenge 발급','공격 중 자동 완화 대상으로 식별된 브라우저에 JavaScript Challenge를 발급합니다. 검증 전 요청은 원본에 전달하지 않습니다.','L7 DDoS 이벤트의 Mitigation Action과 브라우저의 후속 요청을 대조합니다.','verify'],
+  ['l7captcha','L7 · CAPTCHA','l7','GET /catalog','CAPTCHA 발급','자동 완화 대상에 CAPTCHA Challenge를 선택한 예시입니다. 사용자가 과제를 해결해야 검증을 진행합니다.','공격 이벤트의 적용 조치와 CAPTCHA 제출 후 요청의 처리 결과를 구분합니다.','verify'],
+  ['low','악성 사용자 · Low','malicious','GET /account','JS Challenge 발급','악성 사용자 자동 완화를 기본값으로 켠 예시입니다. Low는 자바스크립트로 브라우저를 확인합니다.','사용자 위험도와 Challenge 이벤트를 대조합니다.','verify'],
+  ['medium','위험도 · Medium','malicious','GET /account','CAPTCHA 발급','기본 완화 설정의 Medium 사용자에게 CAPTCHA를 제시합니다.','사용자 위험도와 CAPTCHA 제출 결과를 대조합니다.','verify'],
+  ['botredirect','Bot · 웹 Redirect','bot','GET /login','웹 리디렉션','웹 엔드포인트에서 Redirect를 선택했습니다. XC가 지정 URI로 이동을 안내합니다. 이동 대상의 응답은 별도 요청입니다.','브라우저 Network에서 3xx 상태와 Location을 확인합니다. 정확한 코드는 관측값으로 판단합니다.','redirect'],
+  ['botflag','Bot · Flag','bot','POST /api/auth/login','기록 후 전달','Flag와 No headers를 선택해 자동화 판정을 기록합니다. 나머지 검사도 통과한 경우 원본으로 전달합니다.','Bot 이벤트와 원본 수신 로그를 대조합니다. Append Headers를 선택하면 설정한 헤더도 확인합니다.','pass'],
   ['custom','DDoS · 추가 정책','l7','GET /catalog','추가 정책에서 거부','공격 중 자동 완화 규칙에는 해당하지 않는 요청입니다. 관리자가 공격 중에만 적용하도록 연결한 DDoS Custom Service Policy가 이 요청을 거부합니다.','공격 이벤트의 활성 시간과 사용자 지정 정책 연결 상태를 확인합니다. 평상시에 적용되는 일반 서비스 정책과 구분합니다.'],
   ['asn','ASN 차단','geo','GET /shop','ASN 정책 거부','GEO 조건을 통과했지만 출발지 IP의 BGP ASN이 차단 목록과 일치합니다. 이후 필터는 평가하지 않습니다.','Requests의 ASN 및 Policy Hits와 원본 수신 기록을 대조합니다. 같은 사업자의 다른 이용자까지 해당하는지 확인합니다.'],
   ['fp','TLS 지문 차단','filter','GET /shop','지문 정책 거부','접속 시 얻은 JA4 지문이 서비스 정책의 TLS Fingerprint Matcher와 일치합니다. 이 예시의 거부는 TLS 협상 후 서비스 정책에서 일어납니다.','요청에 기록된 TLS 지문과 적용 규칙을 확인합니다. 같은 지문이 여러 정상 클라이언트에서 관찰될 수 있습니다.'],
@@ -6701,13 +6707,13 @@ const XcGuide=(()=>{
   ['geo','GEO 차단','geo','GET /shop','GEO 정책 거부','출발지 IP가 Denied Sources의 Country List에 포함됩니다. 이 요청에 먼저 일치하는 허용 정책이 없으므로 XC에서 거부합니다.','Requests의 GEO·ASN, Policy Hits와 원본 미도달을 확인합니다. VPN 출구 위치는 사용자 위치와 다를 수 있습니다.'],
   ['ip','IP 평판','ip','GET /login','평판 정책 거부','서비스 정책에서 출발지 IP의 신뢰도 라벨이 LOW인 경우 거부합니다. HTTP LB의 기본 IP Reputation 범주 설정은 이 예시에서 꺼 두었습니다.','Policy Hits와 신뢰도 라벨, 최종 조치를 대조합니다. 공용 NAT의 정상 사용자 영향도 확인합니다.'],
   ['waf','웹 공격','waf','GET /search','WAF에서 차단','활성 WAF 시그니처에 일치하고 해당 규칙의 동작은 Block입니다. WAF가 Blocking 모드이므로 원본으로 전달되지 않습니다.','보안 이벤트에서 시그니처 ID와 실제 조치를 확인합니다. Monitoring에서는 이 규칙이 기록만 남깁니다.'],
-  ['bot','자동 로그인','bot','POST /api/auth/login','자동화 요청 차단','보호 대상으로 등록한 인증 POST에서 악성 자동화로 분류됐습니다. 차단 정책이 적용되어 인증 서버에 도달하지 않습니다.','Bot Defense의 분류와 대응 동작을 대조합니다. 화면을 여는 GET과 실제 인증 POST를 구분합니다.'],
+  ['bot','Bot · Block','bot','POST /api/auth/login','자동화 요청 차단','보호 대상으로 등록한 인증 POST에서 악성 자동화로 분류됐습니다. 차단 정책이 적용되어 인증 서버에 도달하지 않습니다.','Bot Defense의 분류와 대응 동작을 대조합니다. 화면을 여는 GET과 실제 인증 POST를 구분합니다.'],
   ['rate','요청 한도 초과','rate','POST /auth.php','HTTP 429 응답','사용자별 분당 3회, Burst Multiplier 1인 실습 예시입니다. 일치한 요청이 남은 한도를 초과해 XC가 429를 반환합니다.','같은 식별자의 요청량, 429 응답과 원본 미도달을 대조합니다. 한도 회복 후 정상 요청도 확인합니다.'],
   ['ddos','L3/L4 DDoS 차단','ddos','대량 패킷','L3/L4에서 폐기','엣지가 대량 공격으로 판정한 패킷을 하드웨어 방어 단계에서 폐기하는 예시입니다. 이 패킷은 Fast ACL과 TLS 처리에 도달하지 않습니다.','같은 시간대의 네트워크 트래픽과 DDoS 완화 기록을 확인합니다. HTTP 요청 로그만으로 판단할 수 없습니다.','pre'],
   ['fast','Fast ACL','ddos','TCP · 443','TLS 이전에 거부','공인 VIP에 연결한 Fast ACL의 출발지 거부 규칙과 일치합니다. TLS 연결이나 HTTP 요청이 성립하기 전에 패킷을 버립니다.','해당 VIP의 네트워크 통계와 원본 기록을 확인합니다. HTTP 403이나 WAF 이벤트가 없을 수 있습니다.','pre'],
   ['autoacl','DDoS · IP 기반','l7','TCP · 443','후속 패킷 차단','RE에서 L7 DDoS를 탐지한 뒤 출발지 IP만으로 대상을 분류한 경우입니다. 자동 생성한 L3/L4 Fast ACL이 후속 패킷을 TLS 연결 전에 차단합니다.','Auto Mitigations에서 규칙과 만료 시각을 확인합니다. Trusted Client IP Headers를 켰다면 자동 완화는 L7에서만 적용됩니다.','pre'],
-  ['l7','DDoS · L7 정책','l7','GET /catalog','L7에서 차단','서비스 저하와 RPS 임계값 초과로 공격을 탐지했습니다. IP 이외의 추가 속성으로 대상을 식별해 자동 생성된 L7 Service Policy가 일치하는 후속 요청을 차단합니다.','DDoS Events와 Auto Mitigations에서 적용 조건과 만료 시각을 확인합니다. 이 예시의 Mitigation Action은 Block입니다.'],
-  ['malicious','악성 사용자','malicious','GET /account','사용자 일시 차단','여러 요청의 행위를 종합해 사용자 위험도가 High로 올라갔습니다. 기본 자동 완화가 활성화되어 해당 식별자의 후속 요청을 일시적으로 차단합니다.','Malicious Users에서 식별자와 위험도, 실제 조치를 확인합니다. 탐지만 켜고 완화를 끈 경우와 구분합니다.'],
+  ['l7','L7 DDoS · Block','l7','GET /catalog','L7에서 차단','서비스 저하와 RPS 임계값 초과로 공격을 탐지했습니다. IP 이외의 추가 속성으로 대상을 식별해 자동 생성된 L7 Service Policy가 일치하는 후속 요청을 차단합니다.','DDoS Events와 Auto Mitigations에서 적용 조건과 만료 시각을 확인합니다. 이 예시의 Mitigation Action은 Block입니다.'],
+  ['malicious','악성 사용자 · High','malicious','GET /account','사용자 일시 차단','여러 요청의 행위를 종합해 사용자 위험도가 High로 올라갔습니다. 기본 자동 완화가 활성화되어 해당 식별자의 후속 요청을 일시적으로 차단합니다.','Malicious Users에서 식별자와 위험도, 실제 조치를 확인합니다. 탐지만 켜고 완화를 끈 경우와 구분합니다.'],
   ['csd','외부 스크립트 통신','csd','GET /checkout','브라우저에서 차단','원본의 결제 페이지는 정상적으로 열립니다. 이후 페이지의 스크립트가 Mitigation List에 등록된 도메인에 접근하면 브라우저에서 CSD가 통신을 막습니다.','결제 HTML 응답과 CSD의 Network 목록을 대조합니다. Script List의 Reject 표시는 검토 결과만 기록하며 이 도메인 차단은 모든 스크립트에 적용됩니다.','browser']
  ];
  function hop(key,art,name,desc,tone='',pic=null){
@@ -6718,9 +6724,9 @@ const XcGuide=(()=>{
  // One master diagram. Groups represent logical functions at the edge. Only explicitly visited nodes light up.
  const cases=[
   ['허용과 응답',['web','normal','report','control','cache','shadow','csd']],
-  ['네트워크와 DDoS',['ddos','fast','autoacl','l7','custom']],
+  ['네트워크와 DDoS',['ddos','fast','autoacl','l7','l7js','l7captcha','custom']],
   ['요청량과 서비스 정책',['rate','ip','geo','asn','fp','http']],
-  ['사용자와 웹·API 보호',['malicious','schema','bot','waf','campaign']]
+  ['사용자와 웹·API 보호',['low','medium','malicious','schema','bot','botredirect','botflag','waf','campaign']]
  ];
  // Fields: key, display name, setup topic and gallery position.
  const gates=[
@@ -6745,19 +6751,30 @@ const XcGuide=(()=>{
    steps.push({key,text,state,pos:gates.findIndex(g=>g[0]===key)});
   }
   function stop(key,text){
-   const code=key==='rate'?429:['ip','geo','asn','fp','http','waf','campaign'].includes(key)?403:0;
-   const discard=kind==='pre';
-   add(key,text+(discard?' DROP · HTTP 응답 없음':code?' 원본 전달을 중단합니다.':''),'stop');
-   if(!code)return;
-   const status=code===429?'429 Too Many Requests':'403 Forbidden';
+   if(kind==='pre'||key==='csd'){
+    add(key,text+(kind==='pre'?' DROP · HTTP 응답 없음':''),'stop');
+    return;
+   }
+   // Separate an HTTP decision from the status code visible on the wire.
+   const verify=kind==='verify',redirect=kind==='redirect';
+   const code=verify?(['low','l7js'].includes(id)?'JS Challenge':'CAPTCHA'):redirect?'3xx':key==='rate'?429:
+    ['api','malicious'].includes(key)?'차단 응답':403;
    const reason=key==='geo'?'GEO':brief[key];
+   const title=verify?code:redirect?'3xx Redirect':typeof code==='number'?'HTTP '+code:code;
+   const detail=verify?(code==='CAPTCHA'?'XC가 CAPTCHA를 발급하고 답변을 기다립니다.':'XC가 브라우저를 JavaScript 검증 페이지로 안내합니다. 아직 원본에 전달하지 않습니다.'):redirect?'XC가 지정 URI를 Location에 담아 웹 브라우저로 보냅니다.':
+    key==='api'?'OpenAPI Block은 원본 전달을 막습니다. 실제 상태 코드는 클라이언트에서 확인합니다.':
+    key==='malicious'?'High 위험 사용자의 임시 차단입니다. 응답 코드는 클라이언트에서 확인합니다.':
+    reason+'에서 요청을 차단해 XC가 '+title+' 응답을 만듭니다. 이 상태 코드는 구성 예시입니다.';
+   add(key,text,verify?'verify':redirect?'redirect':'stop');
    function reply(key,label,message){
     add(key,message,key==='client'?'back':'reply');
     Object.assign(steps.at(-1),{rev:true,label,code});
    }
-   reply('res','XC · HTTP '+code,reason+'에서 요청을 차단했습니다. XC가 원본에 연결하지 않고 차단 응답을 만듭니다.');
-   reply('tls','XC · TLS ① 재암호화','XC가 사용자와 맺은 TLS ①로 HTTP '+code+' 응답을 암호화합니다. TLS ②는 사용하지 않습니다.');
-   reply('client','사용자 · HTTP '+code,'사용자가 TLS ① 응답을 복호화해 '+status+' 응답을 확인합니다. 차단 위치는 '+reason+'입니다.');
+   reply('res','XC · '+title,detail);
+   reply('tls','XC · TLS ① 재암호화','XC가 사용자와 맺은 TLS ①로 '+title+' 메시지를 암호화합니다. TLS ②는 사용하지 않습니다.');
+   reply('client','사용자 · '+title,verify?(code==='CAPTCHA'?'브라우저가 CAPTCHA를 표시합니다. 사용자의 답변을 기다립니다.':'브라우저가 스크립트를 실행합니다. 검증 성공 후 요청은 다시 평가됩니다.'):
+    redirect?'브라우저가 TLS ①을 복호화하고 Location의 URI로 이동할 수 있습니다.':
+    '사용자가 TLS ①을 복호화해 '+title+'을 받습니다. '+reason+'에서 원본 전달을 막았습니다.');
   }
   add('client',kind==='pre'?'공인 VIP에 새 TCP 연결을 시도합니다. TLS 협상 전입니다.':'클라이언트가 XC의 공개 HTTPS 서비스에 접속합니다.');
   // F5 WAAP white paper, Fig. 4. A stop ends the path at the deciding function.
@@ -6773,6 +6790,15 @@ const XcGuide=(()=>{
   add('fast','Fast ACL이 수신 패킷의 출발지와 대상 규칙을 확인합니다. 거부 조건에 해당하지 않습니다.');
   add('tls','XC가 TLS 서버로서 클라이언트 연결을 종단하고 HTTP 요청을 복호화합니다.');
   if(['web','ip','geo','asn','fp','http','waf'].includes(id))add('malicious','이 사용자에게 적용 중인 임시 차단이 없어 다음 검사로 이동합니다.');
+  if(s[8]){
+   steps[0].text='브라우저가 기존 TLS ①로 검증 답변을 제출합니다. 새로운 HTTP 요청입니다.';
+   add(s[2],'XC가 답변을 검증했습니다. 나머지 정책도 허용해 원본 전달을 계속하는 예시입니다.');
+  }
+  if(kind==='verify'){
+   stop(s[2],s[5]);return steps;
+  }
+  if(kind==='redirect'){stop('bot',s[5]);return steps}
+  if(id==='botflag')add('bot','Flag로 탐지 결과를 기록합니다. 이 요청은 원본으로 계속 진행합니다.','report');
   if(id==='rate'){stop('rate','사용자별 한도를 초과해 서비스 정책 평가 전에 429를 반환합니다.');return steps}
   if(id==='l7'){stop('l7','공격 중 생성된 L7 자동 완화 규칙이 후속 요청을 차단합니다.');return steps}
   if(id==='custom'){
@@ -6831,6 +6857,12 @@ const XcGuide=(()=>{
  function sources(){
   const notes=[
    ['두 TLS 연결','TLS ①은 Client가 시작하고 XC의 HTTPS LB가 종단합니다. 검사 후 원본으로 보낼 때는 XC가 클라이언트가 되어 별도 TLS ②를 사용합니다. 원본 서버가 이 연결을 종단합니다. 이 예시는 Origin Pool의 TLS를 Enable로 설정하고 서버 인증서를 검증합니다. 원본 TLS가 꺼져 있으면 두 번째 구간의 재암호화는 없습니다.',['HTTPS LB','how-to/app-networking/http-load-balancer/'],['원본 TLS','how-to/app-networking/origin-pools/'],['TLS 설정','reference/tls-reference/']],
+   ['API 명세 위반','Report는 이벤트를 남기고 전달합니다. Block은 전달을 중단합니다. OpenAPI 검증에는 Custom Error Responses를 적용할 수 없습니다. 공식 설정 가이드에 단일 차단 코드가 명시되지 않아 숫자를 고정하지 않았습니다.',['OpenAPI 검증','how-to/advanced-security/import-openapi-spec/']],
+   ['Bot Defense','Block은 엔드포인트에서 코드와 메시지를 지정합니다. 여기서는 403을 선택했습니다. Redirect는 웹 전용이며 Flag는 기록하거나 헤더를 추가하고 전달합니다.',['Bot 대응 설정','how-to/configuring-bot-defense/configure-bot-defense/bot-defense-waap/']],
+   ['DDoS 대응','자동 완화의 기본 조치는 Block입니다. IP만 식별해 Fast ACL에서 폐기하는 경우와 추가 속성으로 L7 정책에서 거부하는 경우를 구분합니다. L7 정책의 403은 Deny 예시입니다. JS Challenge와 CAPTCHA도 선택할 수 있습니다. 별도 Client-Side Challenge는 자동 완화 대상에서 제외된 클라이언트에게 적용하며 기본값은 None입니다.',['L7 DDoS','how-to/app-security/ddos-tsa-detection/'],['Deny 실습','https://clouddocs.f5.com/training/community/f5xc/html/class8/lab2.html']],
+   ['검증 과정','JS Challenge는 브라우저를 검증 페이지로 안내합니다. 스크립트가 답변을 제출하면 XC가 검증하고 성공 시 원본으로 전달할 수 있습니다. CAPTCHA는 사용자의 답변이 필요합니다. 검증 성공 후 전달 버튼은 나머지 정책도 허용한 경우를 재생합니다.',['JS Challenge','how-to/advanced-security/js-challenge/'],['CAPTCHA 설정','how-to/app-networking/http-load-balancer/']],
+   ['사용자 위험도','자동 완화를 켜고 기본 설정을 적용하면 Low는 JS Challenge, Medium은 CAPTCHA, High는 임시 차단입니다. 위험도별 동작을 직접 바꿀 수 있습니다.',['악성 사용자','how-to/advanced-security/malicious-users/']],
+   ['응답 코드 확인','브라우저 개발자 도구에서 Network → Preserve log를 켜고 최초 요청의 Status와 응답 헤더를 확인하세요. XC 로그의 rsp_code는 차단 시 0으로 기록될 수 있습니다. 0만으로 패킷 폐기 여부를 판정하지 마세요.',['로그 필드','reference/access-logs-ref/'],['요청 한도','how-to/advanced-security/user-rate-limit/']],
    ['차단과 응답','Fast ACL의 패킷 폐기는 TLS 수립 전이라 HTTP 응답이 없습니다. 이 그림에서는 GEO 등 서비스 정책 거부와 WAF 차단에 403을 사용합니다. 실제 상태 코드와 본문은 차단 응답 설정을 확인하세요. 요청 로그의 응답 코드와 원본 접근 기록을 대조해 원본에서 보낸 403과 구분합니다.',['Fast ACL','how-to/network-firewall/fast-acls/'],['WAF 응답','how-to/app-security/web-app-firewall/'],['오류 응답','how-to/advanced-security/configure-http-header-processing/']],
    ['응답 방향','원본이 TLS ②로 응답을 암호화합니다. XC는 TLS ②를 복호화하고 설정에 따라 응답을 처리한 뒤 기존 TLS ①로 다시 암호화합니다. 사용자가 마지막으로 복호화합니다. 요청의 IP·GEO 조건을 역순으로 재검사하지 않습니다. 정상 웹은 응답 헤더 추가, 정상 API는 OpenAPI 응답 검증을 켠 예시입니다.',['두 연결의 TLS','ves-concepts/load-balancing-and-proxy/'],['헤더 처리','how-to/advanced-security/configure-http-header-processing/'],['응답 검증','how-to/advanced-security/import-openapi-spec/']],
    ['네트워크 방어','F5 백서 8쪽 그림 4의 논리 흐름입니다. 먼저 HW에서 L3/L4 대량 공격을 완화하고 SW의 Fast ACL에서 개별 수신 패킷을 평가합니다. 둘 다 통과해야 XC가 클라이언트 TLS를 종단합니다. Fast ACL은 출발지의 가장 긴 접두사를 우선합니다. RE에서는 Fast ACL도 다른 기법과 함께 DDoS 완화에 쓰입니다.',['백서 그림 4','https://cdn.studio.f5.com/files/k6fem79d/production/707d70ce4b6c3a3b577cb3d0d04bbf5899389158.pdf#page=8'],['Fast ACL','how-to/network-firewall/fast-acls/'],['DDoS','ves-concepts/security/']],
@@ -6936,14 +6968,15 @@ const XcGuide=(()=>{
      </div>
      <button data-op="expand" aria-label="크게 보기" aria-haspopup="dialog">${icon('expand')}<span>크게 보기</span></button>
     </div>
-    <div class="xf-live" role="status"><b></b><strong></strong><span></span><em></em></div>
+    <div class="xf-options" aria-label="완화 동작 선택"></div>
+   <div class="xf-live" role="status"><b></b><strong></strong><span></span><em></em></div>
     ${diagram()}
     <div class="xf-key"><span>요청</span><span>응답</span><span>원 안은 처리 순서</span><span>차단</span><span>미적용·미도달</span><b>1.1~1.8은 기능 번호 · 클릭하면 설정 보기</b></div>
    </div>
    <dialog class="xf-focus" aria-label="XC 구성도 크게 보기"></dialog>
    <details class="xf-log"><summary>단계별 처리 내역</summary><div class="xf-steps" role="group" aria-label="처리 단계로 이동"></div></details>
    <div class="xf-result"></div>
-   <p class="xf-foot">1.1~1.8은 F5 백서 그림 4의 기능 번호입니다. 서비스 정책은 LB에 연결한 순서로 평가하며, WAF·GEO 등은 HTTP 403, 요청 한도 초과는 429로 응답하는 예시입니다. Fast ACL은 응답 없이 패킷을 버립니다. 다른 차단 예시는 판정 지점까지만 표시합니다. 원본 TLS를 켠 HTTPS 예시로 실제 트래픽은 보내지 않습니다.</p>
+   <p class="xf-foot">1.1~1.8은 F5 백서 그림 4의 기능 번호입니다. 서비스 정책은 LB에 연결한 순서로 평가하며, WAF·GEO 등은 403, 요청 한도 초과는 429로 응답하는 예시입니다. Fast ACL은 무응답이며 Challenge는 검증을 기다립니다. 원본 TLS를 켠 HTTPS 예시로 실제 트래픽은 보내지 않습니다.</p>
    <div class="xf-connect"><b>연결 설정</b>${open('appconnect','App Connect · 앱 연결 '+icon('arrow'))}${open('network','Network Connect · 사이트 간 연결 '+icon('arrow'))}</div>
   </section>${sources()}`;
  }
@@ -6954,7 +6987,7 @@ const XcGuide=(()=>{
   const body=['normal','report','schema'].includes(id)?(id==='normal'?' {"quantity":2}':' {"quantity":"two"}'):id==='http'?' · x-lab-stage: preview':'';
   const check=id==='ddos'?['ddos','완화 화면',4]:early?[key,'완화 설정',3]:csd?['csd','CSD 설정',3]:id==='shadow'?['api','탐색 화면',1]:hit?['cdn','캐시 기록',4]:['monitor','로그 화면',pass||id==='rate'?2:3];
   return `<div class="xf-request"><b>${name}</b><code>${req}${body}</code></div>
-   <div class="xg-out ${hit?'xg-purple':pass?'xg-teal':'xg-red'}"><b>${icon(pass||hit?'check':'x')}${result}</b><p>${why}</p>${id==='ddos'?docs('https://docs.f5.com/distributed-cloud/ves-concepts/security/','보호 원리'):open(key,'설정 보기 '+icon('arrow'),'',shotFor[id])}</div>
+   <div class="xg-out ${hit||kind==='verify'||kind==='redirect'?'xg-purple':pass?'xg-teal':'xg-red'}"><b>${icon(kind==='verify'||kind==='redirect'?'arrow':pass||hit?'check':'x')}${result}</b><p>${why}${id==='schema'?' 고정 코드는 공식 가이드에 명시되지 않습니다. 브라우저 Network의 최초 응답을 확인하세요.':id==='bot'?' 이 예시의 Block 응답은 403으로 설정했습니다.':id==='malicious'?' 상태 코드는 클라이언트에서 확인합니다.':id==='l7'||id==='custom'?' L7 정책의 Deny 응답을 403으로 가정합니다.':''}</p>${id==='ddos'?docs('https://docs.f5.com/distributed-cloud/ves-concepts/security/','보호 원리'):open(key,'설정 보기 '+icon('arrow'),'',shotFor[id])}</div>
    <div class="xg-observe">${icon('search')}<p><b>확인할 기록</b> ${log}</p>${open(check[0],check[1]+icon('arrow'),'xg-mini',check[2])}</div>`;
  }
 
@@ -6988,6 +7021,15 @@ const XcGuide=(()=>{
    nodes.fast.title=auto?'Fast ACL · Auto Mitigations 확인':'Fast ACL · VIP 연결 방법';
    board.dataset.scenario=select.value=s[0];
    board.dataset.outcome=s[7]||'block';
+   const families=[
+    ['L7 DDoS',['autoacl','Fast ACL'],['l7','Block'],['l7js','JS Challenge'],['l7captcha','CAPTCHA'],['custom','추가 정책']],
+    ['Bot Defense',['bot','Block'],['botredirect','Redirect'],['botflag','Flag']],
+    ['OpenAPI',['normal','정상'],['report','Report'],['schema','Block']],
+    ['악성 사용자',['low','Low · JS'],['medium','Medium · CAPTCHA'],['malicious','High · 차단']]
+   ];
+   const group=families.find(row=>row.slice(1).some(([id])=>id===s[0]));
+   q('.xf-options').innerHTML=group?'<b>'+group[0]+'</b>'+group.slice(1).map(([id,label])=>`<button data-xc-case="${id}" aria-pressed="${id===s[0]}">${label}</button>`).join(''):'';
+   if(s[7]==='verify')q('.xf-options').insertAdjacentHTML('beforeend','<button data-op="verified" hidden>검증 성공 후 전달 →</button>');
    steps=plan(s);
    response=steps.findIndex(step=>step.rev);
    const action=steps.find(t=>t.key==='res');
@@ -6999,7 +7041,7 @@ const XcGuide=(()=>{
    q('[data-op=response]').disabled=response<0;
    q('[data-op=response]').title=response<0?(s[7]==='pre'?'DROP · HTTP 응답 없음':'차단 판정까지만 표시합니다.'):'응답 구간부터 다시 재생';
    const replay=q('[data-op=response]');
-   replay.textContent=action?.code?'← '+action.code+' 재생':s[7]==='pre'?'DROP · 무응답':'← 응답 재생';
+   replay.textContent=typeof action?.code==='number'?'← '+action.code+' 재생':s[7]==='pre'?'DROP':'← 응답 재생';
    origin=steps.findIndex(step=>step.key==='origin');
    root.querySelectorAll('[data-xc-case]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.xcCase===s[0])));
    q('.xf-result').innerHTML=verdict(s);
@@ -7045,7 +7087,7 @@ const XcGuide=(()=>{
      }else if(b.key==='res'){
       if(steps[i].code){
        const rail=nodes[a.key].closest('.xf-part').getBoundingClientRect().left-ref.left+2;
-       turns=[via(a.x,a.t-2),via(rail,a.t-2),via(rail,b.y)];
+       turns=a.t<=edge.t+3?[via(a.x,b.y)]:[via(a.x,a.t-2),via(rail,a.t-2),via(rail,b.y)];
       }else turns=a.key==='cache'?[via(a.x,b.y)]:[via(a.l-3,a.y),via(a.l-3,b.y)];
      }else if(b.key==='tls'){
       turns=[via(b.r+3,a.y),via(b.r+3,b.y)];
@@ -7127,7 +7169,7 @@ const XcGuide=(()=>{
    if(travel)packet.style.setProperty('--angle',Math.atan2(target.y-moving.getPointAtLength(Math.max(0,d-2)).y,target.x-moving.getPointAtLength(Math.max(0,d-2)).x)+'rad');
   }
   function reflect(states,step){
-   const reverse=response>=0&&(pos>=response||step.state==='hit'||step.state==='stop');
+   const reverse=response>=0&&(pos>=response||step.state==='hit'||['stop','verify','redirect'].includes(step.state));
    canvas.dataset.return=String(reverse);
    for(const [id,on,left] of [['tls',reverse,true],['enc',reverse&&!!states.origin,false]]){
     const el=nodes[id],head=(left?clientTLS:originTLS).parentElement;
@@ -7141,7 +7183,7 @@ const XcGuide=(()=>{
     el.classList.toggle('xf-returning',on);
     host.classList.toggle('xf-returning',on);
    }
-   const drop=steps.find((t,i)=>i<=pos&&t.state==='stop'&&t.key!=='csd');
+   const drop=steps.find((t,i)=>i<=pos&&['stop','verify','redirect'].includes(t.state)&&t.key!=='csd');
    const hit=!!states.cache;
    const beforeTLS=active[7]==='pre';
    clientTLS.textContent=states.tls?'TLS 수립':beforeTLS&&drop?'TLS 미수립':'연결 시도';
@@ -7180,6 +7222,8 @@ const XcGuide=(()=>{
    const step=steps[pos],done=pos===steps.length-1;
    board.dataset.stage=step.key;
    board.dataset.done=String(done);
+   const verify=q('[data-op=verified]');
+   if(verify)verify.hidden=!done;
    board.dataset.action=step.state;
    board.dataset.running=String(playing);
    const states={};
@@ -7191,7 +7235,7 @@ const XcGuide=(()=>{
    });
    for(const [id,el] of Object.entries(nodes)){
     el.dataset.state=states[id]||'idle';
-    const note={inspect:'검사',pass:'통과',stop:'차단',report:'위반 기록',observe:'표본 분석',back:'응답 도착',hit:'캐시 적중'}[states[id]];
+    const note={verify:'검증 요청',redirect:'리디렉션',inspect:'검사',pass:'통과',stop:'차단',report:'위반 기록',observe:'표본 분석',back:'응답 도착',hit:'캐시 적중'}[states[id]];
     const back=steps.findIndex(t=>t.rev&&t.key===id),visited=back>=0&&back<=pos;
     const second=el.querySelector('.xf-rport');
     if(second)second.textContent=visited?String(back+1):'';
@@ -7211,7 +7255,7 @@ const XcGuide=(()=>{
    count.textContent=(pos+1)+' / '+steps.length;
    title.textContent=nameOf(step)+(step.state==='stop'?' · 차단':'');
    txt.textContent=step.text;
-   result.textContent=step.state==='stop'&&active[7]==='pre'?'DROP · 무응답':step.code?'원본 미도달':step.state==='back'?'사용자 도착':step.rev&&active[7]!=='hit'?'응답 전달 중':step.rev?'캐시 응답':step.key==='csd'?'외부 통신 차단':origin>=0&&pos>=origin?'원본 도달':done?(active[7]==='hit'?'원본 호출 생략':'원본 미도달'):(active[3]);
+   result.textContent=step.state==='stop'&&active[7]==='pre'?'DROP · 무응답':step.code&&active[7]==='verify'?'검증 대기':step.code?'원본 미도달':step.state==='back'?'사용자 도착':step.rev&&active[7]!=='hit'?'응답 전달 중':step.rev?'캐시 응답':step.key==='csd'?'외부 통신 차단':origin>=0&&pos>=origin?'원본 도달':done?(active[7]==='hit'?'원본 호출 생략':'원본 미도달'):(active[3]);
    play.textContent=playing?'Ⅱ 일시정지':done?'▶ 재생':'▶ 계속';
    q('[data-op=prev]').disabled=!pos;
    q('[data-op=next]').disabled=done;
@@ -7229,7 +7273,7 @@ const XcGuide=(()=>{
    if(prev)elapsed+=Math.min(100,time-prev)*Number(speed.value);
    prev=time;
    const a=steps[pos],b=steps[pos+1];
-   const wait=a.state==='stop'?1550:a.rev?960:a.key==='client'?480:660;
+   const wait=['stop','verify','redirect'].includes(a.state)?1550:a.rev?960:a.key==='client'?480:660;
    const move=b.rev?Math.min(1100,440+legLength*.8):b.key==='shadow'?440:Math.min(890,350+legLength*.65);
    if(elapsed>=wait+move){
     pos++;elapsed=0;
@@ -7244,6 +7288,13 @@ const XcGuide=(()=>{
    const {op,xcCase,frame:idx}=b.dataset;
    if(xcCase)selectCase(examples.find(s=>s[0]===xcCase),true);
    if(idx!=null){seek(+idx);if(q('.xf-map').getBoundingClientRect().top<40)board.scrollIntoView({block:'start'})}
+   if(op==='verified'&&active[7]==='verify'){
+    const next=active.slice();
+    next[4]='검증 성공 · 원본 전달';
+    next[5]='XC가 답변을 확인한 뒤 후속 요청에 남은 정책을 적용합니다. 이 예시에서는 모두 허용합니다.';
+    next[7]='pass';next[8]=true;
+    selectCase(next,false);
+   }
    if(op==='expand')toggleExpanded();
    if(op==='restart')seek(0,true);
    if(op==='response'&&response>=0)seek(steps[response].code?response-1:response,true);
