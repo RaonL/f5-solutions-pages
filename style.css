@@ -1394,6 +1394,46 @@ dialog[data-layout=guide]{width:min(1060px,95%);max-height:95dvh}
  .om-grid tr,.om-note,.om-refs{break-inside:avoid}
 }
 
+.ew-demo{container-type:inline-size;color:#16364f;margin:18px 0}
+.ew-deck{border:1px solid #d2dfea;border-radius:16px;background:white;padding:clamp(9px,2cqw,20px);box-shadow:0 6px 18px #12395508}
+.ew-title,.ew-key,.ew-actions,.ew-switch,.ew-steps{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ew-title{font-size:clamp(15px,3cqw,21px);gap:10px;line-height:1.35;flex-wrap:nowrap}
+.ew-actions{margin:13px 0 5px}
+.ew-demo button{cursor:pointer;font:inherit;font-weight:700;font-size:14px;padding:8px 12px;border:1px solid #c8d8e5;border-radius:8px;color:#284863;background:#fff;line-height:1.45}
+.ew-demo button:hover{box-shadow:0 0 0 2px #a3cae5}
+.ew-switch{margin-bottom:10px}
+.ew-switch button,.ew-steps button{flex:1 1 auto}
+.ew-switch button{font-size:16px;padding:12px 6px}
+.ew-demo [aria-pressed=true],.ew-demo [aria-current=step]{background:#113c60;color:white;border-color:#113c60}
+.ew-demo [data-ew-scenario=normal][aria-pressed=true]{background:#1762b4;border-color:#1762b4}
+.ew-demo [data-ew-scenario=attack][aria-pressed=true],[data-ew-state=deny] [aria-current=step]{background:#b12942;border-color:#b12942}
+.ew-actions button:last-child{margin-left:auto}
+.ew-demo svg{width:100%;height:auto;display:block}
+.ew-demo .ew-n{display:none}
+.ew-key{justify-content:center;gap:17px;font-size:13px;font-weight:600;margin:6px 0 14px}
+.ew-key span:before{content:"";display:inline-block;vertical-align:middle;margin-right:4px;width:20px;border-top:3px solid #1564ba}
+.ew-key span:nth-child(2):before{border-top:3px dashed #047969}
+.ew-key span:last-child:before{width:10px;height:10px;border:2px solid #ce4054;border-radius:50%}
+.ew-data{display:grid;grid-template-columns:1.2fr 1fr .9fr;background:#eef5f9;border-radius:9px;text-align:center;font-size:13px;padding:10px 0;margin:10px 0 14px}
+.ew-data b{display:block;font-size:15px}.ew-data div+div{border-left:1px solid #cadce7}
+.ew-caption{font-size:15px;line-height:1.65;margin:12px 0 6px;min-height:3.4em}
+.ew-foot{font-size:13px;color:#47627a;line-height:1.65}
+@container(max-width:570px){
+.ew-demo .ew-w{display:none}.ew-demo .ew-n{display:block}
+.ew-demo button{font-size:12px;padding:8px 5px}.ew-key{font-size:11px;gap:8px}.ew-key span:before{width:15px}
+.ew-data,.ew-data b{font-size:11px}.ew-actions,.ew-steps,.ew-switch{gap:4px}
+.ew-steps button{flex-basis:44%}
+}
+@media screen{
+.ew-links{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.ew-links .eg-row{display:flex;justify-content:space-between;padding:12px;margin:0;gap:4px}
+.ew-links .eg-row .eg-path,.ew-original .eg-path{display:none}
+.ew-links .eg-label strong{font-size:14px}.ew-links .eg-label span{font-size:12px}
+.eg-chapter .ew-original{background:none;padding:0;margin:0}
+}
+@media screen and (max-width:740px){.ew-links{grid-template-columns:1fr}.ew-links .eg-label span{display:none}}
+@media print{.ew-demo{display:none!important}}
+
 /* CE-only lab, scoped to the two guide templates. */
 .cd-entry,.eg-index a.cd-index-link{display:flex;align-items:center;color:#00665e;background:#e6f6f2;border:1px solid #a9d9cd;border-radius:10px;font-weight:650}
 .cd-entry{padding:13px 17px;margin:16px 0;line-height:1.4}

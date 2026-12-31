@@ -9,9 +9,9 @@
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="field.webp?v=adsp-1228" as="image">
-<link rel="stylesheet" href="style.css?v=api-flow-1231c">
+<link rel="stylesheet" href="style.css?v=edge-map-1231a">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<script defer src="app.js?v=api-flow-1231c"></script>
+<script defer src="app.js?v=edge-map-1231a"></script>
 </head>
 <body>
 <a href="#main" class="skip">본문으로 이동</a>
@@ -505,7 +505,7 @@
 <section class="eg-chapter eg-overview" data-chapter="overview" data-label="세 가지 구성 비교" aria-labelledby="edge-title-1">
 <div class="eg-stamp">F5 XC &nbsp; / &nbsp; API DISCOVERY &nbsp; · &nbsp; 01</div>
 <h2 id="edge-title-1" tabindex="-1">세 가지 인라인 구축 방식 비교</h2>
-<p class="eg-lead">외부 고객이 같은 재고 API를 호출해도 접속하는 VIP와 원본 서버에 연결하는 위치는 다릅니다. 세 구성 모두 API 서버를 Origin Pool에 직접 등록합니다.</p>
+<p class="eg-lead">외부 고객이 같은 재고 API를 호출해도 접속하는 VIP와 원본 서버에 연결하는 위치는 다릅니다. 구성을 바꿔 보고 정상 요청이나 공격 발생을 눌러 경로를 비교하세요.</p>
 <div class="ob-choices">
 <a class="cd-entry" href="#re-ce/ce-discovery"><i data-icon="shield"></i><span><b>CE 단독 API Discovery 구축 가이드</b><small>Inline · CE VIP에서 직접 수신하고 검사</small></span><i data-icon="arrow"></i></a>
 <a class="ob-entry" href="#re-ce/ce-oob"><i data-icon="layers"></i><span><b>CE Out-of-Band API Discovery 구축 가이드</b><small><em class="ob-ea">Early Access</em> 기존 서비스 유지 · 로그 수집</small></span><i data-icon="arrow"></i></a>
@@ -533,7 +533,7 @@
 <span class="eg-wire"><span>원본 HTTPS</span></span>
 <span class="eg-node"><span class="eg-mark"><i data-icon="server"></i></span><b>API 서버</b></span></span><span class="eg-go"><i data-icon="arrow"></i></span></a>
 </div>
-<p class="eg-tip"><i data-icon="shield"></i> 방패는 API Discovery를 켤 HTTP LB입니다. 구성을 선택하면 요청 처리 순서와 외부 노출 범위를 볼 수 있습니다.</p>
+<p class="eg-tip"><i data-icon="shield"></i> 구성별 상세 가이드에서 DNS, 방화벽과 Origin Pool 설정을 확인하세요.</p>
 <div class="eg-heading"><h3>외부 고객은 어디로 접속하고, 누가 서버에 연결할까?</h3><a href="https://www.youtube.com/watch?v=aUcTqUY8D70&amp;t=2229s" target="_blank" rel="noopener">영상 37:09 · 배포 모델 비교 <i data-icon="outside"></i></a></div>
 <div class="eg-table"><table><thead><tr><th scope="col">구성</th><th scope="col">고객이 접속하는 주소</th><th scope="col">API 서버에 연결하는 곳</th><th scope="col">어떤 환경에 맞을까?</th></tr></thead>
 <tbody>
@@ -542,7 +542,7 @@
 <tr><th scope="row">③ 하이브리드</th><td data-head="고객이 접속하는 주소">F5의 공용 VIP</td><td data-head="API 서버에 연결하는 곳">RE → 터널 → CE → 사설 서버 IP</td><td data-head="어떤 환경에 맞을까?">인터넷 서비스와 사설 원본을 연결할 때</td></tr>
 </tbody></table></div>
 <div class="eg-note"><strong>RE와 CE는 어디에 있을까요?</strong><p>RE(Regional Edge)는 F5가 운영하는 거점입니다. CE(Customer Edge)는 고객망에 설치한 XC 소프트웨어입니다. 세 구성 모두 HTTPS를 종료한 HTTP LB가 요청과 응답을 표본으로 수집하고, XC가 실제로 호출된 API를 학습합니다.</p></div>
-<p class="eg-tip">그림의 화살표는 정상 요청 방향입니다. IP와 도메인은 예시입니다. 변경 전에 기존 DNS·DNAT·LB 설정을 백업하세요.</p>
+<p class="eg-tip">애니메이션은 모의 동작입니다. IP와 도메인은 예시입니다. 변경 전에 기존 DNS·DNAT·LB 설정을 백업하세요.</p>
 <div class="eg-sources"><b>참고 자료</b><a href="https://community.f5.com/t/deploy-waf-on-any-edge-with-f5-distributed-cloud-saas-console-automation/72064" target="_blank" rel="noopener">RE·CE 배치 사례 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/ves-concepts/load-balancing-and-proxy/" target="_blank" rel="noopener">분산 프록시 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/ves-concepts/f5-xc-customer-edge/" target="_blank" rel="noopener">CE 등록과 터널 <i data-icon="outside"></i></a><a href="https://docs.f5.com/distributed-cloud/quick-start/api-security/" target="_blank" rel="noopener">Discovery 설정 <i data-icon="outside"></i></a><a href="https://www.youtube.com/watch?v=aUcTqUY8D70&amp;t=2173s" target="_blank" rel="noopener">영상 36:13 · RE와 CE <i data-icon="outside"></i></a></div>
 </section>
 <section class="eg-chapter eg-re" data-chapter="re" data-label="RE 단독" aria-labelledby="edge-title-2">

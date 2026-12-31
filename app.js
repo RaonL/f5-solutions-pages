@@ -2167,15 +2167,7 @@ function bindSecurityFlows(root) {
       [['in','반복 조회','한 IP에서 거래 내역을 반복 조회합니다. 해당 IP는 아직 차단 목록에 없습니다.'],['out','초기 호출 통과','기존 엣지 정책이 허용한 요청은 원본 서버에 도달합니다.'],['collect','이상 행위 탐지','API Security가 Native Connector로 받은 복사본에서 비정상적인 조회 패턴을 탐지합니다.'],['policy','IP 차단 연동','App & API Protector 연동으로 해당 IP의 차단 정책을 엣지에 적용합니다.'],['stop','동일 IP 재시도 차단','정책 반영 후 엣지가 해당 IP의 후속 요청을 차단합니다. 공유 IP의 정상 사용자 영향도 확인해야 합니다.']]
     ]
   ];
-  const icon={
-    app:'<rect x="-25" y="-21" width="42" height="33" rx="4" fill="#264863"/><rect x="-21" y="-17" width="34" height="24" rx="1" fill="#d6edff"/><path d="M-30 12H22L17 17H-25Z" fill="#799bb8"/><path d="M-16 -11H6M-16 -5H-4M-16 1H2" stroke="#2786ce" stroke-width="3"/><rect x="7" y="-9" width="19" height="32" rx="4" fill="#153755"/><rect x="10" y="-5" width="13" height="21" fill="#5fcecf"/><circle cx="16" cy="19" r="1.4" fill="white"/>',
-    server:[-21,-6,9].map(y=>'<g transform="translate(0 '+y+')"><rect x="-23" width="46" height="13" rx="3" fill="#294d69"/><path d="M-17 6H1" stroke="#a4bfd7" stroke-width="3"/><circle cx="15" cy="6" r="2.5" fill="#52eed6"/></g>').join(''),
-    rack:'<path d="M-37 -12L-25 -24H25L37 -12Z" fill="#8399ac"/><rect x="-37" y="-12" width="74" height="31" rx="4" fill="#172e44"/><image href="mark.svg" x="-33" y="-6" width="20" height="20"/>'+Array.from({length:10},(_,i)=>'<rect x="'+(-8+i%5*8)+'" y="'+(-5+Math.floor(i/5)*10)+'" width="6" height="7" fill="#8aaac2" stroke="#0f2536"/><circle cx="'+(-5+i%5*8)+'" cy="'+(-4+Math.floor(i/5)*10)+'" r="1" fill="#81ffbc"/>').join(''),
-    chart:'<rect x="-28" y="-21" width="56" height="37" rx="5" fill="#105f64"/><rect x="-24" y="-17" width="48" height="29" rx="2" fill="#dcfff6"/><path d="M-18 4L-10 -5L-2 0L8 -11L18 -6" stroke="#07836c" stroke-width="3" fill="none"/><path d="M0 14V21M-13 22H13" stroke="#105f64" stroke-width="4"/>',
-    cloud:'<path d="M-21 14A14 14 0 0 1-22 -14A22 22 0 0 1 19 -13A14 14 0 1 1 22 14Z" fill="#2987ce"/><path d="M0 -14L16 -8Q16 13 0 23Q-16 13 -16 -8Z" fill="#103f67" stroke="white" stroke-width="2"/><path d="M-8 2L-2 8L9 -4" fill="none" stroke="#6fffd9" stroke-width="3"/>',
-    edge:'<circle r="23" fill="#0878bc"/><g fill="none" stroke="#b8e8ff" stroke-width="2"><ellipse rx="11" ry="23"/><path d="M-23 0H23M-20 -11H20M-20 11H20"/></g><path d="M5 1L18 -4L31 1Q31 19 18 24Q5 19 5 1" fill="#fb9927" stroke="white" stroke-width="2"/>',
-    ce:'<rect x="-21" y="-17" width="42" height="34" rx="9" fill="#224d78"/><path d="M-12 -6H11L5 -12M12 6H-11L-5 12" fill="none" stroke="#fff" stroke-width="3"/>'
-  };
+  const icon=xcDeviceArt();
   function diagram(i,m){
     const W=m?360:760, x=m?36:71, end=W-x, y=93, mid=i===1?(m?133:270):i===2?(m?155:282):W/2;
     const cx=i===0?mid:i===1?(m?219:404):(m?275:574), cy=247;
@@ -2336,6 +2328,7 @@ function edgeGuide(chapter, part, ow = false, ops = false, guide = '') {
     root.textContent = '';
     root.append($(template).content.cloneNode(true));
     root.querySelector('.eg-guide').dataset.source = template;
+    if (template === 'edge-template') edgeWalkthrough(root);
     if (intro) bindApiIntro(root);
     if (versus) bindApiCompare(root);
     if (ops) {
@@ -2495,6 +2488,156 @@ function bindOobCalculator(root) {
     update();
   };
   update();
+}
+
+function xcDeviceArt(){
+  return {
+    app:'<rect x="-25" y="-21" width="42" height="33" rx="4" fill="#264863"/><rect x="-21" y="-17" width="34" height="24" rx="1" fill="#d6edff"/><path d="M-30 12H22L17 17H-25Z" fill="#799bb8"/><path d="M-16 -11H6M-16 -5H-4M-16 1H2" stroke="#2786ce" stroke-width="3"/><rect x="7" y="-9" width="19" height="32" rx="4" fill="#153755"/><rect x="10" y="-5" width="13" height="21" fill="#5fcecf"/><circle cx="16" cy="19" r="1.4" fill="white"/>',
+    server:[-21,-6,9].map(y=>'<g transform="translate(0 '+y+')"><rect x="-23" width="46" height="13" rx="3" fill="#294d69"/><path d="M-17 6H1" stroke="#a4bfd7" stroke-width="3"/><circle cx="15" cy="6" r="2.5" fill="#52eed6"/></g>').join(''),
+    rack:'<path d="M-37 -12L-25 -24H25L37 -12Z" fill="#8399ac"/><rect x="-37" y="-12" width="74" height="31" rx="4" fill="#172e44"/><image href="mark.svg" x="-33" y="-6" width="20" height="20"/>'+Array.from({length:10},(_,i)=>'<rect x="'+(-8+i%5*8)+'" y="'+(-5+Math.floor(i/5)*10)+'" width="6" height="7" fill="#8aaac2" stroke="#0f2536"/><circle cx="'+(-5+i%5*8)+'" cy="'+(-4+Math.floor(i/5)*10)+'" r="1" fill="#81ffbc"/>').join(''),
+    chart:'<rect x="-28" y="-21" width="56" height="37" rx="5" fill="#105f64"/><rect x="-24" y="-17" width="48" height="29" rx="2" fill="#dcfff6"/><path d="M-18 4L-10 -5L-2 0L8 -11L18 -6" stroke="#07836c" stroke-width="3" fill="none"/><path d="M0 14V21M-13 22H13" stroke="#105f64" stroke-width="4"/>',
+    cloud:'<path d="M-21 14A14 14 0 0 1-22 -14A22 22 0 0 1 19 -13A14 14 0 1 1 22 14Z" fill="#2987ce"/><path d="M0 -14L16 -8Q16 13 0 23Q-16 13 -16 -8Z" fill="#103f67" stroke="white" stroke-width="2"/><path d="M-8 2L-2 8L9 -4" fill="none" stroke="#6fffd9" stroke-width="3"/>',
+    edge:'<circle r="23" fill="#0878bc"/><g fill="none" stroke="#b8e8ff" stroke-width="2"><ellipse rx="11" ry="23"/><path d="M-23 0H23M-20 -11H20M-20 11H20"/></g><path d="M5 1L18 -4L31 1Q31 19 18 24Q5 19 5 1" fill="#fb9927" stroke="white" stroke-width="2"/>',
+    ce:'<rect x="-21" y="-17" width="42" height="34" rx="9" fill="#224d78"/><path d="M-12 -6H11L5 -12M12 6H-11L-5 12" fill="none" stroke="#fff" stroke-width="3"/>'
+  };
+}
+function edgeWalkthrough(root) {
+  const icons = {...xcDeviceArt(),
+    fw:'<rect x="-27" y="-20" width="54" height="40" fill="#b45535" rx="5"/><path d="M-27 -7H27M-27 7H27M-12 -20V-7M12 -20V-7M0 -7V7M-12 7V20M12 7V20" stroke="#ffe0bf" stroke-width="3"/>',
+    box:'<path d="M0 -26L28 -12V14L0 28L-28 14V-12Z" fill="#0c8278"/><path d="M0 28V2L28 -12V14Z" fill="#075659"/><path d="M-28 -12L0 2L28 -12L0 -26Z" fill="#53c6b7"/><path d="M-20 1L-7 7M-20 7L-7 13" stroke="#d9fff6" stroke-width="3"/>'
+  };
+  const names=['RE 단독','CE 단독','RE + CE'];
+  const headlines=['RE가 공인 원본으로 연결','고객망의 CE가 직접 검사','RE에서 검사하고 CE로 전달'];
+  const publicIp=['RE 공용 VIP','203.0.113.10','RE 공용 VIP'];
+  const modes=['re','ce','hybrid'];
+  const blue='#1564ba',teal='#047969',purple='#6849b4',red='#bf2f41';
+  function topology(i,uid,small){
+    const w=small?400:700, l=small?64:93,c=w/2,r=w-l,a=91,b=268;
+    const id=uid+(small?'n':'w');
+    const text=(x,y,t,size=15,color='#193953')=>'<text text-anchor="middle" x="'+x+'" y="'+y+'" fill="'+color+'" font-size="'+size+'" font-weight="700">'+t+'</text>';
+    const zone=(x,y,width,h,title,local)=>'<rect x="'+x+'" y="'+y+'" width="'+width+'" height="'+h+'" rx="17" fill="'+(local?'#eaf8f4':'#edf4ff')+'" stroke="'+(local?'#a7dacf':'#bad3f8')+'"/>'+text(x+width/2,y+22,title,14,local?teal:blue);
+    const node=(x,y,pic,t,sub,guard=false)=>'<g transform="translate('+x+' '+y+')">'+(guard?'<circle r="37" fill="white" stroke="#ce4054" stroke-width="2.5"/>':'')+'<g transform="scale('+(small?.83:1)+')">'+icons[pic]+'</g>'+(guard?'<circle cx="26" cy="-23" r="13" fill="#c22f46"/><path d="M26 -31L33 -28V-23Q33 -18 26 -14Q19 -18 19 -23V-28Z" fill="white"/>':'')+'</g>'+text(x,y+55,t,small?15:17)+text(x,y+74,sub,small?13:14,'#49647a');
+    let svg='<svg class="ew-'+(small?'n':'w')+'" viewBox="0 0 '+w+' 358" role="img" aria-label="'+names[i]+' · '+headlines[i]+'"><defs>'+[blue,teal,purple].map((color,j)=>'<marker id="'+id+j+'" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="'+color+'"/></marker>').join('')+'</defs>';
+    const wire=(key,d,x,y,t,kind=0)=>{
+      const color=[blue,teal,purple][kind];
+      return (kind===2?'<path d="'+d+'" stroke="#ddcff7" stroke-width="18" stroke-linecap="round" fill="none"/>':'')+'<path data-ew-path="'+key+'" d="'+d+'" stroke="'+color+'" stroke-width="2.6" fill="none" stroke-dasharray="'+(kind===1?'6 5':'none')+'" marker-end="url(#'+id+kind+')"/>'+text(x,y,t,small?13:14,color)
+    };
+    const split=(l+c)/2, cross=(r+c)/2;
+    const cloud=()=>node(c,a,'cloud','RE 공용 VIP','TLS 종료 · 검사',true);
+    const server=node(r,b,'server','API 서버','172.16.135.101');
+    const learn=(x,y)=>node(x,y,'chart','XC 학습','API Discovery');
+    svg+=text(l,30,'인터넷',14,'#50657b')+node(l,a,'app','외부 고객','재고 조회');
+    if(i===0){
+      svg+=zone(split,7,w-split-5,169,'F5 클라우드')+zone(5,187,w-10,166,'',true)
+        +wire('first','M'+(l+33)+' 91H'+(c-40),split,69,'HTTPS')
+        +wire('learn','M'+(c+40)+' 91H'+(r-32),cross,69,'표본',1)
+        +wire('next','M'+c+' 171V240',c-47,230,'원본 HTTPS')
+        +wire('last','M'+(c+31)+' 268H'+(r-29),cross,250,'DNAT')
+        +cloud()+learn(r,a)+node(c,b,'fw','원본 방화벽','203.0.113.20')+server
+        +text(l,213,'고객 데이터센터',13,teal)+text(l,283,'공인 원본',15,teal)+text(l,305,'RE만 허용',13);
+    }else if(i===1){
+      svg+=zone(split,7,w-split-5,169,'F5 클라우드')+zone(5,187,w-10,166,'',true)
+        +wire('first','M'+l+' 171V241',l+37,216,'HTTPS')
+        +wire('next','M'+(l+30)+' 268H'+(c-40),split,248,'DNAT')
+        +wire('last','M'+(c+40)+' 268H'+(r-29),cross,248,'HTTPS')
+        +wire('learn','M'+c+' 227V171',c+43,185,'학습 표본',1)
+        +node(l,b,'fw','방화벽','203.0.113.10')+node(c,b,'box','CE 사설 VIP','10.10.10.100',true)+server+learn(c,a)
+        +text(r,213,'고객 데이터센터',13,teal)+text(r,87,'서비스 요청',14,teal)+text(r,108,'RE 미경유',14,teal);
+    }else{
+      svg+=zone(split,7,c-l,346,'F5 XC')+zone(cross+4,7,w-cross-9,346,'고객망',true)
+        +wire('first','M'+(l+33)+' 91H'+(c-40),split,69,'HTTPS')
+        +wire('next','M'+(c+40)+' 91H'+(r-34),cross,59,'암호화 터널',2)
+        +wire('last','M'+r+' 171V240',r,211,'',0)
+        +wire('learn','M'+c+' 171V240',c-32,208,'표본',1)
+        +cloud()+node(r,a,'box','CE','사설망 연결')+learn(c,b)+server+text(r-33,208,'TLS',13,blue)
+        +text(l,260,'원본 공개',14,purple)+text(l,281,'불필요',14,purple);
+    }
+
+    return svg+'<g data-ew-stop="" visibility="hidden" transform="translate('+(c-40)+' '+(i===1?b:a)+')"><circle r="14" fill="'+red+'" stroke="white" stroke-width="2"/><path d="M-6 -6L6 6M-6 6L6 -6" stroke="white" stroke-width="3"/></g><g data-ew-dot="" visibility="hidden"><circle r="14" opacity=".2"/><circle r="7" stroke="white" stroke-width="2"/></g></svg>';
+  }
+  const normal=[
+    [['first','RE 접속','고객이 서비스 DNS를 통해 RE 공용 VIP로 접속합니다. RE가 TLS를 종료하고 재고 조회 요청을 검사합니다.'],['next','원본 연결','RE가 서비스 VIP와 다른 공인 주소 203.0.113.20으로 별도 HTTPS 연결을 맺습니다.'],['last','DNAT','원본 방화벽이 목적지를 172.16.135.101로 변환합니다.']],
+    [['first','고객사 접속','고객은 기존 공인 IP 203.0.113.10으로 접속합니다. 이 예시에서 방화벽은 TLS를 종료하지 않습니다.'],['next','CE 검사','방화벽이 목적지를 CE 사설 VIP 10.10.10.100으로 변환합니다. CE가 TLS를 종료하고 요청을 검사합니다.'],['last','사설 원본','CE가 내부 서버 172.16.135.101로 별도 HTTPS 연결을 맺습니다. 서비스 요청은 RE를 지나지 않습니다.']],
+    [['first','RE 검사','고객의 HTTPS 요청을 RE 공용 VIP에서 받아 TLS를 종료하고 검사합니다.'],['next','터널 전달','RE가 CE에서 미리 연결해 둔 암호화 터널로 요청을 전달합니다. 원본용 공인 주소나 인바운드 DNAT는 필요하지 않습니다.'],['last','CE 전달','CE가 사설 서버 172.16.135.101에 연결합니다. 이 구성에서 CE에 두 번째 서비스 VIP를 만들 필요가 없습니다.']]
+  ];
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const overview=root.querySelector('.eg-overview .eg-choices');
+  if(!overview)return;
+  [overview,...modes.map(k=>root.querySelector('[data-chapter="'+k+'"] .eg-drawing'))].forEach((anchor,n)=>{
+    const main=n===0, box=document.createElement('div');
+    box.className='ew-demo';
+    anchor.before(box);
+    anchor.classList.add(main?'ew-links':'ew-original');
+    let i=Math.max(0,n-1), attack=false,frame=0,step=0,start=0,ms=0,steps=[],maps=[];
+    const get=s=>box.querySelector(s);
+    function paint(t){
+      const [key]=steps[step],deny=key==='deny';
+      for(const map of maps){
+        const sel=deny?(i===1?'next':'first'):key;
+        const path=map.querySelector('[data-ew-path="'+sel+'"]');
+        const p=path.getPointAtLength(path.getTotalLength()*t);
+        const dot=map.querySelector('[data-ew-dot]');
+        dot.setAttribute('transform','translate('+p.x+' '+p.y+')');
+        dot.setAttribute('fill',attack?red:key==='learn'?teal:blue);
+        dot.setAttribute('visibility',deny&&t===1?'hidden':'visible');
+        map.querySelector('[data-ew-stop]').setAttribute('visibility',deny&&t===1?'visible':'hidden');
+        for(const line of map.querySelectorAll('[data-ew-path]'))line.style.opacity=deny&&line!==path&&line.dataset.ewPath!=='first'?'.18':'1';
+      }
+    }
+    function show(t=1){
+      get('.ew-caption').textContent=steps[step][2];
+      box.dataset.ewState=steps[step][0];
+      box.querySelectorAll('[data-ew-step]').forEach((b,j)=>b.setAttribute('aria-current',j===step?'step':'false'));
+      paint(t);
+    }
+    function pause(){
+      cancelAnimationFrame(frame);frame=0;
+      get('[data-ew-play]').textContent=ms?'계속 재생':'다시 재생';
+    }
+    function tick(now){
+      if(!box.isConnected||!box.getClientRects().length){pause();return}
+      if(!start)start=now-ms;
+      ms=now-start;
+      paint(reduced?1:Math.min(1,ms/1700));
+      if(ms>=3600){
+        start=ms=0;
+        if(step===steps.length-1){pause();return}
+        step++;show(reduced?1:0);
+      }
+      frame=requestAnimationFrame(tick);
+    }
+    function play(){
+      if(!ms){step=0;show(reduced?1:0)}
+      start=0;get('[data-ew-play]').textContent='일시정지';
+      frame=requestAnimationFrame(tick);
+    }
+    function draw(run=false){
+      cancelAnimationFrame(frame);frame=step=ms=0;
+      const edge=i===1?'CE':'RE';
+      steps=attack?[...(i===1?[normal[1][0]]:[]),['deny',edge+' 차단',edge+' HTTP LB가 필수 sku가 빠진 요청을 차단합니다. 원본 서버에는 전달되지 않습니다.']]:[...normal[i],['learn','API 학습','서버 응답은 역순으로 돌아갑니다. '+edge+' HTTP LB에서 수집한 요청·응답 표본으로 XC가 API를 학습합니다. 초록색 선은 논리적인 데이터 흐름입니다.']];
+      const btn=(attr,t,on)=>'<button type="button" '+attr+(on===undefined?'':' aria-pressed="'+on+'"')+'>'+t+'</button>';
+      box.innerHTML=(main?'<div class="ew-switch">'+names.map((t,j)=>btn('data-ew-case="'+j+'"',t,j===i)).join('')+'</div>':'')+
+        '<div class="ew-deck"><div class="ew-title"><img src="mark.svg" alt="F5" width="34" height="34"><strong>'+headlines[i]+'</strong></div>'+
+        '<div class="ew-actions">'+btn('data-ew-scenario="normal"','정상 요청',!attack)+btn('data-ew-scenario="attack"','공격 발생',attack)+btn('data-ew-play','재생')+'</div>'+
+        topology(i,'ew'+n,false)+topology(i,'ew'+n,true)+
+        '<div class="ew-key"><span>요청</span><span>학습 표본</span><span>검사·차단 위치</span></div>'+
+        '<div class="ew-data"><div>접속 주소<b>'+publicIp[i]+'</b></div><div>검사·수집<b>'+edge+' HTTP LB</b></div><div>원본 연결<b>'+(i===0?'RE':'CE')+'</b></div></div>'+
+        '<div class="ew-steps">'+steps.map((s,j)=>btn('data-ew-step="'+j+'"',(j+1)+' '+s[1])).join('')+'</div>'+
+        '<div class="ew-caption" aria-live="polite"></div><div class="ew-foot">'+(attack?'공격 예시 · GET /api/stock 의 필수 쿼리 누락. OpenAPI 요청 검증을 미리 Block으로 설정한 경우입니다. Discovery만 켜면 차단되지 않습니다.':'정상 예시 · GET /api/stock?sku=105 · 단계 번호를 누르면 해당 위치에서 멈춥니다.')+'</div></div>';
+      maps=[...box.querySelectorAll('svg')];show();
+      if(run)play();
+    }
+    box.addEventListener('click',e=>{
+      const btn=e.target.closest('button');if(!btn)return;
+      e.stopPropagation();
+      const d=btn.dataset;
+      if(d.ewCase!==undefined){i=+d.ewCase;draw();get('[data-ew-case="'+i+'"]').focus({preventScroll:true})}
+      else if(d.ewScenario){attack=d.ewScenario==='attack';draw(true);get('[data-ew-scenario="'+d.ewScenario+'"]').focus({preventScroll:true})}
+      else if(d.ewPlay!==undefined){if(frame)pause();else play()}
+      else if(d.ewStep!==undefined){step=+d.ewStep;ms=step===steps.length-1?0:1900;pause();show()}
+    });
+    draw();
+  });
 }
 
 'use strict';
