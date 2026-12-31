@@ -1204,6 +1204,35 @@ dialog[data-layout=guide]{width:min(1060px,95%);max-height:95dvh}
 .sslo-static [data-flow].chosen [data-marker] circle{stroke:#172e46;stroke-width:2}
 @media(max-width:680px){.blueprint:has(.sslo-static) .blueprint-head{flex-wrap:wrap}.blueprint:has(.sslo-static) .map-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.blueprint:has(.sslo-static) .map-buttons button{padding:6px 2px;font-size:13px}}
 
+.fg-lab{padding:18px 20px;border-top:1px solid #dae3ec;background:#fff;color:#162c44;line-height:1.7;font-size:14px;overflow-wrap:anywhere}
+.fg-lab h3{font-size:18px!important;margin:6px 0!important;color:#142d49}
+.fg-lab p{font-size:14px;line-height:1.7;margin:7px 0 14px;color:#43546a}
+.fg-lab .fg-note{background:#ecf7f3;color:#095d4a;padding:12px 16px;margin:12px 0 24px;border-left:3px solid #047451}
+.fg-lab details{border-top:1px solid #dee6ee}
+.fg-lab summary{display:flex;align-items:center;gap:12px;cursor:pointer;font-size:15px;line-height:1.5;font-weight:700;padding:12px 0}
+.fg-lab summary b{color:#bd1437;font-size:14px}
+.fg-lab summary::after{content:'+';margin-left:auto;color:#12548c;font-size:19px}
+.fg-lab details[open] summary::after{content:'−'}
+.fg-lab details>div{padding:0 0 5px 28px}
+.fg-lab strong,.fg-lab a{color:#12548c}
+.fg-lab a{text-decoration:underline}
+.fg-lab .fg-check{padding:10px 13px;background:#f1f6fb;border-radius:6px;color:#143d64}
+.fg-table table{min-width:0!important;table-layout:auto;border-collapse:collapse;width:100%;font-size:14px;text-align:left}
+.fg-table table th,.fg-table table td{padding:9px;border:1px solid #dae3ec;text-align:left}
+.fg-table table th{background:#1a3958;color:white;font-weight:650}
+.fg-table td:first-child{font-weight:700}
+.fg-table tbody tr:nth-child(even){background:#f5f8fc}
+@media(max-width:710px){
+.fg-lab{padding:14px 10px}
+.fg-lab details>div{padding-left:0}
+.fg-table :is(table,tbody,tr){display:block}
+.fg-table thead{display:none}
+.fg-table tr{border:1px solid #dae3ec;border-radius:8px;margin:7px 0;padding:6px}
+.fg-table table td{display:grid;grid-template-columns:38% 1fr;border:none;padding:2px 5px}
+.fg-table table td:before{content:attr(data-field);color:#496079;font-weight:600}
+}
+@media print{.fg-lab{display:none!important}}
+
 /* Six header tools stay together. Leave space for comparison and saved counts. */
 .header .bar{max-width:1760px;width:94%;gap:20px}
 .header .hub-tools{gap:14px}

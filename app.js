@@ -976,15 +976,25 @@ function createArchitecture({rect,label,glyph}){
        flow(3,654,153,arrow(630,182,758,182,green),'전달')+flow(4,654,264,arrow(758,232,630,232,green),'복귀')+
        tag(500,378,'인라인 장비에서 차단한 요청은 다음 검사 단계로 전달되지 않습니다.',683,gray);
    }else if(i===2){
-     s=user(326)+web(326)+bar(339,322,322,'BIG-IP SSLO','1.3   ·   802.1Q 트렁크')+
-       flow(1,215,342,arrow(198,365,339,365),'VLAN 10')+flow(4,681,342,arrow(661,365,802,365),'VLAN 20')+
-       rect(123,190,754,62,'#f0f4fa','#8ea2b7',9)+txt(500,228,'L2 스위치   ·   포트별 VLAN 분리',420,ink,19)+
-       arrow(467,322,467,252,green)+arrow(533,252,533,322,green)+txt(376,292,'검사 송신',130,green)+txt(621,292,'검사 복귀',130,green)+
-       tag(500,63,'한 연결당 한 대 선택',196)+txt(500,98,'L2 Inline  ·  1 : 1',180,gray,16);
-     for(const [x,n,v,c] of [[250,2,100,green],[750,3,200,purple]]){
-       s+=card(x-126,22,252,'ft','FortiGate '+(n===2?'A':'B'),'L2 인라인 멤버',c)+
-       flow(n,x-147,60,arrow(x-68,190,x-68,100,c)+arrow(x+68,100,x+68,190,c)+
-         txt(x-36,150,v+'',45,c)+txt(x+35,150,(v+1)+'',45,c));
+     s=rect(32,196,936,114,'#f2f6fa','#a4b6c8',12)+
+       txt(500,225,'SW-01',140,ink,19)+txt(500,247,'L2 스위치',140,gray,15)+
+       rule(51,260,949,260)+txt(500,291,'Gi1/0/1   ·   802.1Q Trunk',310,ink,18)+
+       txt(200,291,'Tagged   100 / 101',280,green)+txt(800,291,'Tagged   200 / 201',280,purple)+
+       tag(500,45,'L2 Inline',155,gray)+txt(500,89,'Ratio  1 : 1',155,ink,18)+txt(500,118,'세션별 1대 선택',158,gray,16)+
+       user(404)+web(404)+bar(331,404,338,'BIG-IP SSL Orchestrator','1.1   ·   Client      |      1.2   ·   Egress')+
+       flow(1,214,417,arrow(198,443,331,443),'VLAN 10')+flow(4,685,417,arrow(669,443,802,443),'VLAN 20')+
+       txt(264,468,'Untagged',120,gray,15)+txt(736,468,'Untagged',120,gray,15)+
+       arrow(500,403,500,310,blue)+arrow(518,310,518,403,blue)+
+       txt(382,350,'1.3  ·  Tagged',186,blue,18)+txt(382,374,'검사망 전용 링크',186,gray,15)+
+       txt(650,350,'100 · 200   송신',200,blue)+txt(650,375,'101 · 201   복귀',200,blue);
+     for(const [x,n,v,c] of [[229,2,100,green],[771,3,200,purple]]){
+       const a=n===2, left=x-91,right=x+91;
+       s+=rect(x-181,12,362,85,white,c,10)+icon(x-110,36,'ft')+txt(x+8,43,'FortiGate '+(a?'A':'B'),181,c,20)+
+       rule(x-163,59,x+163,59)+txt(left,84,'port3  ·  IN',140,ink)+txt(right,84,'port4  ·  OUT',140,ink)+
+       flow(n,x-157,36,arrow(left,196,left,97,c)+arrow(right,97,right,196,c)+
+         tag(left,149,'Access  '+v,132,c)+tag(right,149,'Access  '+(v+1),132,c)+
+         txt(left,225,a?'Gi1/0/11':'Gi1/0/13',152,c,18)+txt(right,225,a?'Gi1/0/12':'Gi1/0/14',152,c,18)+
+         txt(left,247,'From BIGIP',164,gray,15)+txt(right,247,'To BIGIP',164,gray,15));
      }
    }else if(i===3){
      s=card(17,12,224,'laptop','사내 단말','사내 CA 신뢰')+card(381,12,238,'f5','BIG-IP SSLO','Forward Proxy',red)+card(759,12,224,'monitor','웹 서버','원본 인증서');
@@ -1007,18 +1017,24 @@ function createArchitecture({rect,label,glyph}){
      ['Ignore','Reset','Drop'].forEach((t,j)=>{const y=184+j*82,c=rows[j+1][3];s+=flow(j+2,508,y,rect(480,y-31,502,62,tint(c),'none',9)+txt(727,y+6,['해당 검사 생략 후 진행','TCP 연결 리셋','응답 없이 폐기'][j],219,c,17,'start'),t,18)});
    }
    const svg=(k,w,h,v)=>'<svg class="sslo-static map-'+k+'" role="img" aria-label="'+esc(mode[0]+' · '+mode[1])+'" viewBox="0 0 '+w+' '+h+'" xmlns="http://www.w3.org/2000/svg">'+v+'</svg>';
-   const wide=svg('wide',1000,425,s);
+   const wide=svg('wide',1000,i===2?502:425,s);
    const mini=[
      ['laptop','f5','inspect','monitor'],['inspect','f5','approved','f5'],[],['laptop','f5','monitor','approved'],['laptop','inspect','approved','monitor'],['ft','chain','deny','firewall']
    ][i];
-   const small=i===2?svg('small',360,426,
-     card(8,14,164,'ft','FortiGate A','인라인 A',green)+card(188,14,164,'ft','FortiGate B','인라인 B',purple)+
-     flow(2,88,130,arrow(29,169,29,92,green)+arrow(148,92,148,169,green)+txt(54,136,'100',35,green,14)+txt(122,136,'101',35,green,14))+
-     flow(3,268,130,arrow(209,169,209,92,purple)+arrow(328,92,328,169,purple)+txt(234,136,'200',35,purple,14)+txt(302,136,'201',35,purple,14))+
-     rect(8,169,344,45,'#f0f4fa','#8ea2b7',9)+txt(180,198,'L2 스위치  ·  장비별 VLAN 분리',303)+
-     arrow(135,268,135,214,green)+arrow(225,214,225,268,green)+txt(78,248,'검사 송신',95,green,14)+txt(282,248,'검사 복귀',95,green,14)+
-     bar(69,268,222,'BIG-IP SSLO','1.3  ·  802.1Q 트렁크')+
-     flow(1,34,397,arrow(117,378,117,346),'VLAN 10')+flow(4,217,397,arrow(242,346,242,378),'VLAN 20')
+   const small=i===2?svg('small',360,544,
+     [green,purple].map((c,j)=>{
+       const x=92+j*176,v=100+j*100;
+       return rect(x-84,12,168,89,white,c,8)+icon(x-55,40,'ft')+txt(x+16,46,'FortiGate '+(j?'B':'A'),116,c,16)+
+         txt(x-42,86,'port3',72,ink,15)+txt(x+42,86,'port4',72,ink,15)+
+         flow(2+j,x,136,arrow(x-42,185,x-42,101,c)+arrow(x+42,101,x+42,185,c)+
+          tag(x-42,136,String(v),45,c)+tag(x+42,136,String(v+1),45,c)+
+          txt(x-42,207,'Gi1/0/'+(11+j*2),80,c,15)+txt(x+42,207,'Gi1/0/'+(12+j*2),80,c,15));
+     }).join('')+
+     rect(8,221,344,89,'#f0f4fa','#8ea2b7',9)+txt(180,247,'SW-01   ·   Gi1/0/11–14   Access',320)+
+     txt(180,273,'Gi1/0/1   ·   802.1Q Trunk',320,blue,16)+txt(180,295,'100  /  101  /  200  /  201',300,gray,15)+
+     arrow(165,379,165,310,blue)+arrow(195,310,195,379,blue)+txt(81,352,'1.3 · 송신',130,blue,15)+txt(273,352,'1.3 · 복귀',130,blue,15)+
+     bar(37,379,286,'BIG-IP SSLO','1.1   ·   Client     |     1.2   ·   Egress')+
+     flow(1,36,519,arrow(106,492,106,457),'VLAN 10')+flow(4,209,519,arrow(254,457,254,492),'VLAN 20')
    ):svg('small',360,384,steps.map(({title,route,c},j)=>{
      const y=12+92*j;
      return flow(j+1,34,y+24,rect(9,y,342,72,tint(c),c,9)+icon(317,y+36,mini[j],c)+txt(51,y+55,route,245,gray,14,'start')+
@@ -1955,6 +1971,37 @@ const Brochure = (()=>{
    ].filter(Boolean).join(' ');
    return `<h3>처리 순서 <em>${esc(title)}</em></h3>${hint?`<p class="step-key">${hint}</p>`:''}<ol>${list}</ol>`;
  }
+ function fortiGuide(){
+   const rows=[
+    ['Gi1/0/1','BIG-IP 1.3','Trunk','100, 101, 200, 201','양방향 · Tagged'],
+    ['Gi1/0/11','A · port3','Access','100','From BIGIP → A'],
+    ['Gi1/0/12','A · port4','Access','101','To BIGIP ← A'],
+    ['Gi1/0/13','B · port3','Access','200','From BIGIP → B'],
+    ['Gi1/0/14','B · port4','Access','201','To BIGIP ← B']
+   ];
+   const steps=[
+    ['스위치와 두 장비 연결','SW-01 → VLAN / Interface', 'VLAN 100·101·200·201을 만들고 Gi1/0/1에 네 VLAN을 모두 Tagged로 허용합니다. Gi1/0/11~14는 위 표대로 Access VLAN과 PVID를 일치시킵니다. FortiGate A와 B 각각 port3와 port4를 투명하게 통과하는 독립 인라인 쌍으로 구성하고 테스트 트래픽과 상태 점검을 허용합니다. 두 장비는 HA 쌍이 아닙니다.','100과 101 또는 200과 201을 스위치 내부에서 직접 연결하지 않습니다. 검사망에 별도 게이트웨이나 SVI를 만들지 않습니다.'],
+    ['BIG-IP 네트워크 준비','Network → VLANs → VLAN List → Create','단말망 client10은 Tag 10, 1.1 Untagged로, 외부망 wan20은 Tag 20, 1.2 Untagged로 준비합니다. 각 연결의 반대편은 해당 Access VLAN입니다. Network → Self IPs에서 양쪽 주소를 확인하고 Routes에서 외부 기본 경로를 확인합니다. 검사 VLAN 네 개는 아래 서비스 단계에서 생성하므로 여기서 중복 생성하지 않습니다.','단말의 외부 웹 요청이 BIG-IP를 경유해야 합니다. 1.3은 BIG-IP에서 보이는 데이터 인터페이스 예시입니다. 테넌트 환경은 할당된 VLAN과 인터페이스를 먼저 확인하세요.'],
+    ['아웃바운드 토폴로지 생성','SSL Orchestrator → Configuration → Topologies → Add','초기 설정이 끝난 장비에서 새 토폴로지를 추가합니다. Name에 corpWeb, Protocol에 TCP, IP Family에 IPv4를 선택합니다. SSL Orchestrator Topologies에서 L3 Outbound를 선택하고 Save & Next로 진행합니다.','클라이언트가 명시적 프록시를 지정하지 않는 Transparent 구성입니다. 기존 토폴로지와 수신 VLAN·포트·출발지 조건이 겹치는지 확인하세요.'],
+    ['인증서와 신뢰 경로 지정','SSL Configurations → Client-side SSL / Server-side SSL','Client-side의 CA Certificate Key Chain 항목에서 편집 아이콘을 누르고 승인된 실습용 서명 CA 인증서와 대응 키를 선택합니다. Server-side의 Trusted Certificate Authorities에는 원본 서버 인증서를 검증할 신뢰 번들을 선택하고 Save & Next를 누릅니다.','단말에 실습 CA의 공개 신뢰 체인을 먼저 배포하세요. 일반 Certificate Key Chain과 CA Certificate Key Chain을 구분합니다.'],
+    ['FortiGate 서비스 한 개 만들기','Services List → Add → Generic Inline Layer 2 → Add','Name에 fgtL2를 입력합니다. Network Configuration에서 Add를 누릅니다. A와 B를 서로 다른 서비스로 만들면 체인에서 직렬 검사될 수 있습니다. 이 예에서는 서비스 한 개 안에 연결 두 개를 만듭니다.','From BIGIP VLAN은 장비로 보낼 때, To BIGIP VLAN은 장비에서 돌아올 때 쓰는 VLAN입니다.'],
+    ['A와 B의 VLAN 쌍 입력','Network Configuration → Add → Create New','각 행의 From과 To 모두 Create New를 선택하고 아래 이름·인터페이스·Tag를 입력합니다. A 입력 후 Ratio 1 → Done을 누르고, 같은 서비스에서 Add를 다시 눌러 B도 Ratio 1 → Done으로 저장합니다. 기존 VLAN이 있으면 Use Existing을 선택해 같은 방향으로 매핑합니다.','양쪽 모두 1.3을 사용하지만 Tag는 네 개가 서로 다릅니다. 스위치가 FortiGate 방향에서 태그를 제거합니다.'],
+    ['상태 점검과 장애 정책 선택','Service Properties → Device Monitor / Service Down Action','Device Monitor는 gateway_icmp를 시작점으로 사용합니다. 두 멤버가 모두 내려갔을 때 검사를 생략하지 않도록 이 예시는 Reset을 선택합니다. Enable Port Remap은 끄고 원래 포트를 유지합니다. 서비스 저장 후 Services List에서 Save & Next로 이동합니다.','평문 HTTP가 443으로 전달되는 경우 FortiGate의 검사 정책과 프로토콜 판별을 확인합니다. ICMP 모니터가 실제 검사 동작까지 보장하지는 않습니다.'],
+    ['서비스 체인 지정','Service Chain List → Add','Name에 chainFgt를 입력합니다. Available Services 목록에서 fgtL2를 선택해 Selected Service Chain Order로 한 번만 이동합니다. Save 후 Save & Next를 누릅니다.','체인에는 서비스 1개, 서비스 아래에는 멤버 2개가 표시되어야 합니다. Ratio 1:1은 세션마다 번갈아 가거나 바이트가 정확히 반분된다는 뜻은 아닙니다.'],
+    ['실습 정책 연결','Security Policy → Add','이름을 testWeb으로 지정하고 Client IP Subnet Match 조건에 테스트 단말 한 대만 지정합니다. 예시 주소는 192.0.2.25/32입니다. Action은 Allow, SSL Forward Proxy Action은 Intercept, Service Chain은 chainFgt를 선택합니다. 규칙 저장 후 Save & Next로 진행합니다.','승인된 예외 규칙은 유지하고 광범위한 기본 규칙보다 먼저 실습 조건이 일치하는지 확인합니다. 실제 단말 주소로 바꾸세요.'],
+    ['수신 범위와 외부 경로 제한','Interception Rule → Egress Settings','Source Address는 테스트 단말 /32, Destination Address/Mask는 승인된 실습 서버 /32, Port는 443으로 제한합니다. VLANs는 client10만 선택하고 Security Policy Settings에서 앞서 만든 정책을 지정합니다. Egress Settings는 외부 Self IP로 응답을 받을 수 있는 이 예시에서 Automap과 Default Route를 선택합니다.','수신 VLAN에 검사망이나 wan20을 넣지 않습니다. 외부로 나가는 기본 경로가 wan20을 통하는지 확인합니다.'],
+    ['배포와 정상 동작 확인','Log Settings → Summary → Deploy','필요한 정책 로그만 선택한 뒤 Summary에서 대상 주소, 수신 VLAN, 체인과 네 태그를 재확인합니다. 승인된 실습 환경에서 Deploy를 누르고 배포 성공과 두 멤버의 상태를 확인합니다. 실제 웹 요청은 서로 다른 새 TCP 연결로 여러 번 보냅니다.','A가 선택된 연결은 Gi1/0/11과 12에서, B는 13과 14에서 트래픽을 확인합니다. 모니터 패킷과 구분해 정책 로그, FortiGate 세션, 응답 코드를 함께 대조하세요.'],
+    ['이상 시 점검과 원복','SSL Orchestrator → Configuration → 대상 Topology','한쪽만 Down이면 그 멤버의 송신·복귀 VLAN, PVID, 포트 쌍과 ICMP 허용 여부를 확인합니다. 둘 다 Down이면 Gi1/0/1 허용 목록과 1.3 상태를 먼저 봅니다. TLS 오류는 단말의 CA 신뢰와 서버 인증서 검증 결과를 분리해 확인합니다.','테스트 종료 시 기존 트래픽 경로와 정책을 작업 전 상태로 복구합니다. 새 실습 토폴로지만 의존성을 확인해 해제하고, 공유 서비스와 기존 VLAN은 유지합니다. 원래 경로에서 재접속을 확인하세요.']
+   ];
+   const table=(heads,records)=>'<div class="fg-table"><table><thead><tr>'+heads.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+records.map(row=>'<tr>'+row.map((v,k)=>'<td data-field="'+heads[k]+'">'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+   const member=table(['멤버','From BIGIP VLAN','To BIGIP VLAN','Ratio'],[['A','fgtAin · 1.3 · Tag 100','fgtAout · 1.3 · Tag 101','1'],['B','fgtBin · 1.3 · Tag 200','fgtBout · 1.3 · Tag 201','1']]);
+   return '<section class="fg-lab"><h3>SW-01 포트별 VLAN 구성</h3><p>요청 방향 기준입니다. 응답은 반대로 흐릅니다. 사용자망과 외부망은 검사 전용 트렁크와 분리합니다.</p>'+
+     table(['스위치 포트','연결 대상','모드','VLAN ID','전달 방향'],rows)+
+     '<div class="fg-note"><b>예시 경로 · A 선택 시</b><br>BIG-IP 1.3 → 태그 100 → Gi1/0/11 → A port3 → A port4 → Gi1/0/12 → 태그 101 → BIG-IP 1.3</div>'+
+     '<h3>SSLO GUI 설정 순서</h3><p>F5 Guided Configuration 기준 예시입니다. 설치된 SSLO 패키지에 따라 메뉴 이름과 순서가 다를 수 있습니다. 시작 전에 기존 구성과 경로를 백업하고 SSL Orchestrator 초기 설정 및 인증서 준비를 완료하세요.</p>'+
+     steps.map(([title,menu,body,check],j)=>'<details'+([0,5].includes(j)?' open':'')+'><summary><b>'+String(j+1).padStart(2,'0')+'</b>'+title+'</summary><div><strong>'+menu+'</strong><p>'+body+'</p>'+(j===5?member:'')+'<p class="fg-check">'+check+'</p></div></details>').join('')+
+     '<p>F5 공식 가이드　<a target="_blank" rel="noopener" href="https://clouddocs.f5.com/sslo-deployment-guide/chapter2/page2.3.html">L3 Outbound ↗</a>　<a target="_blank" rel="noopener" href="https://clouddocs.f5.com/sslo-deployment-guide/chapter3/page3.1.html">Inline Layer 2 ↗</a></p></section>';
+ }
  function frame(p,i,large=false){
    const {html,steps}=visual(p,i,'scene');
    return `<div class="blueprint" data-mode-id="${i}">
@@ -1963,6 +2010,7 @@ const Brochure = (()=>{
 
     <div class="map-note" aria-live="polite">${note(p,i)}</div>
     <section class="b-sequence" aria-label="시나리오별 처리 순서">${sequence(p,i,steps)}</section>
+    ${!large&&p.id==="sslo"?'<div class="fg-slot">'+(i===2?fortiGuide():"")+"</div>":""}
    </div>`;
  }
  function pqcLinks(p){
@@ -2090,6 +2138,7 @@ const Brochure = (()=>{
      panel.classList.remove('has-focus');
      const summary=panel.querySelector('.b-sequence');
      summary.innerHTML=sequence(p,i,steps);
+     const slot=panel.querySelector(".fg-slot");if(slot)slot.innerHTML=i===2?fortiGuide():"";
      summary.scrollTop=0;
      const win=panel.querySelector('.map-window');
      win.scrollTop=0;win.scrollLeft=0;
