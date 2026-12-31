@@ -1448,6 +1448,40 @@ dialog.vpe-dialog.vpe-wide[open]{width:min(1200px,96vw)}
  #detail .blueprint:has(.ai-scene,.ail-map) .map-buttons button:nth-child(5){grid-column:1/-1}
 }
 
+/* Integration examples and local controls */
+.ail-instructions li:has(.gw-code,.gw-sim,.gw-panel){list-style:none;margin-left:-1.4em;max-width:calc(100% + 1.4em)}
+.gw-code,.gw-sim,.gw-panel{border:1px solid #d6dfec;border-radius:10px;padding:16px;margin:16px 0;min-width:0;background:#f6f8fc;color:#132f4d}
+.gw-code pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#11233a;color:#eef6ff;margin:8px 0;padding:15px;font:13px/1.65 ui-monospace,monospace;border-radius:7px;text-align:left}
+.gw-sim .gw-cap,.gw-panel .gw-cap,.gw-keys{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.gw-sim .gw-cap,.gw-panel .gw-cap{justify-content:space-between;border-bottom:1px solid #d6dfec;padding-bottom:10px;font-size:17px}
+.gw-cap span{font-size:13px;font-weight:730;color:#5532a2}
+.gw-inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:15px 0}
+.gw-inputs label{display:grid;min-width:0;gap:5px;font-size:14px;font-weight:680}
+.gw-inputs :is(input,select){background:white;border:1px solid #adbdd4;border-radius:6px;min-width:0;font:inherit;color:#102a47;padding:8px;box-sizing:border-box;width:100%;height:42px}
+.gw-sim progress{display:block;width:100%;height:14px;accent-color:#6141ad}
+.gw-sim .gw-use{margin:12px 0 3px;font-weight:750;color:#5437a0}
+.gw-sim .gw-plan{margin:12px 0}
+.gw-keys button,.gw-code button{background:#fff;border:1px solid #bfccde;border-radius:7px;color:#213c5e;font-size:14px;cursor:pointer;font-weight:690;padding:8px 14px;line-height:1.45}
+.gw-keys button:first-child{background:#553a9d;border-color:#553a9d;color:white}
+.gw-keys button:hover,.gw-code button:hover{border-color:#5638a4;box-shadow:0 0 0 1px #5638a4}
+.gw-out{border-radius:6px;padding:12px;margin:12px 0 0;background:#def4ea;color:#045c43;font-weight:680}
+.gw-out.gw-bad{background:#fce7eb;color:#9e1631}
+.gw-log>div{font-size:13px;border-bottom:1px solid #dbe3f0;padding:7px 0}
+@media(max-width:680px){.gw-inputs{grid-template-columns:1fr;gap:7px}.gw-panel,.gw-code,.gw-sim{padding:11px}.gw-code pre{padding:10px;font-size:12px}}
+@media print{.gw-code button,.gw-keys{display:none}.gw-code pre{color:#142f4b;background:#fff}}
+
+.gw-panel{background:white;padding:0;overflow:hidden}
+.gw-panel .gw-cap{background:#183252;color:#fff;padding:14px 18px}
+.gw-panel .gw-cap span{color:#def0ff;font-size:13px}
+.gw-panel .gw-location{background:#f1f5fb;color:#475e7c;padding:7px 18px;font-size:13px}
+.gw-panel :is(.gw-inputs,.gw-fixed,.gw-keys,.gw-feedback){margin:14px 18px}
+.gw-fixed{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:14px}
+.gw-fixed b{min-width:85px;color:#495c79}
+.gw-fixed code{overflow-wrap:anywhere;white-space:normal}
+.gw-feedback{font-size:14px;color:#4b3299;font-weight:670}
+.gw-sim input[readonly]{background:#edf1f9;border-color:#d3deed}
+@media(max-width:680px){.gw-panel :is(.gw-inputs,.gw-fixed,.gw-keys,.gw-feedback){margin:11px}.gw-panel .gw-location,.gw-panel .gw-cap{padding:10px 11px}}
+
 /* Six header tools stay together. Leave space for comparison and saved counts. */
 .header .bar{max-width:1760px;width:94%;gap:20px}
 .header .hub-tools{gap:14px}
