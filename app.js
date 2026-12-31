@@ -2889,6 +2889,8 @@ function catalog(){
  if($('sort').value==='name')filtered.sort(cmp);
  if($('sort').value==='family')filtered.sort((a,b)=>Object.keys(families).indexOf(a.category)-Object.keys(families).indexOf(b.category)||cmp(a,b));
  const title=favorites?'저장한 솔루션':tokens.length?`‘${esc(query.trim())}’ 검색 결과`:category==='all'?'전체 솔루션':families[category];
+ $('results').hidden=!caseResults.hidden&&!filtered.length;
+ if(!caseResults.hidden)caseResults.insertAdjacentHTML('afterbegin','<strong>'+(favorites?'저장한 가이드':'문서 및 관련 링크')+' · '+caseResults.children.length+'</strong>');
  $('heading').innerHTML=title+`<span>${filtered.length}</span>`;
  $('xc-intro').hidden=favorites||!(category==='xc'||(tokens.length&&['xc','f5xc','distributedcloud'].includes(norm(query))));
  $('clear').hidden=!query;$('key').hidden=!!query;
@@ -3080,7 +3082,7 @@ const hubGroups=[
  ['compare/local-api,xc-api-security','F5 API Security 비교','Local Edition과 XC 기능 대조','grid']]]]],
  ['tools','엔지니어 도구',[
  ['운영 관리',[
- ['https://f5-lifecycle.onrender.com/','Lifecycle Tracker','제품별 지원 종료 일정','activity'],
+ ['https://raonl.github.io/f5-lifecycle-pages/','Lifecycle Tracker','제품별 지원 종료 일정','activity'],
  ['https://raonl.github.io/f5-security-pages/','Security Tracker','CVE 및 보안 취약점 추적','lock']]],
  ['설계 및 견적',[
  ['hardware','장비 간단 스펙','rSeries 사양과 성능 비교','server'],
@@ -3101,9 +3103,10 @@ function hubGroup([id,label,cols]){
 hubNav.innerHTML='<a data-page="explore" href="#explore">솔루션 탐색</a>'+hubGroup(hubGroups[0])+hubGroup(hubGroups[1])+'<a data-page="cases" href="#cases">도입 시나리오</a>'+hubGroup(hubGroups[2]);
 const hubStored=read('guides',[]);
 let hubSaved=Array.isArray(hubStored)?[...new Set(hubStored.filter(k=>hubDocs.some(d=>!d.out&&d.url===k)))]:[];
-let hubTimer;
+let hubTimer,hubClicked;
 function hubPanel(group){
  clearTimeout(hubTimer);
+ if(group!==hubClicked)hubClicked=null;
  for(const g of hubNav.querySelectorAll('.hubGroup')){
    const open=g===group;
    g.firstElementChild.setAttribute('aria-expanded',String(open));
@@ -3115,13 +3118,13 @@ function hubClose(){
 }
 $('hubToggle').onclick=()=>{
  if(hubNav.classList.contains('shown'))hubClose();
- else{hubNav.classList.add('shown');$('hubToggle').setAttribute('aria-expanded','true')}
+ else{hubNav.classList.add('shown');$('hubToggle').setAttribute('aria-expanded','true');hubNav.querySelector('a').focus({preventScroll:true})}
 };
 for(const g of hubNav.querySelectorAll('.hubGroup')){
  const button=g.firstElementChild;
  g.onpointerenter=e=>{if(!hubSmall.matches&&e.pointerType==='mouse'){clearTimeout(hubTimer);hubTimer=setTimeout(()=>hubPanel(g),140)}};
  g.onpointerleave=()=>{if(!hubSmall.matches){clearTimeout(hubTimer);hubTimer=setTimeout(()=>hubPanel(null),260)}};
- button.onclick=e=>hubPanel(!g.lastElementChild.hidden&&(hubSmall.matches||!e.detail)?null:g);
+ button.onclick=e=>{const hide=!g.lastElementChild.hidden&&(hubClicked===g||hubSmall.matches||!e.detail);hubPanel(hide?null:g);hubClicked=hide?null:g};
  button.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();hubPanel(g);g.querySelector('a').focus()}};
 }
 hubNav.addEventListener('click',e=>{if(e.target.closest('a'))hubClose()});
@@ -3157,7 +3160,7 @@ function hubMatches(box,tokens,favorites){
  if(!favorites&&!tokens.length)return;
  for(const d of hubDocs){
    if(favorites&&!hubSaved.includes(d.url))continue;
-   const base=norm(d.title+d.desc+d.label);
+   const base=norm(d.title+d.desc+d.label+(d.url==='xc-packages'?' 월 요청량 CDN GSLB DNS WAF JWT 민감정보 스키마 검증 API Testing API Discovery DDoS 컴플라이언스 로그':''));
    const match=tokens.every(t=>base.includes(t));
    const section=!match&&d.chapters.find(c=>tokens.every(t=>base.includes(t)||c.body.includes(t)));
    if(!match&&!section)continue;
