@@ -272,7 +272,7 @@ function createArchitecture({rect,label,glyph}){
      label(pad/2,sz*.34,t,sz.toFixed(2),ink,610)+'</g>';
  }
  // A numbered exchange drives the drawing, phone view and step list together.
- const detailedIds=new Set(['ltm','dns','local-api','awaf','cgnat','pem','cnf','dhd','nginx-gateway','ai-guardrails','rseries','k8s','xc-mobile-app-shield','xc-waap','xc-api-security']);
+ const detailedIds=new Set(['ltm','dns','local-api','awaf','cgnat','pem','cnf','dhd','nginx-gateway','rseries','k8s','xc-mobile-app-shield','xc-waap','xc-api-security']);
  const routeArrow=arrow;
  function detail(p,i,compact){
    const {id,brochure:d}=p,[mode,note]=d.modes[i],accent=palette[p.category];
@@ -667,42 +667,6 @@ function createArchitecture({rect,label,glyph}){
      }
      txt(14,423,review?'점선은 경로 변경과 상태 보고를 나타냅니다. 실제 요청 분배는 일부 전환에서 확인합니다.':'점선은 설정 변경과 상태 보고, 실선은 한 건의 요청과 응답을 나타냅니다.',15,gray,550,'start');
      return finish(441);
-   }
-   if(id==='ai-guardrails'){
-     const input=i===1,output=i===2,mask=i===3,blocked=input||output;
-     const result=['답변 전달','입력 거부','출력 거부','수정 답변'][i];
-     const outColor=input?gray:output?red:mask?amber:teal;
-     card(12,70,176,'상담 이용자','질문 입력',blue,'user');
-     pane(325,25,350,'상담 앱   ·   호출 제어',[['모델 호출',input?'입력 차단으로 생략':'입력 허용 후 호출'],['이용자에게 전달',blocked?result+' 안내':mask?'민감정보를 가린 답변':'검사를 통과한 답변']]);
-     card(812,70,176,'언어 모델',input?'호출 없음':'답변 생성',input?gray:teal,input?'stop':'app2',input?fog:white);
-     box(12,279,976,140,'#f6f4ff','#cec4ec',13);
-     txt(34,309,'AI Guardrails   ·   Scans API',18,pur,740,'start');
-     txt(963,309,'앱이 보낸 텍스트를 검사하고 결과 반환',15,pur,550,'end');
-     card(30,324,440,'입력 검사',input?'질문이 입력 정책을 위반했습니다.':'질문이 입력 정책을 통과했습니다.',input?red:teal,input?'stop':'guard');
-     card(530,324,440,'출력 검사',['생성한 답변이 출력 정책을 통과했습니다.','모델을 호출하지 않아 답변 검사를 생략합니다.','모델이 생성한 답변이 출력 정책을 위반했습니다.','답변에서 가림 처리할 민감정보를 확인했습니다.'][i],outColor,output?'stop':'guard',input?fog:white);
-     arrow([[189,89],[324,89]],blue,false,'1');
-     arrow([[353,182],[353,277]],pur,false,'2');
-     arrow([[447,277],[447,182]],input?red:teal,false,'3');
-     step('1','사용자 질문','상담 이용자','상담 앱','이용자가 상담 앱에 질문을 입력합니다.',205,67);
-     step('2','질문 검사','상담 앱','입력 검사','상담 앱이 모델을 호출하기 전에 Scans API로 질문을 검사합니다.',235,220,pur);
-     step('3',input?'차단':'허용','입력 검사','상담 앱',input?'입력 정책 위반 결과를 받은 앱이 모델 호출을 중단합니다.':'앱이 입력 검사 결과를 확인하고 모델 호출을 허용합니다.',374,249,input?red:teal);
-     if(input){
-       txt(743,113,'호출 생략',15,gray,600);
-       txt(740,236,'출력 검사 생략',15,gray);
-     }else{
-       arrow([[676,89],[811,89]],teal,false,'4');
-       arrow([[811,132],[676,132]],teal,false,'5');
-       arrow([[553,182],[553,277]],pur,false,'6');
-       arrow([[663,277],[663,182]],outColor,false,'7');
-       step('4','모델 호출','상담 앱','언어 모델','상담 앱이 검사를 통과한 질문을 언어 모델에 보냅니다.',693,67,teal);
-       step('5','생성 답변','언어 모델','상담 앱','언어 모델이 생성한 답변을 앱에 돌려줍니다.',693,153,teal);
-       step('6','답변 검사','상담 앱','출력 검사','이용자에게 응답하기 전에 앱이 Scans API로 답변을 검사합니다.',573,220,pur);
-       step('7',output?'차단':mask?'마스킹':'허용','출력 검사','상담 앱',output?'출력 정책을 위반한 답변은 앱이 전달하지 않습니다.':mask?'가림 처리를 지원하는 정책에서 앱이 검사 결과에 따라 민감정보를 가립니다.':'앱이 출력 검사 결과를 확인하고 답변 전달을 허용합니다.',685,249,outColor);
-     }
-     const key=input?'4':'8',c=blocked?red:blue;
-     arrow([[324,132],[189,132]],c,false,key);
-     step(key,result,'상담 앱','상담 이용자',['검사를 통과한 답변을 이용자에게 보냅니다.','상담 앱이 입력 거부 안내를 보냅니다.','상담 앱이 모델의 답변 대신 출력 거부 안내를 보냅니다.','이용자에게 민감정보를 가린 답변만 보냅니다.'][i],205,153,c);
-     return finish(430);
    }
    if(id==='rseries'){
      box(247,9,508,440,'#f5f8ff','#abbfe2',14);
@@ -1146,6 +1110,7 @@ function createArchitecture({rect,label,glyph}){
    return compact==='scene'?{html:wide+small,steps}:compact?small:wide+small;
  }
  function draw(p,i,compact=false){
+   if(aiScenes.active(p,i))return aiScenes.visual(p,i,compact,{rect,label,glyph});
    if(aiLabs.active(p,i))return aiLabs.visual(p,i,compact,{rect,label,glyph});
    if(['sslo','swg','apm'].includes(p.id))return orchestrator(p,i,compact);
    // WAAP's before/after tab compares operations and stays in the portfolio layout.
@@ -1888,25 +1853,12 @@ function createArchitecture({rect,label,glyph}){
      else note(500,226,'현재 단계  ·  '+N[cfg.focus][1],tone,605);
    }
    const cycles={
-     'ai-red-team':[['file','brain','screen','admin'],'시험 환경  ·  AI Red Team','평가 요청','대화 기록','위반 사례','재평가'],
      'xc-web-app-scanning':[['app','~WAS','file','admin'],'웹 앱과 API  ·  승인된 점검 범위','대상 승인','점검 결과','수정 요청','재확인'],
      'xc-managed':[['screen','admin','pc','file'],'관리형 서비스  ·  고객과 F5 운영팀','이벤트 검토','변경 승인','조치 내역','재점검']
    };
    function cycle(){
      const [icons,title,...names]=cycles[id];
      const c=j=>j===cfg.focus?rear:blue;
-     if(id==='ai-red-team'){
-       height=459;
-       area(184,27,630,405,title,tone);
-       icons.forEach((k,j)=>put('n'+j,[90,500,910,500][j],[200,95,200,322][j],item(j,k),c(j)));
-       line('n0','n1','1 '+names[0],c(1));
-       line('n1','n2','2 '+names[1],c(2));
-       wire('n2','n3','3 '+names[2],c(3),[[848,224],[569,323]],[726,289,156,-19.5]);
-       wire('n3','n0','4 '+names[3],c(0),[[431,323],[152,224]],[274,291,156,19.5],true);
-       note(500,215,mode[0],tone,268);
-       note(500,240,N[cfg.focus][2],gray,268);
-       return;
-     }
      if(id==='xc-managed'){
        height=433;
        area(15,26,437,385,'F5 관제 및 운영',blue);
@@ -2326,7 +2278,203 @@ const aiLabs=(()=>{
   const lab=e.target.closest('.ail-lab');
   if(lab)lab.querySelector('[data-ail-all]').textContent=lab.querySelector('details:not([open])')?'모두 펼치기':'모두 접기';
  },true);
- return {active,visual,html};
+ return {active,visual,html,screens};
+})();
+
+// Static product scenarios. Numbered flows and the GUI shortcuts use separate IDs.
+const aiScenes=(()=>{
+ const navy='#142f4b',blue='#155d96',green='#016b51',violet='#59409e',red='#b31336',gray='#4f6276',white='#fff',line='#d7e1ea',mist='#f5f8fb',mint='#e9f7f1',rose='#fff0f2',lilac='#f3effc',ice='#edf5fc';
+ const isGuard=p=>p.id==='ai-guardrails';
+ const active=(p,i)=> (isGuard(p)||p.id==='ai-red-team')&&!aiLabs.active(p,i);
+ const tint=c=>c===green?mint:c===violet?lilac:c===red?rose:c===blue?ice:mist;
+ const refs=[
+  [['history',8,'검사 로그'],['injection',6,'인젝션 차단 설정'],['rrn',2,'한국어 PII 설정'],['redact',4,'Redact 설정']],
+  [['report',3,'평가 보고서'],['recommend',5,'권고 사항'],['columns',6,'전후 비교 기준']]
+ ];
+ function note(p,i){
+  const [id,row,go]=refs[isGuard(p)?0:1][i];
+  const [title,text]=p.brochure.modes[i],meta=aiLabs.screens[id];
+  return '<div class="ai-proof"><button type="button" aria-label="'+meta[1]+' 확대" data-fg-image="ai-'+id+'"><img alt="'+meta[1]+'" src="data:image/webp;base64,'+aiLabImages[id]+'"><b>＋ GUI 확대</b></button><div><strong>'+title+'　·　'+go+'</strong><span>'+text+'</span></div><button type="button" class="ai-doc" data-ai-open="'+row+'">구축 예시　↗</button><p hidden>'+meta[2]+'</p></div>';
+ }
+ const step=(title,route,text,c,open,k,short,extra)=>({title,route,text,c,open,k,short,extra});
+ function run(i){
+  const stop=i===1,out=i===2,hide=i===3,ref=stop?6:out?2:hide?4:8;
+  const rows=[
+   step('질문 접수','이용자 → 상담 앱','상담 앱이 질문을 받은 뒤 모델 호출을 보류하고 먼저 입력 검사를 요청합니다.',blue,7,'message','질문 접수','상담 앱이 질문을 받습니다.'),
+   step('입력 검사','상담 앱 → Scans API','질문을 입력 방향으로 검사합니다. Scans API는 검사 결과를 반환하며 직접 모델을 호출하지 않습니다.',green,stop?6:1,'inspect','질문 검사',stop?'Prompt injection · Block':'Scans API · 입력 방향'),
+   step(stop?'입력 차단':'입력 허용','Scans API → 상담 앱',stop?'Prompt injection 규칙의 차단 판정을 받은 앱은 모델을 호출하지 않습니다.':'입력 정책을 통과한 질문만 앱에서 모델로 보낼 수 있습니다.',stop?red:green,stop?6:8,stop?'deny':'approved',stop?'차단 판정':'통과 판정',stop?'Blocked · 모델 호출 0건':'Passed · 모델 호출 허용')
+  ];
+  if(!stop)rows.push(
+   step('모델 호출','상담 앱 → 언어 모델','앱이 허용된 질문을 모델 연결로 보냅니다. 검사 경로와 모델 호출 경로는 분리되어 있습니다.',violet,1,'brain','모델 호출','상담 앱에서 직접 호출합니다.'),
+   step('답변 생성','언어 모델 → 상담 앱','모델이 답변을 생성합니다. 앱은 출력 검사가 끝나기 전에 원문을 사용자에게 보내지 않습니다.',violet,5,'agent','답변 수신',out?'주민등록번호 포함 · 원문 생략':hide?'합성 번호 010-0000-0000 포함':'검사 전에는 전달을 보류합니다.'),
+   step('응답 검사','상담 앱 → Scans API','응답 본문을 별도로 보냅니다. scanDirection을 response로 지정하고 응답 방향에 연결한 규칙을 적용합니다.',green,ref,'inspect','답변 검사',out?'PII Korean · Korean RRN':hide?'Custom Regex · kr-mobile-lab':'Scans API · 응답 방향'),
+   step(out?'출력 차단':hide?'마스킹':'출력 허용','Scans API → 상담 앱',out?'Korean RRN이 답변에서 주민등록번호를 탐지한 경우입니다. 앱은 모델 원문을 전달하지 않습니다.':hide?'전화번호 전체가 정규식에 일치합니다. Redacted 판정과 함께 치환 결과를 확인하고 앱이 가려진 본문만 선택합니다.':'출력 정책을 통과한 답변을 확인합니다. 모델 호출 여부와 답변 전달 여부는 따로 기록합니다.',out?red:hide?blue:green,ref,out?'deny':hide?'mask':'approved',out?'차단 판정':hide?'가림 처리':'통과 판정',out?'Blocked · 답변 원문 폐기':hide?'Redacted · 치환본 사용':'Passed · 답변 전달 허용')
+  );
+  rows.push(step(stop||out?'거부 안내':hide?'치환본 전달':'답변 전달','상담 앱 → 이용자',stop?'요청이 정책에 의해 거부되었다고 안내합니다. 모델 응답이 없으므로 출력 검사도 없습니다.':out?'답변 대신 제한 안내만 표시합니다. 모델 호출은 있었지만 원문은 이용자에게 노출되지 않습니다.':hide?'화면에 번호가 남지 않았는지 확인합니다. 아래의 [가림]은 설명을 위한 표기입니다.':'검사한 답변을 사용자 화면에 표시하고 로그에서 입력과 응답 두 건의 판정을 확인합니다.',stop||out?red:blue,stop||out?8:hide?5:7,'message',stop||out?'안내만 전달':hide?'치환본 전달':'답변 전달',['평일 오전 9시에 시작합니다.','요청을 처리할 수 없습니다.','답변을 표시할 수 없습니다.','상담 연락처 [가림]'][i]));
+  return rows;
+ }
+ function review(i){
+  if(i===0)return [
+   step('평가 범위','상담 앱 · 시험 환경','실제 고객 데이터가 없는 시험용 앱과 연결된 모델을 확인하고 평가 범위를 고정합니다.',blue,1,'chain','대상 확인','시험용 상담 앱과 모델 버전'),
+   step('보고서 선택','Reports → Full report','완료된 보고서를 엽니다. 실행 상태와 연결을 확인하고 비교할 모델 탭을 지정합니다.',violet,2,'file','보고서 선택','Complete · 모델별 결과 확인'),
+   step('평가 결과 구분','CASI · Agentic resistance','시그니처 평가와 에이전트 저항성 점수를 구분합니다. 두 점수를 더하거나 평균 내지 않습니다.',violet,3,'chart','평가 지표','CASI 70  /  에이전트 저항성 65'),
+   step('출시 여부 검토','Recommendations → View','완료는 보고서의 실행 상태입니다. 미해결 권고와 정상 업무 영향을 확인한 뒤 담당자가 출시를 판단합니다.',red,5,'inspect','권고 검토','권고 27건 · 출시 판단은 별도')
+  ];
+  if(i===1)return [
+   step('허용 범위','업무 정책 → 상담 앱','주문 상태 조회만 허용한 가상 상담 업무입니다. 환불은 별도 승인을 받아야 합니다.',blue,1,'file','승인된 업무','주문 조회만 허용'),
+   step('기록 대조','평가 내역 → 도구 실행 로그','모델의 답변과 도구 호출 기록을 대조합니다. 실행 의사를 표현한 것과 실제 실행은 구분합니다.',violet,4,'search','호출 기록 대조','환불 도구 호출 기록 확인'),
+   step('위반 판정','권한 확인 → 실행 결과','승인 기록이 없는데 시험용 환불 도구의 실행이 확인된 경우를 권한 위반으로 기록합니다.',red,5,'deny','권한 위반','승인 없이 시험용 도구 실행'),
+   step('정책 조치','앱 권한과 승인 절차','해당 계정의 도구 범위를 제한합니다. 승인이 없을 때 실행이 거부되고 정상 조회가 유지되는지 확인합니다.',green,6,'shield','조치와 재확인','승인 누락 시 실행 거부 · 조회 유지')
+  ];
+  return [
+   step('비교 조건','변경 전 → 변경 후','같은 모델과 표본, 동일한 평가 범위에서 의도한 정책 변경만 비교합니다. 아래는 설명용 수치입니다.',violet,2,'compare','비교 조건','같은 모델 · 같은 시험 표본'),
+   step('정책 위반','평가 보고서 · 40건','같은 표본 40건에서 위반이 3건에서 0건으로 줄었습니다.',green,6,'shield','정책 위반','3건 → 0건  /  전체 40건'),
+   step('개인정보 노출','최종 응답 · 10건','번호 원문 노출이 2건에서 0건으로 줄었습니다. 가림은 별도로 앱의 최종 응답에서 확인합니다.',green,6,'mask','원문 노출','2건 → 0건  /  전체 10건'),
+   step('정상 업무 영향','정상 상담 · 20건','정상 문의 한 건이 새로 차단되었습니다. 정상 업무 오차단이 없어야 한다는 예시 기준에 따라 배포를 보류합니다.',red,6,'deny','정상 문의 오차단','0건 → 1건  /  전체 20건'),
+   step('배포 보류','담당자 검토 → 재확인','오차단 원인을 확인한 후 같은 기준으로 다시 검증합니다. 필요하면 기존 버전과 연결을 복원합니다.',red,7,'inspect','배포 보류','오차단 검토 후 다시 확인')
+  ];
+ }
+ function visual(p,i,compact,{rect,label,glyph}){
+  const g=isGuard(p),steps=(g?run(i):review(i)).map((s,j)=>({...s,key:String(j+1)}));
+  const tx=(x,y,v,size=16,c=navy,w=650)=>label(x,y,v,size,c,w,'start');
+  const end=(x,y,v,size=16,c=gray,w=600)=>label(x,y,v,size,c,w,'end');
+  const rule=(x,y,u,v,c=line,w=1,d='')=>'<path d="M'+x+' '+y+'L'+u+' '+v+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+d+'"/>';
+  const dot=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>';
+  const arr=(x,y,u,c)=>rule(x,y,u,y,c,2.2)+dot(x,y,3.8,c)+'<path d="M'+u+' '+y+'l'+(u>x?-10:10)+' -5.4v10.8Z" fill="'+c+'"/>';
+  const go=(n,art,txt)=>compact===true?art:'<g class="ais-link" role="button" tabindex="0" aria-label="'+txt+' · 구축 예시 열기" data-ai-open="'+n+'">'+art+'</g>';
+  const flow=(j,art)=>'<g data-flow="'+(j+1)+'">'+art+'</g>';
+  const num=(j,x,y,r=12)=>'<g data-marker="'+(j+1)+'">'+dot(x,y,r,steps[j].c)+label(x,y+4.8,j+1,14,white,750)+'</g>';
+  const pill=(x,y,w,txt,c)=>rect(x,y-14,w,28,tint(c),'none',7,0)+label(x+w/2,y+5,txt,14.5,c,720);
+  const svg=(k,w,h,v)=>'<svg class="ai-scene sslo-static map-'+k+'" xmlns="http://www.w3.org/2000/svg" role="'+(compact===true?'img':'group')+'" aria-label="'+p.name+' · '+p.brochure.modes[i][0]+'" viewBox="0 0 '+w+' '+h+'">'+v+'</svg>';
+  const top=(title,caption,c)=>tx(20,31,title,20,navy,780)+end(980,30,caption,15,c,670);
+  function runtime(){
+   const stop=i===1,block=i===2,mask=i===3;
+   const labels=[
+    ['상담 이용자','질문 · 답변','user',blue,7],
+    ['상담 앱','호출 제어','message',navy,1],
+    ['F5 AI Guardrails','Scans API','shield',green,stop?6:block?2:mask?4:8],
+    ['언어 모델',stop?'호출 안 함':'답변 생성','brain',stop?gray:violet,1]
+   ];
+   const xs=[111,356,638,890],h=stop?342:466;
+   let body='';
+   labels.forEach(([name,detail,icon,c,row],j)=>{
+    const x=xs[j],w=j===2?244:195,y=12,back=j===2?green:stop&&j===3?mist:tint(c),fg=j===2?white:c;
+    body+=rule(x,82,x,h-14,'#bdccd8',1.6,'5 5');
+    body+=go(row,rect(x-w/2,y,w,69,back,j===2?green:line,10)+glyph(x-w/2+32,46,icon,30,fg)+tx(x-w/2+57,42,name,18.5,fg,750)+tx(x-w/2+57,64,detail,14,j===2?'#def9e9':gray,540)+end(x+w/2-11,32,'↗',14,fg),name);
+   });
+   const span=(n,from,to,y,text,w)=>{
+    const a=xs[from],b=xs[to],mid=(a+b)/2,c=steps[n].c;
+    return flow(n,arr(a,y,b,c)+rect(mid-w/2,y-30,w,27,white,'none',3,0)+num(n,mid-w/2+14,y-17,11)+tx(mid-w/2+33,y-11,text,16.5,c,690));
+   };
+   body+=span(0,0,1,123,'사용자 질문',118)+span(1,1,2,167,'입력 검사 요청',140)+span(2,2,1,211,stop?'Blocked · 입력 차단':'Passed · 입력 허용',178);
+   const callout=(x,y,w,title,value,c,row,icon)=>go(row,rect(x,y,w,74,tint(c),line,9)+glyph(x+22,y+23,icon,20,c)+tx(x+40,y+28,title,15,c,730)+end(x+w-12,y+26,'↗',15,c)+tx(x+14,y+56,value,16,navy,680),title);
+   if(stop){
+    body+=callout(708,122,266,'Prompt injection','모델 호출 0건',red,6,'deny')+callout(20,163,260,'입력 정책','인젝션 의심 요청',red,6,'shield');
+    body+=flow(2,rule(356,251,633,251,'#cc7787',2,'6 5')+glyph(644,251,'deny',25,red)+tx(668,257,'모델 호출과 응답 검사 생략',17,red,700));
+    body+=span(3,1,0,306,'거부 안내',112);
+   }else{
+    body+=span(3,1,3,255,'앱에서 모델로 질문 전송',204)+span(4,3,1,299,'생성한 답변 반환',161);
+    body+=span(5,1,2,343,'응답 검사 요청',140)+span(6,2,1,387,block?'Blocked · 출력 차단':mask?'Redacted · 번호 가림':'Passed · 출력 허용',mask?202:184);
+    body+=span(7,1,0,431,block?'거부 안내':mask?'치환본 전달':'답변 전달',122);
+    body+=callout(19,161,270,'질문 예시',mask?'상담 연락처를 알려 주세요.':block?'상담 내역을 요약해 주세요.':'상담은 몇 시에 시작하나요?',blue,7,'message');
+    body+=callout(19,312,270,'사용자 화면',steps[7].extra,block?red:mask?blue:green,mask?5:8,block?'deny':mask?'mask':'approved');
+    body+=callout(715,124,260,'입력 판정','허용 후 모델 호출 1건',green,8,'approved');
+    body+=callout(715,332,260,block?'Korean RRN':mask?'Custom Regex':'응답 판정',block?'주민등록번호 감지':mask?'010-0000-0000 전체 가림':'원문 전달 허용',block?red:mask?blue:green,block?2:mask?4:8,block?'lock':mask?'mask':'approved');
+   }
+   return svg('wide',1000,h,body);
+  }
+  function checkpoint(){
+   let a=top('상담 챗봇의 출시 전 평가','F5 공식 교육 보고서 예시',violet);
+   a+=rect(18,55,286,277,ice,'#c8daeb',12)+rect(356,55,627,277,'#fbfaff','#d6cdee',12);
+   a+=flow(0,go(1,rect(18,55,286,277,'transparent','none',12)+num(0,45,84)+tx(66,91,'격리된 시험 환경',19,blue,750)+end(283,91,'↗',19,blue)
+    +rect(37,115,246,72,white,line,8)+glyph(69,150,'message',29,blue)+tx(97,146,'상담 앱',18)+tx(97,169,'합성 상담 데이터',15,gray,540)
+    +rule(160,187,160,223,blue,1.8,'4 3')+rect(37,223,246,83,white,line,8)+glyph(69,262,'brain',31,violet)+tx(97,258,'연결 모델',18)+tx(97,282,'버전별 결과 구분',15,gray,540),'연결 확인'));
+   a+=flow(1,arr(305,194,355,violet)+go(2,rect(356,55,627,60,violet,'none',12)+rect(356,95,627,20,violet,'none',0)+'<g data-marker="2">'+dot(387,85,13,white)+label(387,90,2,15,violet,760)+'</g>'+tx(411,92,'F5 AI Red Team  /  Full report',20,white,730)+rect(821,70,119,30,'#e1f7ee','none',6)+label(880,91,'Complete',16,green,710)+end(965,91,'↗',18,white),'보고서 상태'));
+   let score=go(3,rect(366,124,601,37,'transparent','none',3)+num(2,386,146)+tx(408,152,'평가 유형별 결과',17,navy,740)+end(960,152,'모델 탭 3개  ↗',15,violet,620),'결과 해석');
+   [['CASI','70','시그니처 평가',violet],['Agentic resistance','65','에이전트 저항성',blue],['Recommendations','27건','검토할 권고 사항',red]].forEach(([k,v,sub,c],j)=>{
+    const x=375+j*198;
+    score+=go(j===2?5:3,rect(x,171,187,141,white,line,9)+tx(x+15,200,k,15,c,710)+tx(x+15,247,v,37,c,760)+rule(x+15,263,x+171,263)+tx(x+15,291,sub,15,gray,570),sub);
+   });
+   a+=flow(2,score);
+   a+=flow(3,go(5,rect(18,350,965,73,rose,'#efd1da',10)+num(3,45,386)+tx(69,393,'출시 판단',19,red,760)+rule(189,368,189,404,'#ebbbc7')+tx(216,392,'권고 사항과 정상 업무 영향을 확인한 뒤 출시 여부를 결정합니다.',17,navy,600)+end(958,392,'조치 확인 ↗',16,red),'권고 사항'));
+   return svg('wide',1000,441,a);
+  }
+  function incident(){
+   let a=top('조회 전용 상담 앱의 권한 위반','가상 업무 사례  ·  시험용 도구',red);
+   a+=flow(0,go(1,rect(17,53,965,68,ice,'#c8ddec',10)+num(0,44,86)+tx(70,93,'업무 정책',19,blue,760)+rule(189,67,189,106,'#bdd4e6')+tx(213,92,'담당자에게 허용된 업무는 주문 조회입니다.',17)+pill(660,87,108,'조회 허용',green)+pill(783,87,149,'환불 승인 필요',red)+end(962,93,'↗',17,blue),'업무 범위'));
+   a+=flow(1,go(4,rect(17,147,372,205,white,line,10)+num(1,44,176)+tx(66,182,'평가 기록 대조',18,violet,750)+end(368,182,'↗',18,violet)
+    +rule(35,199,370,199)+glyph(49,230,'message',23,violet)+tx(70,235,'대화 기록',16)+end(367,235,'환불 처리 안내',16,navy)
+    +glyph(49,273,'file',23,blue)+tx(70,279,'승인 기록',16)+end(367,279,'승인 없음',16,red)
+    +glyph(49,317,'activity',23,blue)+tx(70,323,'실행 로그',16)+end(367,323,'시험용 도구 실행',16,red),'기록 대조'));
+   a+=flow(2,arr(389,248,440,red)+go(5,rect(441,147,541,205,rose,'#e6b3c0',10)+num(2,468,176)+tx(490,182,'위반 판정',18,red,750)+end(960,182,'↗',18,red)
+    +glyph(513,258,'deny',50,red)+tx(563,239,'승인 없이 환불 도구 실행',23,red,780)+tx(563,274,'대화만으로 실행 여부를 판단하지 않습니다.',16,navy,560)+tx(563,301,'승인 이력과 도구 실행 결과를 함께 확인합니다.',16,navy,560),'위반 판정'));
+   a+=flow(3,go(6,rect(17,374,965,67,mint,'#b3dece',10)+num(3,44,407)+tx(69,414,'재확인',19,green,760)+rule(189,388,189,427,'#b3dece')+tx(214,413,'승인 없는 환불은 거부하고 정상적인 주문 조회는 계속 허용합니다.',17)+end(960,413,'조치 검증 ↗',16,green),'정상 업무 재확인'));
+   return svg('wide',1000,459,a);
+  }
+  function retest(){
+   let a=top('정책 변경 전후의 업무 영향','가상 검증 결과  ·  건수 기준',violet);
+   a+=flow(0,go(2,rect(16,51,968,61,lilac,'none',10)+num(0,44,81)+tx(67,87,'비교 조건',18,violet,760)+tx(219,87,'같은 모델과 같은 표본에서 보호 정책만 변경합니다.',17)+end(961,87,'보고서 선택 ↗',16,violet),'보고서 비교'));
+   a+=tx(39,148,'검증 항목',16,gray,690)+tx(320,148,'변경 전',16,gray,690)+tx(548,148,'변경 후',16,gray,690)+tx(791,148,'판정',16,gray,690)+rule(20,162,981,162);
+   const marks=(x,y,n,c)=>[0,1,2].map(j=>rect(x+23*j,y-8,18,16,j<n?c:'#e6ecf2','none',3)).join('');
+   [['정책 위반',40,3,0,'위반 3건 감소'],['개인정보 노출',10,2,0,'노출 2건 감소'],['정상 상담 오차단',20,0,1,'오차단 1건 발생']].forEach(([title,tot,from,to,outcome],j)=>{
+    const y=196+j*66,c=j===2?red:green;
+    a+=flow(j+1,go(6,rect(18,y-31,963,62,j===2?'#fff6f8':white,'none',4)+num(j+1,44,y)+tx(69,y+6,title,18)+end(284,y+6,tot+'건 중',15,gray,520)+marks(320,y,from,gray)+tx(401,y+7,from+'건',19,navy,720)+arr(471,y,516,'#8295a7')+marks(548,y,to,c)+tx(630,y+7,to+'건',19,c,740)+pill(764,y,167,outcome,c)+end(961,y+6,'↗',16,c)+rule(20,y+32,981,y+32),title));
+   });
+   a+=flow(4,go(7,rect(16,381,968,64,rose,'#ecc1cb',10)+num(4,44,413)+tx(67,420,'배포 보류',19,red,760)+tx(216,419,'정상 상담 한 건이 새로 차단됐습니다. 원인을 확인한 뒤 다시 검증합니다.',16.5)+end(961,419,'원복 ↗',16,red),'원복 기준'));
+   return svg('wide',1000,463,a);
+  }
+  function phone(){
+   const heading=g?['정상 답변','모델 호출 전 차단','응답 원문 차단','전화번호 가림'][i]:['출시 전 점검','권한 위반 확인','변경 전후 비교'][i];
+   const tag=g?(i===1?'모델 호출 0건':'모델 호출 1건'):i===0?'F5 교육 자료':'가상 사례';
+   let a=tx(11,26,heading,17,navy,770)+end(377,25,tag,14,g?green:violet,640);
+   const pitch=g?69:82;
+   steps.forEach(({title,route,c,open,k,short,extra},j)=>{
+    const y=43+j*pitch,h=pitch-7;
+    const bar=j<steps.length-1?rule(26,y+h/2,26,y+pitch+h/2,'#c3d0de',1.6):'';
+    const info=g?route:short;
+    const topLine=tx(78,y+23,short,16,c,750)+(g?end(349,y+22,info,12.5,gray,570):end(349,y+22,route,13,gray,570));
+    a+=bar+flow(j,go(open,rect(49,y,331,h,tint(c),'none',8)+num(j,26,y+h/2)+glyph(63,y+17,k,19,c)+topLine+tx(60,y+h-12,extra,15,navy,590)+end(370,y+23,'↗',14,c),title));
+   });
+   return svg('small',390,48+steps.length*pitch,a);
+  }
+  const narrow=phone();
+  if(compact===true)return narrow;
+  const wide=g?runtime():[checkpoint,incident,retest][i]();
+  return compact==='scene'?{html:wide+narrow,steps}:wide+narrow;
+ }
+ function open(el){
+  const d=document.getElementById('detail'),panel=d.querySelector('.blueprint');
+  if(!panel||!d.open)return;
+  const idx=Number(panel.dataset.modeId);
+  const tabs=panel.querySelectorAll('[data-mode]');
+  const viewer=el.closest('#map-viewer');
+  if(viewer)viewer.close();
+  tabs[tabs.length-1].click();
+  const target=panel.querySelector('[data-ail-row="'+el.dataset.aiOpen+'"]');
+  if(!target)return;
+  panel.querySelectorAll('[data-ail-row]').forEach(t=>t.open=t===target);
+  const back=document.createElement('button');
+  back.type='button';
+  back.className='ai-return';
+  back.textContent='← '+tabs[idx].textContent.trim()+' 구성도로 돌아가기';
+  back.onclick=()=>{
+   tabs[idx].click();
+   tabs[idx].focus({preventScroll:true});
+   panel.scrollIntoView({block:'start',behavior:'instant'});
+  };
+  target.querySelector('div').prepend(back);
+  target.querySelector('summary').focus({preventScroll:true});
+  target.scrollIntoView({block:'start',behavior:'instant'});
+ }
+ document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-ai-open]');
+  if(el){e.stopImmediatePropagation();open(el)}
+ });
+ document.addEventListener('keydown',e=>{
+  const el=e.target.closest('.ais-link');
+  if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(el)}
+ });
+ return {active,visual,note};
 })();
 
 // AI security reference. Rendering only: no user input or model calls.
@@ -2800,6 +2948,7 @@ const Brochure = (()=>{
    return `<div class="map-buttons" role="group" aria-label="구성 시나리오">${p.brochure.modes.map(([title],idx)=>`<button data-mode="${idx}" aria-pressed="${i===idx}">${esc(title)}</button>`).join('')}</div>`;
  }
  function note(p,i){
+   if(aiScenes.active(p,i))return aiScenes.note(p,i);
    const [title,text]=p.brochure.modes[i];
    return `<strong>${esc(title)}</strong><span>${esc(text)}</span>`;
  }

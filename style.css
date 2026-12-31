@@ -1416,6 +1416,38 @@ dialog.vpe-dialog.vpe-wide[open]{width:min(1200px,96vw)}
  .ail-end{display:grid}
 }
 
+/* Scenario figures, evidence thumbnail and contextual return. */
+.ai-scene .ais-link{cursor:pointer;outline:none}
+.ai-scene .ais-link:is(:focus-visible,:hover)>rect:first-of-type{stroke:#176bb1;stroke-width:2.8}
+.blueprint:has(.ai-scene){scroll-margin-top:68px}
+.ai-proof{display:grid;grid-template-columns:143px minmax(0,1fr) auto;gap:16px;align-items:center;width:100%}
+.ai-proof button{font:inherit;cursor:pointer;padding:0}
+.ai-proof [data-fg-image]{position:relative;border:none;border-radius:6px;overflow:hidden;background:#101b31;cursor:zoom-in}
+.ai-proof img{display:block;width:100%;height:77px;object-fit:contain}
+.ai-proof b{position:absolute;inset:auto 0 0;background:#0a1528cc;color:white;font-size:12px;padding:2px}
+.ai-proof strong{display:block;margin-bottom:4px}
+.ai-proof .ai-doc,.ai-return{font-size:13px;font-weight:700;white-space:nowrap;color:var(--tone,#185187);background:#fff;border:1px solid #c8d6e3;padding:8px 11px;border-radius:7px;cursor:pointer}
+.ai-return{display:block;margin:0 0 13px}
+.ai-proof .ai-doc:hover,.ai-return:hover{border-color:currentColor}
+#map-viewer .ai-proof{font-size:14px}
+@media(max-width:720px){
+ .ai-proof{grid-template-columns:108px minmax(0,1fr);gap:10px}
+ .ai-proof>div{grid-column:1/-1;grid-row:1}
+ .ai-proof img{height:60px}
+ .ai-proof .ai-doc{justify-self:end}
+ #map-viewer .ai-proof>button{display:none}
+}
+@media print{
+ .ai-proof{display:block}
+ .ai-proof>button,.ai-return{display:none}
+ .ai-proof strong{display:inline;margin-right:5px}
+}
+
+@media screen and (max-width:620px){
+ #detail .blueprint:has(.ai-scene,.ail-map) .blueprint-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+ #detail .blueprint:has(.ai-scene,.ail-map) .map-buttons button:nth-child(5){grid-column:1/-1}
+}
+
 /* Six header tools stay together. Leave space for comparison and saved counts. */
 .header .bar{max-width:1760px;width:94%;gap:20px}
 .header .hub-tools{gap:14px}
