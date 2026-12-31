@@ -1263,6 +1263,8 @@ dialog.fg-lightbox[open]{display:flex;flex-direction:column;max-width:96vw;width
 .fg-lightbox p{margin:0;padding:12px 16px;border-top:1px solid #d8e3ec;font-size:14px;line-height:1.5}
 @media(max-width:600px){.fg-pair>div{grid-template-columns:1fr}.fg-lightbox header{flex-wrap:wrap}.fg-lightbox header strong{width:100%}.fg-shot figcaption{flex-wrap:wrap}.fg-shot button{padding:5px}}
 
+.swg-install details.sw-ex{margin:18px 0;border:1px solid #b6ccdf;border-radius:10px;padding:0 14px;overflow-wrap:anywhere}.swg-install .sw-ex>summary{color:#104e80}.swg-install .sw-ex>summary b{background:#12548c;color:white;border-radius:5px;padding:3px 8px;white-space:nowrap}.swg-install .sw-ex details:not([open])>summary:after{content:'+'}.swg-install .sw-ex td{overflow-wrap:anywhere;white-space:normal}
+
 /* Six header tools stay together. Leave space for comparison and saved counts. */
 .header .bar{max-width:1760px;width:94%;gap:20px}
 .header .hub-tools{gap:14px}
