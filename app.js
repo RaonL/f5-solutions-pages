@@ -3090,7 +3090,7 @@ const hubGroups=[
 ];
 const hubDocs=[],hubNav=$('hubNav'),hubSmall=matchMedia('(max-width:1090px)');
 function hubGroup([id,label,cols]){
- return `<div class="hubGroup"><button type="button" aria-expanded="false" aria-controls="panel-${id}" id="open-${id}">${label}${id==='comparisons'?'<span class="badge" id="compare-count" hidden></span>':''}${icon('down')}</button><div hidden class="hubPanel" id="panel-${id}" style="--cols:${cols.length}">${cols.map(([name,links])=>`<div><strong>${name}</strong>${links.map(([url,title,desc,img,cls='',tpl])=>{
+ return `<div class="hubGroup"><button type="button" aria-expanded="false" aria-controls="panel-${id}" id="open-${id}"><span class="hubLabel">${label}</span>${id==='comparisons'?'<span class="badge" id="compare-count" hidden></span>':''}${icon('down')}</button><div hidden class="hubPanel" id="panel-${id}" style="--cols:${cols.length}">${cols.map(([name,links])=>`<div><strong>${name}</strong>${links.map(([url,title,desc,img,cls='',tpl])=>{
  const out=url.startsWith('https:'),href=out?url:'#'+url;
  const badge=url==='xc-packages'?'NEW':url==='api-compare'?'UPDATE':'';
  const chapters=tpl?Array.from($(tpl).content.querySelectorAll('[data-chapter]'),(node,i)=>({
@@ -3100,7 +3100,7 @@ function hubGroup([id,label,cols]){
  return `<a class="${cls}" href="${href}" ${out?'target="_blank" rel="noopener"':''}>${icon(img)}<span><b>${title}${out?icon('outside'):''}${badge&&Date.now()<Date.UTC(2027,0,31)?'<em>'+badge+'</em>':''}</b><small>${desc}</small></span></a>`;
  }).join('')}</div>`).join('')}</div></div>`;
 }
-hubNav.innerHTML='<a data-page="explore" href="#explore">솔루션 탐색</a>'+hubGroup(hubGroups[0])+hubGroup(hubGroups[1])+'<a data-page="cases" href="#cases">도입 시나리오</a>'+hubGroup(hubGroups[2]);
+hubNav.innerHTML='<a data-page="explore" href="#explore"><span class="hubLabel">솔루션 탐색</span></a>'+hubGroup(hubGroups[0])+hubGroup(hubGroups[1])+'<a data-page="cases" href="#cases"><span class="hubLabel">도입 시나리오</span></a>'+hubGroup(hubGroups[2]);
 const hubStored=read('guides',[]);
 let hubSaved=Array.isArray(hubStored)?[...new Set(hubStored.filter(k=>hubDocs.some(d=>!d.out&&d.url===k)))]:[];
 let hubTimer,hubClicked;

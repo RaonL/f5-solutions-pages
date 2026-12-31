@@ -818,6 +818,12 @@ td:last-child{border-right:none}tr:last-child>*{border-bottom:none}.compare-item
 @media(min-width:1091px){.header .bar .favorites{font-size:16px}}
 @media(min-width:1091px) and (max-width:1240px){#hubNav>a,#hubNav button{font-size:16px}#hubNav{gap:16px}.header .bar{gap:14px}}
 
+/* Identical text metrics for the five primary links and disclosure buttons. */
+#hubNav{--hub-label-size:18px}
+#hubNav .hubLabel{display:block;font:700 var(--hub-label-size)/1.5 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.02em;white-space:nowrap}
+@media(min-width:1091px) and (max-width:1240px){#hubNav{--hub-label-size:16px}}
+@media(max-width:1090px){#hubNav{--hub-label-size:17px}}
+
 /* Screen and print styles for product-specific solution briefs */
 [data-product=sslo],[data-product=ltm]{--tone:#bd1232;--tint:#fff3f4;--stroke:#edcbd1;--strong:#97112c}
 [data-product=ai-guardrails]{--tone:#006c34;--tint:#eff9f2;--stroke:#bedfca;--strong:#005124}
