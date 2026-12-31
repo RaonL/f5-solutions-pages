@@ -2142,6 +2142,36 @@ const Brochure = (()=>{
    steps.map(([title,path,body,pics,note],i)=>'<details'+(i?'':' open')+'><summary><b>0'+(i+1)+'</b>'+title+'</summary><div><strong>'+path+'</strong><p>'+body+'</p>'+pics+'<p class="fg-check">'+note+'</p></div></details>').join('')+
    '<p><a href="'+"https://techdocs.f5.com/en-us/bigip-15-1-0/big-ip-access-policy-manager-secure-web-gateway/configuring-url-categories-and-filters.html"+'" target="_blank" rel="noopener">F5 · URL 카테고리와 필터 ↗</a>　<a href="https://techdocs.f5.com/en-us/bigip-15-0-0/big-ip-access-policy-manager-visual-policy-editor/per-request-policy-item-reference/about-per-request-classification-items/about-category-lookup.html" target="_blank" rel="noopener">F5 · Category Lookup ↗</a></p></div></details>';
  }
+ function groupPolicyMap(){
+   const ink='#203953',ok='#087452',bad='#b4213e',wire='#455d74';
+   const text=(x,y,t,c=ink,s=16,w=600,anchor='middle')=>'<text x="'+x+'" y="'+y+'" fill="'+c+'" text-anchor="'+anchor+'" font-size="'+s+'" font-weight="'+w+'">'+t+'</text>';
+   const box=(x,y,w,h,bg,stroke='none',r=5)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+bg+'" stroke="'+stroke+'" stroke-width="1.5"/>';
+   const line=(d,c=wire)=>'<path d="'+d+'" stroke="'+c+'" stroke-width="2" fill="none" marker-end="url(#'+(c===bad?'fail':'next')+')"/>';
+   const node=(x,y,w,a,b)=>box(x,y-30,w,60,'white','#788da3',3)+text(x+w/2,y-3,a,ink,17,700)+text(x+w/2,y+18,b,'#4b647d',15,500);
+   const plus=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="8" fill="white" stroke="#647c98"/>'+text(x,y+5,'+','#38567c',16);
+   const end=(x,y,yes=false)=>'<path d="M'+x+' '+(y-17)+'h77l14 17-14 17h-77Z" fill="'+(yes?'#c3f1ce':'#ffdae0')+'" stroke="'+(yes?ok:bad)+'" stroke-width="1.6"/>'+text(x+40,y+6,yes?'Allow':'Deny',yes?ok:bad,17,700);
+   let v='<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="664" viewBox="0 0 1120 664" font-family="Arial, Malgun Gothic, Apple SD Gothic Neo, sans-serif"><defs>'+
+     ['next','fail'].map((id,i)=>'<marker id="'+id+'" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="'+(i?bad:wire)+'"/></marker>').join('')+'</defs>'+
+     box(0,0,1120,664,'white')+box(0,0,1120,46,'#e5ebf1','none',0)+text(18,29,'Access Policy   /Common/apm-group-psp',ink,19,700,'start')+text(1100,29,'Per-Session Policy     |     Default Ending: Deny',wire,16,500,'end')+
+     text(20,77,'01    공통 인증',ink,18,700,'start')+
+     '<path d="M16 115H73L88 133L73 151H16Z" fill="#dcf5d6" stroke="#489253"/>'+text(47,139,'Start',ok)+
+     line('M88 133H120')+node(120,133,135,'Logon Page','계정 입력')+line('M255 133H300')+plus(277,133)+
+     node(300,133,130,'AD Auth','암호 검증')+line('M430 133H510')+plus(470,133)+text(470,116,'성공',ok)+
+     node(510,133,140,'AD Query','memberOf')+line('M650 133H732')+plus(691,133)+text(691,116,'조회 성공',ok,15)+
+     node(732,133,142,'MFA Prompt','OTP 입력')+line('M874 133H926')+plus(900,133)+node(926,133,166,'RADIUS Auth','OTP 검증');
+   [[365,'인증 실패'],[580,'조회 실패'],[978,'MFA 실패']].forEach(([x,t])=>{v+=line('M'+x+' 163v56',bad)+text(x-12,195,t,bad,15,600,'end')+end(x-43,220)});
+   v+=line('M1061 163V275H108V424')+text(1080,259,'성공',ok,15)+text(151,316,'02    그룹별 리소스 할당',ink,18,700,'start')+
+     box(204,331,900,92,'#f0f7fd')+box(204,437,900,144,'#eff9f5')+box(204,595,900,56,'#fff3f5')+
+     node(20,454,176,'Group Gate','Empty · 분기')+
+     line('M196 454H220V377H577')+text(376,362,'Partner only  ·  협력사 단독',ink,17)+plus(535,377)+
+     node(577,377,282,'Advanced Resource Assign','납품 포털 + Webtop')+line('M859 377H997')+text(928,362,'포털만 허용',ok)+end(997,377,true)+
+     line('M220 454V501H390')+text(300,469,'Employee only',ink,16)+text(300,489,'직원 단독',ink,15)+
+     node(390,501,123,'Antivirus','백신 검사')+line('M513 501H577')+text(545,487,'통과',ok,15)+node(577,501,282,'Advanced Resource Assign','VPN + Webtop + acl-staff-vpn')+
+     line('M859 501H997')+text(928,486,'VPN 허용',ok)+end(997,501,true)+
+     line('M451 531V555H997',bad)+text(705,576,'검사 실패 또는 결과 없음',bad,15)+end(997,555)+
+     line('M220 501V623H997',bad)+text(595,616,'fallback  ·  중복 가입, 미가입 또는 그룹 정보 누락',bad,16)+end(997,623)+'</svg>';
+   return '<figure class="fg-shot"><figcaption><b>AD 그룹별 전체 VPE 정책</b><span>실습 구성도 · 직접 작성</span></figcaption><button type="button" data-fg-image="group-policy" aria-label="전체 VPE 정책 확대"><img style="width:100%;max-height:none" alt="AD 그룹별 VPE 정책" src="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(v)+'"><span>＋ 전체 정책 확대</span></button><p>협력사와 직원 모두 AD 인증·조회 또는 MFA에 실패하면 Deny입니다. 협력사는 포털만 할당하고 직원은 백신 검사까지 통과해야 VPN을 할당합니다. 빨간 선은 실패 경로이며 같은 Deny 종료점을 여러 곳에 표시했습니다.</p></figure>';
+ }
  function groupGuide(){
    const sources={"0":"clouddocs.f5.com/training/community/iam/html/archived/class33/module1/lab02.html","2":"clouddocs.f5.com/training/community/iam/html/archived/class11/module3/lab02.html","4":"clouddocs.f5.com/training/community/access-solutions/solution2/guide/guide.html","8":"community.f5.com/t/f5-apm-acl-aces-bypassed/10294"};
    const photo=([k,id,t,d])=>figure(['gr'+k+'x'+id,t,d]).replace('F5 교육 자료',k===8?'F5 DevCentral':'F5 교육 자료').replace(/href="https:\/\/github.com\/[^"]+"/,'href="https://'+sources[k]+'"');
@@ -2191,7 +2221,7 @@ const Brochure = (()=>{
      table(['시험 계정','기대 결과','추가 확인'],[['협력사만','납품 포털','VPN 미할당'],['직원만 · 백신 정상','VPN 할당','업무 앱 443 허용, 22 차단'],['직원만 · 백신 실패','Deny','임대 주소 없음'],['두 그룹 모두','Deny','두 리소스 모두 미할당'],['미가입 또는 조회 실패','Deny','기본 허용 없음'],['MFA 실패','Deny','그룹 권한 미부여']])+'직원 단말에서 Test-NetConnection 10.1.20.10 -Port 443과 -Port 22를 각각 실행합니다. 차단은 대상 포트의 서비스가 실제 열려 있는 통제된 시험 환경에서 ACL 로그와 함께 판정합니다.',
      [],'원복은 테스트 세션 종료 → 기존 VIP의 Access·Connectivity·Rewrite 프로파일 복원 → Update → 기존 계정 재시험 순입니다. 공유 중인 객체는 삭제하지 않습니다.']
    ];
-   return '<details class="sw-ex"><summary><b>응용</b>AD 그룹별 접근 정책 · 협력사 포털 / 직원 SSL VPN</summary><div><strong>공통 인증 후 한 가지 권한만 할당</strong><p>AD Auth → AD Query → MFA → Group Gate 순으로 처리합니다. 아래 기본 구축의 단일 직원 경로를 이 분기로 교체합니다.</p>'+
+   return '<details class="sw-ex"><summary><b>응용</b>AD 그룹별 접근 정책 · 협력사 포털 / 직원 SSL VPN</summary><div>'+groupPolicyMap()+'<strong>공통 인증 후 한 가지 권한만 할당</strong><p>AD Auth → AD Query → MFA → Group Gate 순으로 처리합니다. 아래 기본 구축의 단일 직원 경로를 이 분기로 교체합니다.</p>'+
    table(['그룹 판정','추가 검사','할당 결과'],[['협력사만','공통 MFA 통과','Portal Access'],['직원만','MFA + 백신 활성','Network Access + ACL'],['중복 · 미가입','fallback','Deny']])+
    steps.map(([title,path,a,b,pics,note],i)=>'<details'+(i===0?' open':'')+'><summary><b>0'+(i+1)+'</b>'+title+'</summary><div><strong>'+path+'</strong><p>'+a+'</p><div>'+b+'</div>'+pics.map(photo).join('')+'<p class="fg-check">'+note+'</p></div></details>').join('')+
    '<p><a href="https://techdocs.f5.com/kb/en-us/products/big-ip_apm/manuals/product/apm-network-access-12-1-0/2.html" target="_blank" rel="noopener">F5 공식 문서 · ACL 생성과 적용 ↗</a></p></div></details>';
