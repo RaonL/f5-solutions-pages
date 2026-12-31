@@ -9,9 +9,9 @@
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="field.webp?v=adsp-1228" as="image">
-<link rel="stylesheet" href="style.css?v=discovery-13">
+<link rel="stylesheet" href="style.css?v=handoff-14">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<script defer src="app.js?v=discovery-13"></script>
+<script defer src="app.js?v=handoff-14"></script>
 </head>
 <body>
 <a href="#main" class="skip">본문으로 이동</a>
@@ -493,7 +493,21 @@
  </div>
  <div class="do-map" role="group" aria-label="네 팀의 업무 인계 순서"></div>
  <div class="do-status" aria-live="polite" aria-atomic="true"><div class="do-work"></div><div class="do-pass"></div></div>
- <div class="do-hint"><span>업무 상자를 누르면 해당 단계에서 멈춥니다.</span><a data-more></a></div>
+ <div class="do-hint">
+  <button type="button" class="do-open" data-view-doc aria-haspopup="dialog">인계 문서 예시 보기</button>
+  <span>업무 상자를 누르면 재생이 멈추고 해당 단계의 문서가 열립니다.</span><a data-more></a>
+ </div>
+ <dialog class="do-viewer" aria-labelledby="do-title">
+  <div class="do-bar">
+   <b>인계 문서 예시</b><span data-count></span>
+   <button type="button" data-doc-close aria-label="문서 닫기" autofocus>닫기 <span aria-hidden="true">×</span></button>
+  </div>
+  <div class="do-scroll"><article class="do-paper"></article></div>
+  <div class="do-bar do-bottom">
+   <div><button type="button" data-doc-prev>‹ 이전 문서</button><button type="button" data-doc-next>다음 문서 ›</button></div>
+   <div><button type="button" data-doc-csv>CSV 저장</button><button type="button" data-doc-print>인쇄 · PDF</button></div>
+  </div>
+ </dialog>
  <details><summary>선택한 시나리오의 전체 인계표</summary><div class="do-table do-ledger"></div></details>
  <details><summary>API 발견부터 조치 완료까지 · 11단계 운영 절차</summary>
   <p>일상 운영에서 확인할 업무를 순서대로 나눴습니다. 위 시나리오에서는 이 중 핵심 인계 여섯 건을 보여줍니다. 긴급 노출이 의심되면 등록을 기다리지 않고 보안팀에 즉시 알립니다.</p>
