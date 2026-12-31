@@ -6634,7 +6634,7 @@ const xcSetup={"waf":{"title":"WAF · AI 분석","intro":"웹 요청을 시그�
 // F5 Distributed Cloud guide. Only fixed examples are rendered; no tenant traffic is sent.
 const XcGuide=(()=>{
  const title='XC 서비스 구성과 동작 원리';
- const tabs=[['overview','서비스 구성','layers'],['traffic','트래픽 처리','activity'],['planes','관리와 트래픽 분리','network'],['gui','GUI 설정 가이드','grid']];
+ const tabs=[['traffic','전체 처리 흐름','activity'],['overview','서비스 구성','layers'],['planes','관리와 트래픽 분리','network'],['gui','GUI 설정 가이드','grid']];
  const groups=[
   ['웹·API 보호',['waf','campaign','control','api','bot','l7','csd','malicious']],
   ['접근·트래픽 제어',['ddos','policy','geo','ip','filter','rate']],
@@ -6682,75 +6682,24 @@ const XcGuide=(()=>{
      ${[['lb','cloud','F5 지역 엣지 · RE','공개 VIP에서 서비스 제공'],['appconnect','app','멀티클라우드','App Connect로 앱 연결'],['network','network','온프레미스 · 지점','Network Connect로 망 연결']].map(([k,i,a,b])=>open(k,`${icon(i)}<span><b>${a}</b><small>${b}</small></span>${icon('arrow')}`)).join('')}
     </div>
     <p class="xg-note">기능별 역할을 보여 주는 구성도입니다. 사용 가능한 기능은 구독과 구성에 따라 달라집니다. 콘솔은 설정과 관측을 담당합니다.</p>
-   </section>
-   ${architecture()}`;
+   </section>`;
  }
- // The rows inside the application proxy are feature groups, not a fixed order of execution.
- const controls=[
-  ['사용자와 요청량','activity',[['malicious','악성 사용자'],['rate','Rate Limiting'],['l7','L7 DDoS']]],
-  ['서비스 정책','network',[['policy','정책 평가 순서'],['ip','IP 평판'],['geo','국가 · ASN'],['filter','HTTP · TLS 지문']]],
-  ['웹·API 보호','shield',[['api','API 탐색 · 검증'],['bot','Bot Defense'],['waf','WAF · AI 분석'],['campaign','Threat Campaigns'],['control','Detection Control']]],
-  ['전송 경로','layers',[['cdn','CDN 캐시'],['route','Routes'],['origin','Origin Pool']]]
- ];
- function architecture(active){
-  const id=active?.[0],kind=active?.[7];
-  const pre=kind==='pre', hit=kind==='hit', client=kind==='browser';
-  const toOrigin=!active||kind==='pass'||client;
-  const focus=pre?'ddos':active?.[2];
-  const state=client?'client':toOrigin?'ok':pre?'stop-net':hit?'hit':'stop-app';
-  const port=(key,art,head,body,style='',pic=null)=>{
-   const inside=draw(art)+`<b>${head}</b><small>${body}</small>`;
-   return key?open(key,inside,'xp-port '+style,pic):`<div class="xp-port ${style}">${inside}</div>`;
-  };
-  const wire=(disabled=false)=>`<div class="xp-wire ${disabled?'xp-cut':''}" aria-hidden="true"><i></i></div>`;
-  const result=pre?'Fast ACL에서 차단':client?'외부 통신만 차단':hit?'캐시 응답':toOrigin?'원본 전달':'프록시에서 차단';
-  const matrix=controls.map(([head,art,entries])=>`<div class="xp-group"><h3>${icon(art)}${head}</h3>${entries.map(([key,label])=>{
-   const current=key===focus;
-   return open(key,`<span>${label}</span>${icon(current?(toOrigin||hit?'check':'x'):'arrow')}`,current?'xp-focus':'',current?shotFor[id]:null);
-  }).join('')}</div>`).join('');
-  return `<section class="xp" data-xp-state="${state}" aria-label="XC 정책 적용 위치">
-   <div class="xp-top"><h2>${active?'선택한 요청의 처리 위치':'HTTPS 요청의 처리 구간'}</h2>
-    ${active?`<b>${result}</b>`:`<a href="#xc-guide/traffic">시나리오별 경로 보기 ${icon('arrow')}</a>`}
-   </div>
-   <div class="xp-body">
-    <div class="xp-track">
-     ${port('csd','user','사용자',client?'CSD 차단':'브라우저',client?'xp-stop':'')}
-     ${wire()}
-     ${port(id==='autoacl'?'l7':'ddos','cloud','L3/L4 DDoS','Fast ACL',pre?'xp-stop':'',pre?shotFor[id]:null)}
-     ${wire(pre)}
-     <div class="xp-core ${pre?'xp-muted':''}">
-      ${port('tls','tls','TLS 종료','클라이언트 측')}
-      ${wire(pre)}
-      ${port(active&&!client&&!pre?focus:'lb','edge','HTTP LB',pre?'검사 전':hit?'캐시 적중':toOrigin?'정책 검사':'정책 차단',!pre&&!toOrigin?(hit?'xp-hit':'xp-stop'):'',active&&!client&&!pre?shotFor[id]:null)}
-      ${wire(!toOrigin)}
-      ${port('origin','tls','TLS 재암호화','원본 측',toOrigin?'':'xp-muted',2)}
-     </div>
-     ${wire(!toOrigin)}
-     ${port('origin','origin','원본 서버',toOrigin?'앱 · API':'미도달',toOrigin?'xp-success':'xp-muted')}
-    </div>
-    <div class="xp-map ${pre?'xp-muted':''}">
-     <div class="xp-bracket"><span>Application Proxy</span></div>
-     <div class="xp-grid">${matrix}</div>
-    </div>
-    <div class="xp-admin">
-     ${open('monitor',`<img src="mark.svg" alt="F5"><b>XC Console</b><span>Control Plane</span>`)}
-     ${open('policy',icon('up')+'정책 배포')}
-     ${open('monitor',icon('down')+'요청 로그 · 이벤트')}
-    </div>
-   </div>
-   <p class="xg-note">${client?'결제 HTML은 원본에서 전달됩니다. CSD는 페이지 로드 후 브라우저에서 외부 통신을 제어합니다.':pre?'네트워크에서 패킷을 버려 TLS 연결과 앱 검사가 시작되지 않습니다.':'원본에 TLS를 사용하는 예시입니다. 프록시 내부는 기능별로 묶었으며 서비스 정책은 LB에 연결한 정책과 각 규칙의 순서에 따라 평가합니다.'} 콘솔은 사용자 요청 경로에 포함되지 않습니다.</p>
-  </section>`;
- }
- // One-based gallery positions pointing to a screenshot that illustrates the selected decision.
- const shotFor={normal:5,report:5,schema:5,shadow:1,ip:3,geo:2,waf:2,bot:3,rate:1,cache:4,fast:2,l7:3,autoacl:3,malicious:3,csd:3};
+ const shotFor={web:2,normal:5,report:5,schema:5,shadow:1,ip:2,geo:2,asn:2,fp:4,http:2,waf:1,bot:3,rate:1,cache:4,fast:3,l7:3,autoacl:3,malicious:3,csd:3,custom:2,campaign:2,control:4};
  const examples=[
+  ['web','정상 웹 요청','policy','GET /shop','원본 전달','사용자별 요청 한도가 남아 있습니다. 서비스 정책의 거부 조건에 해당하지 않고 마지막 허용 규칙에 일치합니다. WAF 검사에서도 위반이 없어 원본으로 전달됩니다.','Requests의 Policy Hits에서 최종 허용 규칙을 열고 풀 멤버와 원본 접근 로그를 대조합니다.','pass'],
+  ['custom','DDoS · 추가 정책','l7','GET /catalog','추가 정책에서 거부','공격 중 자동 완화 규칙에는 해당하지 않는 요청입니다. 관리자가 공격 중에만 적용하도록 연결한 DDoS Custom Service Policy가 이 요청을 거부합니다.','공격 이벤트의 활성 시간과 사용자 지정 정책 연결 상태를 확인합니다. 평상시에 적용되는 일반 서비스 정책과 구분합니다.'],
+  ['asn','ASN 차단','geo','GET /shop','ASN 정책 거부','국가 조건을 통과했지만 출발지 IP의 BGP ASN이 차단 목록과 일치합니다. 이후 필터는 평가하지 않습니다.','Requests의 ASN 및 Policy Hits와 원본 수신 기록을 대조합니다. 같은 사업자의 다른 이용자까지 해당하는지 확인합니다.'],
+  ['fp','TLS 지문 차단','filter','GET /shop','지문 정책 거부','접속 시 얻은 JA4 지문이 서비스 정책의 TLS Fingerprint Matcher와 일치합니다. 이 예시의 거부는 TLS 협상 후 서비스 정책에서 일어납니다.','요청에 기록된 TLS 지문과 적용 규칙을 확인합니다. 같은 지문이 여러 정상 클라이언트에서 관찰될 수 있습니다.'],
+  ['http','HTTP 조건 차단','filter','POST /preview','HTTP 정책 거부','메서드, 경로와 x-lab-stage 헤더 값이 모두 일치합니다. 예시 규칙은 관찰을 마치고 Deny가 적용된 상태입니다.','Policy Hits의 거부 규칙을 확인합니다. Log Rule Evaluation 상태에서는 일치를 기록하고 다음 규칙을 계속 평가합니다.'],
+  ['campaign','위협 캠페인','campaign','GET /news','WAF에서 차단','Threat Campaigns를 사용 중인 WAF에서 알려진 공격 캠페인의 특징에 일치했습니다. 이 예시의 유효 조치는 Block입니다.','Threat Campaigns에서 캠페인 이름을 확인하고 Security Analytics에서 실제로 적용된 WAF 조치와 대조합니다.'],
+  ['control','WAF 오탐 예외','control','POST /feedback','지정 항목만 예외','첫 번째 일치 예외가 지정한 입력 항목과 시그니처에만 적용됩니다. 나머지 WAF 검사에서 위반이 없어 요청을 전달합니다.','예외의 도메인·경로·메서드, 입력 항목과 만료 시간을 확인합니다. 같은 시그니처가 다른 입력에도 제외되지 않는지 대조합니다.','pass'],
   ['normal','정상 주문','api','POST /api/orders','원본 전달','주문 수량이 정수라는 명세 조건을 충족합니다. XC가 정상 상태인 풀 멤버에 별도 TLS 연결로 주문을 전달합니다.','Requests에서 응답 상태와 Origin Server를 확인하고 주문 서버의 처리 기록을 대조합니다.','pass'],
   ['report','명세 위반 · Report','api','POST /api/orders','기록 후 전달','수량이 문자열이라 본문 검증에 실패합니다. Report 모드에서는 위반을 기록하고 원본으로 전달합니다. 주문을 수락할지는 원본 앱이 결정합니다.','같은 시각의 검증 이벤트와 원본 수신 기록을 확인합니다. 앱이 400을 반환해도 XC가 차단한 것으로 판정하지 않습니다.','pass'],
   ['schema','명세 위반 · Block','api','POST /api/orders','검증 단계 차단','Report 예시와 같은 본문을 보냈지만 이 경로에서 요청 본문 검증을 Block으로 설정했습니다. 주문 서버에는 전달되지 않습니다.','API Definition의 경로·메서드와 HTTP Body 검사 선택, 검증 이벤트를 확인합니다. 같은 요청의 원본 수신 기록이 없어야 합니다.'],
   ['shadow','Shadow API','api','GET /api/stock/105','관찰 후 분류','인벤토리에 없는 경로입니다. 별도 거부 규칙 없이 요청을 전달하고, 탐색된 엔드포인트를 API Definition과 대조해 Shadow로 분류합니다.','원본 수신 기록과 API Endpoints의 API Category를 각각 확인합니다. 표본 수집과 분석에 시간이 걸릴 수 있습니다.','pass'],
   ['cache','CDN 캐시 적중','cdn','GET /assets/logo.svg','캐시에서 응답','보안 정책을 통과한 공개 정적 파일 요청입니다. 유효한 사본이 있어 XC가 원본을 다시 호출하지 않고 응답합니다.','CDN Dashboard의 Hit와 원본 접근 기록을 대조합니다. 첫 조회나 만료 후에는 원본을 조회할 수 있습니다.','hit'],
   ['geo','국가 차단','geo','GET /shop','국가 정책 거부','출발지 IP가 Denied Sources의 Country List에 포함됩니다. 이 요청에 먼저 일치하는 허용 정책이 없으므로 XC에서 거부합니다.','Requests의 국가·ASN, Policy Hits와 원본 미도달을 확인합니다. VPN 출구 위치는 사용자 위치와 다를 수 있습니다.'],
-  ['ip','IP 평판','ip','GET /login','평판 정책 거부','출발지 IP가 차단 대상으로 선택한 위협 범주에 해당합니다. 이 예시는 HTTP LB의 IP Reputation을 사용합니다.','Security Events에서 위협 범주와 최종 조치를 대조합니다. 공용 NAT의 정상 사용자 영향도 확인합니다.'],
+  ['ip','IP 평판','ip','GET /login','평판 정책 거부','서비스 정책에서 출발지 IP의 신뢰도 라벨이 LOW인 경우 거부합니다. HTTP LB의 기본 IP Reputation 범주 설정은 이 예시에서 꺼 두었습니다.','Policy Hits와 신뢰도 라벨, 최종 조치를 대조합니다. 공용 NAT의 정상 사용자 영향도 확인합니다.'],
   ['waf','웹 공격','waf','GET /search','WAF에서 차단','활성 WAF 시그니처에 일치하고 해당 규칙의 동작은 Block입니다. WAF가 Blocking 모드이므로 원본으로 전달되지 않습니다.','보안 이벤트에서 시그니처 ID와 실제 조치를 확인합니다. Monitoring에서는 이 규칙이 기록만 남깁니다.'],
   ['bot','자동 로그인','bot','POST /api/auth/login','자동화 요청 차단','보호 대상으로 등록한 인증 POST에서 악성 자동화로 분류됐습니다. 차단 정책이 적용되어 인증 서버에 도달하지 않습니다.','Bot Defense의 분류와 대응 동작을 대조합니다. 화면을 여는 GET과 실제 인증 POST를 구분합니다.'],
   ['rate','요청 한도 초과','rate','POST /auth.php','HTTP 429 응답','사용자별 분당 3회, Burst Multiplier 1인 실습 예시입니다. 일치한 요청이 남은 한도를 초과해 XC가 429를 반환합니다.','같은 식별자의 요청량, 429 응답과 원본 미도달을 대조합니다. 한도 회복 후 정상 요청도 확인합니다.'],
@@ -6765,46 +6714,278 @@ const XcGuide=(()=>{
   return key?open(key,body,'xg-hop '+tone,pic):`<div class="xg-hop ${tone}">${body}</div>`;
  }
  const edge=(label,state='')=>`<div class="xg-edge ${state}"><span>${label}</span><i></i></div>`;
- function pathView(s){
-  const [id,,key,,result,why,check,kind]=s;
-  const early=kind==='pre',pass=kind==='pass',hit=kind==='hit',browser=kind==='browser';
-  const blocked=!pass&&!hit;
-  const label={api:id==='shadow'?'API 탐색':'API 검증',geo:'국가 필터',ip:'IP 평판',waf:'WAF',bot:'Bot Defense',rate:'호출 제한',cdn:'CDN 캐시',l7:'L7 DDoS',malicious:'악성 사용자'}[key];
-  const tone=blocked?'xg-red':hit?'xg-purple':'xg-teal';
-  const detail={normal:'명세 일치',report:'위반 기록',shadow:'차단 규칙 없음',cache:'HIT · 응답',rate:'HTTP 429'};
-  const route=browser?
-   hop('origin','origin','원본 서버','결제 HTML')+edge('응답')+
-   hop('csd','edge','HTTP LB','JS 삽입')+edge('전달')+
-   hop('','user','브라우저','스크립트 실행')+edge('통신 시도')+
-   hop('csd','csd','CSD','도메인 차단','xg-red')+edge('중단','halt')+hop('','cloud','외부 도메인','미도달','off'):
-   hop('','user','사용자',early?'TCP 연결':'웹 · API')+edge('접속')+
-   hop(early?key:'ddos','cloud',early?'Fast ACL':'네트워크',early?(id==='autoacl'?'자동 차단':'규칙 거부'):'L3/L4 통과',early?'xg-red':'',early?shotFor[id]:null)+
-   edge(early?'중단':'TLS',early?'halt':'')+
-   hop('tls','tls','HTTP LB',early?'TLS 미수립':'TLS 종료',early?'off':'')+
-   edge(early?'':hit?'정책 통과':'검사',early?'off':'')+
-   hop(early?'policy':key,early?'policy':pics[key]?key:'policy',early?'앱 정책':label,early?'검사 전':detail[id]||'정책 차단',early?'off':tone,early?null:shotFor[id])+
-   edge(early?'':pass?'원본 TLS':hit?'호출 생략':'중단',early?'off':pass?'pass':hit?'bypass':'halt')+
-   hop('origin','origin','원본 서버',pass?(id==='normal'?'주문 처리':'요청 수신'):'미도달',pass?'xg-teal':'off');
-  const back=pass?'원본 서버 → XC → 사용자 · 앱 응답':hit?'XC 캐시 → 사용자 · 정적 파일':id==='rate'?'XC → 사용자 · HTTP 429':early||browser?'':'XC → 사용자 · 정책에 따른 거부 응답';
-  const log=browser?['csd','CSD 설정',3]:early?[key,id==='fast'?'Fast ACL 확인':'자동 완화 확인',3]:id==='shadow'?['api','탐색 화면',1]:['monitor','로그 화면',pass||hit?2:3];
-  const context=browser?'결제 페이지 수신 후':early?'TLS 연결 전':hit?'XC 캐시 응답':pass?'원본 도달':'원본 미도달';
-  const body=['normal','report','schema'].includes(id)?`<code>${id==='normal'?'{"quantity":2}':'{"quantity":"two"}'}</code>`:'';
-  return `<div class="xg-request"><h2>${s[1]}</h2><code>${s[3]}</code>${body}<span class="${tone}">${context}</span></div>
-  <div class="xg-route" data-outcome="${kind||'block'}">${route}</div>
-  ${back?`<div class="xg-response ${pass?'from-origin':'from-xc'} ${tone}"><span>${back}</span></div>`:''}
-  <div class="xg-out ${tone}"><b>${icon(blocked?'x':'check')}${result}</b><p>${why}</p>${open(key,`설정 보기 ${icon('arrow')}`,'',shotFor[id])}</div>
-  <div class="xg-observe">${icon('search')}<p><b>확인할 기록</b> ${check}</p>${open(log[0],log[1]+icon('arrow'),'xg-mini',log[2])}</div>`;
+ // One master diagram. The column order is a map. Only explicitly visited nodes light up.
+ const cases=[
+  ['허용과 응답',['web','normal','report','control','cache','shadow','csd']],
+  ['네트워크와 DDoS',['fast','autoacl','l7','custom']],
+  ['요청량과 서비스 정책',['rate','ip','geo','asn','fp','http']],
+  ['사용자와 웹·API 보호',['malicious','schema','bot','waf','campaign']]
+ ];
+ const zones=[
+  [0,1,'접속','client'],[1,2,'L3 / L4','net'],[3,1,'TLS','lock'],[4,3,'Rate · L7 DDoS','limit'],
+  [7,5,'Service Policies · 연결 예시','rules','policy'],[12,6,'WAAP · 기능별 판정','waap'],
+  [18,3,'CDN · Network','deliver'],[21,1,'원본','server']
+ ];
+ // id, visible label, short caption, GUI, drawing, initial image
+ const gates=[
+  ['client','Client','사용자','lb','user',2],['net','L3 / L4 DDoS','방어','ddos','cloud'],['fast','Fast ACL','필터','ddos','l7',3],
+  ['tls','TLS Decrypt','복호화','tls','decrypt'],['rate','Rate Limiting','한도','rate','rate'],
+  ['l7','L7 Auto Mitigation','자동','l7','l7',3],['custom','DDoS Custom Policy','추가','l7','policy',2],
+  ['ip','IP Reputation','평판','ip','ip',2],['geo','Geo Filtering','국가','geo','geo',2],['asn','ASN Filtering','통신망','geo','asn',2],
+  ['fp','TLS Fingerprint','지문','filter','fp',4],['http','HTTP Filtering','요청','filter','api',2],
+  ['malicious','Malicious User','행위','malicious','malicious',3],['api','OpenAPI Validation','명세','api','api',5],['bot','Bot Defense','봇','bot','bot',3],
+  ['control','Detection Control','예외','control','tune',4],['waf','WAF / AI WAF','방화벽','waf','waf'],['campaign','Threat Campaigns','위협','campaign','radar',2],
+  ['cache','CDN Cache','캐시','cdn','cdn',3],['route','Routing','전달','route','edge',3],['enc','Origin TLS','암호화','origin','tls',2],['origin','Origin','서버','origin','origin',3]
+ ];
+ Object.assign(pics,{
+  decrypt:'<rect x="7" y="21" width="36" height="26" rx="5"/><path d="M15 21v-6a11 11 0 0 1 22 0M26 34v5"/><circle cx="26" cy="31" r="3"/>',
+  asn:'<circle cx="26" cy="11" r="7"/><circle cx="10" cy="40" r="7"/><circle cx="42" cy="40" r="7"/><path d="M26 18v8H10v7m16-7h16v7"/>',
+  fp:'<path d="M6 26a20 20 0 0 1 40 0v7M5 36c3-2 6-6 7-11a14 14 0 0 1 28 1v16M9 41q8-6 9-15a8 8 0 0 1 16 0q0 13-3 20m-5-20c0 9-4 15-10 20"/>',
+  tune:'<path d="M4 10h23m10 0h11M4 26h8m10 0h26M4 42h19m10 0h15"/><circle cx="32" cy="10" r="5"/><circle cx="17" cy="26" r="5"/><circle cx="28" cy="42" r="5"/>',
+  radar:'<circle cx="26" cy="26" r="21"/><circle cx="26" cy="26" r="13"/><circle cx="26" cy="26" r="4"/><path d="M29 23L47 5M5 26h8m13 13v8"/>'
+ });
+ function plan(s){
+  const id=s[0],kind=s[7];
+  const steps=[];
+  function add(key,text,state='pass',also=[]){
+   steps.push({key,text,state,also,pos:gates.findIndex(g=>g[0]===key)});
+  }
+  const stop=(key,text,also)=>add(key,text,'stop',also);
+  add('client',kind==='pre'?'사용자가 공인 VIP에 TCP 연결을 시도합니다.':'사용자가 RE의 공개 HTTPS 서비스에 접속합니다.');
+  if(kind==='pre'){
+   stop('fast',id==='fast'?'Fast ACL의 거부 규칙에 일치해 TLS 전에 패킷을 폐기합니다.':'이미 생성된 DDoS 자동 Fast ACL이 후속 패킷을 폐기합니다.',['net']);
+   return steps;
+  }
+  add('fast','L3/L4 방어 구간에서 수신 패킷을 허용합니다.','pass',['net']);
+  add('tls','HTTP LB가 클라이언트 TLS 연결을 종료하고 요청을 복호화합니다.');
+  if(id==='rate'){stop('rate','사용자별 한도를 초과해 서비스 정책 평가 전에 429를 반환합니다.');return steps}
+  if(id==='l7'){stop('l7','공격 중 생성된 L7 자동 완화 규칙이 후속 요청을 차단합니다.');return steps}
+  if(id==='custom'){
+   add('l7','공격 중 활성화된 자동 완화 규칙에 일치하지 않습니다.');
+   stop('custom','DDoS 추가 정책이 일반 서비스 정책보다 먼저 요청을 거부합니다.');
+   return steps;
+  }
+  // A configured example, in LB attachment order. No global ordering of independent WAAP engines.
+  const filters=[['ip','IP 신뢰도 LOW'],['geo','국가 목록'],['asn','차단 ASN'],['fp','JA4 지문'],['http','메서드·경로·헤더']];
+  if(['web','ip','geo','asn','fp','http','waf'].includes(id)){
+   add('rate','사용자별 한도가 남아 있어 연결된 서비스 정책을 평가합니다.');
+   for(const [key,label] of filters){
+    if(id===key){stop(key,label+' 조건에 일치해 Deny로 평가를 끝냅니다.');return steps}
+    add(key,key==='http'?'HTTP 거부 규칙에 일치하지 않아 마지막 허용 규칙을 적용합니다.':label+' 조건에 해당하지 않아 다음 정책으로 넘어갑니다.');
+   }
+  }
+  if(id==='malicious')stop(id,'High 위험 사용자의 후속 요청에 임시 거부를 적용합니다.');
+  if(id==='bot')stop(id,'인증 POST에서 악성 자동화를 판별해 Bot Defense가 차단합니다.');
+  if(id==='waf')stop(id,'WAF 시그니처가 일치해 Blocking 모드에서 요청을 차단합니다.');
+  if(id==='campaign')stop(id,'WAF의 위협 캠페인 검사에서 차단합니다.',['waf']);
+  if(id==='schema')stop('api','요청 본문의 수량이 문자열입니다. OpenAPI 검증이 Block으로 동작합니다.');
+  if(!kind)return steps;
+  if(id==='normal')add('api','OpenAPI 명세대로 수량이 정수인 요청을 허용합니다.');
+  if(id==='report')add('api','수량 형식 위반을 기록하고 Report 모드에서 전달을 계속합니다.','report');
+  if(id==='control')add('waf','지정한 시그니처만 예외로 처리하고 나머지 검사를 통과합니다.','pass',['control']);
+  if(id==='web'||id==='cache')add('waf','연결된 WAF 정책에 따라 요청을 검사하고 허용합니다.');
+  if(kind==='hit')add('cache','유효한 캐시가 있어 원본에 연결하지 않고 응답합니다.','hit');
+  else {
+   add('route','일치한 경로의 Origin Pool에서 정상 서버로 전달을 준비합니다.');
+   add('enc','원본 쪽은 별도 TLS 연결을 사용합니다. 이 예시에서는 서버 인증서를 검증합니다.');
+   add('origin','원본 서버가 요청을 수신하고 응답을 보냅니다.');
+  }
+  add('client',kind==='hit'?'XC 캐시에서 사용자에게 응답했습니다.':kind==='browser'?'원본에서 받은 결제 HTML에 XC가 CSD 스크립트를 삽입해 전달합니다.':'원본 응답이 XC를 거쳐 사용자에게 돌아왔습니다.','back');
+  if(kind==='browser')stop('csd','페이지 로드 후 브라우저에서 외부 도메인 통신을 차단합니다.');
+  if(id==='shadow')add('shadow','별도 분석에서 표본을 명세와 대조해 Shadow로 분류합니다.','observe');
+  return steps;
  }
- function traffic(active){
-  const [id,name]=active;
-  return `<section class="xg-sheet">
-   ${kicker('트래픽 시나리오','처리 지점을 누르면 해당 기능의 설정 화면이 열립니다.')}
-   <div class="xg-cases" role="group" aria-label="트래픽 시나리오">${examples.map(([k,v])=>`<button type="button" data-xc-case="${k}" aria-pressed="${id===k}">${v}</button>`).join('')}</div>
-   ${pathView(active)}
-   <p class="xg-note">공개 HTTPS 서비스의 동작 예시입니다. 표시한 기능 외의 정책은 요청을 허용한다고 가정합니다. 실제 서비스로 요청을 보내지 않습니다.</p>
-   <span role="status" class="sc-live">${name} · ${active[4]}</span>
-  </section>${architecture(active)}`;
+
+ const baseDoc='https://docs.f5.com/distributed-cloud/';
+ function sources(){
+  const notes=[
+   ['수신 패킷','Fast ACL은 들어오는 패킷마다 평가하며 가장 긴 접두사가 우선합니다. 볼륨 공격 방어와 Fast ACL은 같은 L3/L4 구간에 표시했습니다.',['Fast ACL','how-to/network-firewall/fast-acls/'],['DDoS','ves-concepts/security/']],
+   ['사용자별 한도','사용자별 Rate Limiting은 구성된 네트워크 보안 정책 세트보다 먼저 적용됩니다. 일반 서비스 정책에 직접 연결한 제한 규칙은 해당 규칙의 조건을 함께 확인하세요.',['User Rate Limit','how-to/advanced-security/user-rate-limit/']],
+   ['공격 중 완화','자동 L7 완화 규칙 → DDoS Custom Service Policy → 나머지 서비스 정책 순입니다. RE에서 IP만으로 식별한 대상은 Fast ACL로 후속 패킷을 막을 수 있습니다. Trusted Client IP Headers를 사용하면 자동 완화는 L7에서 수행합니다.',['L7 DDoS','how-to/app-security/ddos-tsa-detection/']],
+   ['서비스 정책','LB에 연결한 순서대로 정책을 열고 각 규칙을 위에서부터 평가합니다. Allow·Deny는 해당 정책 세트의 평가를 끝냅니다. Next Policy는 다음 정책으로, Log Rule Evaluation은 기록 후 다음 규칙으로 진행합니다. 활성 목록에서 끝까지 일치하지 않으면 기본 거부됩니다.',['Service Policy','how-to/app-security/service-policy/'],['IP 평판','how-to/advanced-security/configure-ip-reputation/']],
+   ['이 그림의 예시','IP 평판 → 국가 → ASN → TLS 지문 → HTTP 조건 → 마지막 허용 순으로 연결한 예시입니다. 각 거부 조건 불일치 시 다음 정책으로 진행합니다. 정책 순서를 변경하거나 특정 검사를 건너뛰도록 설정하면 결과가 달라집니다.',['정책 연결','how-to/app-security/service-policy/']],
+   ['웹·API 검사','악성 사용자 완화, Bot Defense, 명세 검증, WAF 사이의 고정 순서는 공개 가이드에서 확인되지 않아 해당 사례의 판정만 표시합니다. Detection Control과 Threat Campaigns는 WAF 안에서 적용합니다. API Discovery는 표본을 별도로 분석합니다.',['HTTP LB','how-to/app-networking/http-load-balancer/'],['WAF','how-to/app-security/web-app-firewall/'],['사용자 완화','how-to/advanced-security/malicious-users/'],['Bot Defense','how-to/configuring-bot-defense/configure-bot-defense/bot-defense-waap/']],
+   ['원본과 응답','Routing 열은 일치한 경로에 따른 원본 전달을 뜻합니다. 경로마다 다른 보안 설정을 적용할 수 있습니다. 원본 TLS는 이 구성에서 켰습니다. CDN 적중 시 원본 호출을 생략하며 CSD는 페이지를 받은 브라우저에서 동작합니다.',['Origin Pool','how-to/app-networking/origin-pools/'],['CDN과 WAAP','quick-start/service-chaining-cdn-waap/'],['CSD','how-to/advanced-security/csd/']],
+   ['로그 검증','Policy Hits는 마지막으로 일치한 규칙을 보여 줍니다. 전체 통과 순서는 LB 구성과 함께 확인하세요. 요청 로그의 rate_limiter_action, oas_validation_action 및 보안 이벤트의 실제 조치와 원본 수신 기록을 대조합니다.',['Access Logs','reference/access-logs-ref/'],['Security Events','reference/security-events-reference/']]
+  ];
+  return `<details class="xf-doc"><summary>처리 순서와 설정에 따른 차이 · F5 공식 문서</summary>${notes.map(([h,txt,...links])=>`<div><b>${h}</b><p>${txt}</p><span>${links.map(([name,url])=>docs(baseDoc+url,name)).join('')}</span></div>`).join('')}</details>`;
  }
+ function traffic(){
+  const headers=zones.map(([start,n,title,color,key])=>{
+   const name=key?open(key,title+' '+icon('arrow')):title;
+   return `<div class="xf-zone xf-${color}" style="--i:${start+1};--n:${n}"><span>${name}</span></div>`;
+  }).join('');
+  const cols=gates.map(([id,name,label,key,pic,shot],i)=>{
+   const color=zones.find(([a,n])=>i>=a&&i<a+n)[3];
+   return `<a class="xf-node xg-link xf-${color}" data-gate="${id}" style="--i:${i+1}" href="#xc-guide/gui/${key}${shot>1?'/'+shot:''}" data-xc-open="${key}" title="${name} · ${xcSetup[key].title} 설정 보기">${draw(pic)}<strong>${name}</strong><i aria-hidden="true"></i><small>${label}</small></a>`;
+  }).join('');
+  const units=[['csd','csd','Client-Side Defense','브라우저','csd'],['lb','lb','HTTP LB · Application Proxy','요청 처리','edge'],['shadow','api','API Discovery','표본 분석','api'],['pool','origin','Origin Pool','원본 풀','origin']];
+  return `<section class="xf" aria-label="XC 시나리오별 처리 과정">
+   <div class="xf-tools">
+    <label>시나리오<select id="xf-case">${cases.map(([group,ids])=>`<optgroup label="${group}">${ids.map(id=>`<option value="${id}">${examples.find(e=>e[0]===id)[1]}</option>`).join('')}</optgroup>`).join('')}</select></label>
+    <div class="xf-quick">${[['web','정상'],['fast','Fast ACL'],['geo','국가'],['rate','429'],['schema','API'],['waf','WAF'],['bot','Bot']].map(([id,name])=>`<button data-xc-case="${id}">${name}</button>`).join('')}</div>
+    <div class="xf-transport">
+     <button data-op="restart" title="처음부터 다시 재생" aria-label="처음부터 다시 재생">↻</button>
+     <button data-op="prev" title="이전 단계" aria-label="이전 단계">‹</button>
+     <button data-op="play"></button>
+     <button data-op="next" title="다음 단계" aria-label="다음 단계">›</button>
+     <button data-op="end">결과 보기</button>
+     <select aria-label="재생 속도" id="xf-speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+    </div>
+   </div>
+   <div class="xf-live" role="status"><b></b><strong></strong><span></span><em></em></div>
+   <div class="xf-board">
+    <div class="xf-grid">
+     ${headers}${cols}
+     <div class="xf-track" aria-hidden="true"><div class="xf-base"></div><div class="xf-line"></div><div class="xf-return"></div><i class="xf-dot"></i></div>
+    </div>
+    <div class="xf-support">${units.map(([id,key,name,note,pic])=>`<a class="xg-link" data-gate="${id}" data-xc-open="${key}" href="#xc-guide/gui/${key}">${draw(pic)}<b>${name}</b><span>${note}</span></a>`).join('')}</div>
+    <div class="xf-plane">${open('monitor','<img src="mark.svg" alt="F5"> <b>Distributed Cloud Console</b> <span>Control Plane</span>')}${open('policy','정책 배포')}${open('monitor','로그 · 이벤트')}${open('appconnect','App Connect')}${open('network','Network Connect')}</div>
+   </div>
+   <div class="xf-key"><span>요청</span><span>응답</span><span>✓ 통과</span><span>× 차단</span><span>○ 미적용·미도달</span><b>기능을 누르면 F5 설정 화면이 열립니다.</b></div>
+   <div class="xf-steps" role="group" aria-label="처리 단계로 이동"></div>
+   <div class="xf-result"></div>
+   <p class="xf-foot">RE의 공개 HTTPS 서비스 예시입니다. 서비스 정책은 LB에 연결한 순서로 평가합니다. WAAP 내부 기능 간 고정 순서는 공개 문서에서 확인되지 않아 시나리오별 판정만 강조합니다. 실제 트래픽은 전송하지 않습니다.</p>
+  </section>${sources()}`;
+ }
+ function verdict(s){
+  const [id,name,key,req,result,why,log,kind]=s;
+  const pass=kind==='pass',hit=kind==='hit',early=kind==='pre',csd=kind==='browser';
+  const body=['normal','report','schema'].includes(id)?(id==='normal'?' {"quantity":2}':' {"quantity":"two"}'):id==='http'?' · x-lab-stage: preview':'';
+  const check=early?[key,'완화 설정',3]:csd?['csd','CSD 설정',3]:id==='shadow'?['api','탐색 화면',1]:hit?['cdn','캐시 기록',4]:['monitor','로그 화면',pass||id==='rate'?2:3];
+  return `<div class="xf-request"><b>${name}</b><code>${req}${body}</code></div>
+   <div class="xg-out ${hit?'xg-purple':pass?'xg-teal':'xg-red'}"><b>${icon(pass||hit?'check':'x')}${result}</b><p>${why}</p>${open(key,'설정 보기 '+icon('arrow'),'',shotFor[id])}</div>
+   <div class="xg-observe">${icon('search')}<p><b>확인할 기록</b> ${log}</p>${open(check[0],check[1]+icon('arrow'),'xg-mini',check[2])}</div>`;
+ }
+
+ function bindFlow(root,active){
+  const q=sel=>root.querySelector(sel), board=q('.xf'),track=q('.xf-track'),status=q('.xf-live');
+  const nodes=Object.fromEntries([...root.querySelectorAll('[data-gate]')].map(el=>[el.dataset.gate,el]));
+  const select=q('#xf-case'), play=q('[data-op=play]'), speed=q('#xf-speed');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let steps,markers,pos,elapsed,prev,frame,playing,printing,origin;
+  const names=Object.fromEntries(gates.map(([id,label])=>[id,label]));
+  Object.assign(names,{client:'사용자',net:'L3/L4',origin:'원본 서버',csd:'Client-Side Defense',shadow:'API Discovery'});
+  const nameOf=step=>step.state==='back'?'응답':step.key==='fast'&&step.state!=='stop'?'L3/L4 · Fast ACL':names[step.key];
+  function selectCase(s,change){
+   if(change){
+    diagramURL='#xc-guide/traffic/'+s[0];
+    history.replaceState(null,'',diagramURL);hubTrail();
+   }
+   active=s;
+   if(change&&matchMedia('(max-width:820px)').matches&&board.getBoundingClientRect().top>130){
+    board.scrollIntoView({block:'start',behavior:'instant'});
+   }
+   // An auto-created ACL is inspected from DDoS mitigation rather than the manually bound VIP ACL.
+   const auto=active[0]==='autoacl';
+   nodes.fast.href=auto?'#xc-guide/gui/l7/3':'#xc-guide/gui/ddos/3';
+   nodes.fast.dataset.xcOpen=auto?'l7':'ddos';
+   nodes.fast.title=auto?'Fast ACL · Auto Mitigations 확인':'Fast ACL · VIP 연결 방법';
+   board.dataset.scenario=select.value=s[0];
+   board.dataset.outcome=s[7]||'block';
+   steps=plan(s);
+   origin=steps.findIndex(step=>step.key==='origin');
+   root.querySelectorAll('[data-xc-case]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.xcCase===s[0])));
+   q('.xf-result').innerHTML=verdict(s);
+   q('.xf-steps').innerHTML=steps.map((t,i)=>`<button data-frame="${i}"><small>${i+1}</small>${nameOf(t)}</button>`).join('');
+   markers=root.querySelectorAll('[data-frame]');
+   seek(reduced?steps.length-1:0,!reduced);
+  }
+  function spot(index,mix=0){
+   const here=steps[index],next=steps[index+1];
+   const ret=here.state==='back'||here.pos<0;
+   const returning=ret||(next?.state==='back'&&mix>0);
+   const replyAt=ret?steps.findIndex(t=>t.state==='back'):-1;
+   const end=ret?steps[replyAt-1].pos:here.pos;
+   const cur=ret?0:here.pos+(next&&next.pos>=0?next.pos-here.pos:0)*mix;
+   const pct=n=>n*100/(gates.length-1)+'%';
+   track.style.setProperty('--point',pct(cur));
+   track.style.setProperty('--reach',pct(returning?end:cur));
+   track.style.setProperty('--reply',pct(returning?end-cur:0));
+   track.classList.toggle('returning',returning);
+  }
+  function refresh(){
+   const step=steps[pos],done=pos===steps.length-1;
+   board.dataset.stage=step.key;
+   board.dataset.done=String(done);
+   board.dataset.action=step.state;
+   board.dataset.running=String(playing);
+   const states={};
+   steps.slice(0,pos+1).forEach(({key,state,also})=>{
+    also.forEach(k=>states[k]='pass');
+    states[key]=state;
+    if(key==='tls')states.lb='pass';
+    if(key==='route')states.pool='pass';
+   });
+   for(const [id,el] of Object.entries(nodes)){
+    el.dataset.state=states[id]||'idle';
+    el.classList.toggle('xf-now',step.key===id);
+   }
+   markers.forEach((b,i)=>{
+    b.dataset.state=i<=pos?steps[i].state:'idle';
+    if(i===pos)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
+   });
+   const [count,title,txt,result]=status.children;
+   count.textContent=(pos+1)+' / '+steps.length;
+   title.textContent=nameOf(step);
+   txt.textContent=step.text;
+   result.textContent=step.key==='csd'?'외부 통신 차단':origin>=0&&pos>=origin?'원본 도달':done?(active[7]==='hit'?'원본 호출 생략':'원본 미도달'):(active[3]);
+   play.textContent=playing?'Ⅱ 일시정지':done?'▶ 재생':'▶ 계속';
+   q('[data-op=prev]').disabled=!pos;
+   q('[data-op=next]').disabled=done;
+   spot(pos);
+  }
+  function seek(index,run=false){
+   cancelAnimationFrame(frame);
+   pos=Math.max(0,Math.min(index,steps.length-1));elapsed=prev=0;
+   playing=run&&pos<steps.length-1;
+   refresh();
+   if(playing)frame=requestAnimationFrame(tick);
+  }
+  function tick(time){
+   if(!board.isConnected||!playing)return;
+   if(prev)elapsed+=Math.min(100,time-prev)*Number(speed.value);
+   prev=time;
+   const a=steps[pos],b=steps[pos+1];
+   const wait=a.key==='client'?500:690;
+   const move=b.pos<0?200:b.state==='back'?1250:230+Math.abs(b.pos-a.pos)*44;
+   if(elapsed>=wait+move){
+    pos++;elapsed=0;
+    playing=pos<steps.length-1;
+    refresh();
+   }else if(elapsed>wait)spot(pos,(elapsed-wait)/move);
+   if(playing)frame=requestAnimationFrame(tick);
+  }
+  select.onchange=()=>selectCase(examples.find(s=>s[0]===select.value),true);
+  root.onclick=e=>{
+   const b=e.target.closest('button');if(!b)return;
+   const {op,xcCase,frame:idx}=b.dataset;
+   if(xcCase)selectCase(examples.find(s=>s[0]===xcCase),true);
+   if(idx!=null)seek(+idx);
+   if(op==='restart')seek(0,true);
+   if(op==='end')seek(steps.length-1);
+   if(op==='prev'||op==='next')seek(pos+(op==='prev'?-1:1));
+   if(op==='play'){
+    if(pos===steps.length-1)return seek(0,true);
+    playing=!playing;
+    cancelAnimationFrame(frame);prev=0;
+    play.textContent=playing?'Ⅱ 일시정지':'▶ 계속';
+    board.dataset.running=String(playing);
+    if(playing)frame=requestAnimationFrame(tick);
+   }
+  };
+  selectCase(active,false);
+  const before=()=>{printing=[pos,playing];seek(steps.length-1)};
+  const after=()=>{if(printing)seek(...printing);printing=null};
+  window.addEventListener('beforeprint',before);
+  window.addEventListener('afterprint',after);
+  window.addEventListener('hashchange',()=>{
+   cancelAnimationFrame(frame);
+   window.removeEventListener('beforeprint',before);
+   window.removeEventListener('afterprint',after);
+  },{once:true});
+ }
+
  function planes(){
   const row=(ce)=>`<div class="xg-lane">
     ${hop('','user',ce?'사내 사용자':'인터넷 사용자',ce?'내부 서비스':'공개 서비스')}
@@ -6835,7 +7016,7 @@ const XcGuide=(()=>{
  let diagramURL='#xc-guide';
  function chapters(){
   const entry=(suffix,title,txt)=>({href:'#xc-guide/'+suffix,title,body:norm([title,txt].join(' '))});
-  return [entry('traffic','트래픽 처리','차단 지점과 원본 도달 여부'),entry('planes','관리와 트래픽 분리','Control Plane Data Plane RE CE'),
+  return [entry('overview','서비스 구성','WAAP CDN Client-Side Defense'),entry('traffic','전체 처리 흐름','차단 지점과 원본 도달 여부'),entry('planes','관리와 트래픽 분리','Control Plane Data Plane RE CE'),
    entry('gui','GUI 설정 가이드','F5 Console'),
    ...examples.map(([id,name,k,req,result,why])=>entry('traffic/'+id,name,[req,result,why].join(' '))),
    ...Object.entries(xcSetup).map(([k,v])=>entry('gui/'+k,v.title,[v.intro,v.path,...v.steps.flat()].join(' ')))];
@@ -6933,30 +7114,18 @@ const XcGuide=(()=>{
   mode=current[0];
   const active=examples.find(s=>s[0]===choice)||examples[0];
   const key=Object.hasOwn(xcSetup,choice)?choice:'waf';
-  if(mode!=='gui')diagramURL='#xc-guide'+(mode==='overview'?'':mode==='planes'?'/planes':'/traffic/'+active[0]);
+  if(mode!=='gui')diagramURL='#xc-guide'+(mode==='overview'?'/overview':mode==='planes'?'/planes':'/traffic/'+active[0]);
   document.title=title+' · '+current[1]+' | F5 Solution Hub';
   $('page').innerHTML=`<div class="sec-compare xcg" data-xc-page="${mode}">
    <div class="sc-heading"><div><h1>${title}</h1><p>F5 Distributed Cloud가 웹과 API를 보호하는 위치를 살펴보고 설정 방법과 확인할 로그를 찾아보세요.</p></div>
    <div class="sc-actions"><button class="btn" data-action="copy">${icon('link')} 링크 복사</button><button class="btn dark" data-action="print">${icon('print')} 인쇄 / PDF</button></div></div>
-   <nav class="xg-tabs" aria-label="XC 가이드 목차">${tabs.map(([id,name,img])=>`<a href="#xc-guide${id==='overview'?'':'/'+id}" ${mode===id?'aria-current="page"':''}>${icon(img)}${name}</a>`).join('')}</nav>
-   <div class="xg-content">${mode==='traffic'?traffic(active):mode==='planes'?planes():mode==='gui'?gui(key):overview()}</div>
+   <nav class="xg-tabs" aria-label="XC 가이드 목차">${tabs.map(([id,name,img])=>`<a href="#xc-guide/${id}" ${mode===id?'aria-current="page"':''}>${icon(img)}${name}</a>`).join('')}</nav>
+   <div class="xg-content">${mode==='traffic'?traffic():mode==='planes'?planes():mode==='gui'?gui(key):overview()}</div>
    <div class="xg-related"><b>관련 가이드</b>${[['product/xc-overview','XC 개요'],['product/xc-waap','XC WAAP'],['re-ce','RE·CE 구축 방안'],['xc-connect','XC 연결 방식 비교'],['web-security','웹 보안 기능 비교']].map(([href,name])=>`<a href="#${href}">${name} ${icon('arrow')}</a>`).join('')}</div>
   </div>`;
   const root=$('page').querySelector('.xg-content');
   if(mode==='gui')bindGuide(root,key);
-  if(mode==='traffic')root.onclick=e=>{
-   const btn=e.target.closest('button[data-xc-case]');
-   if(!btn)return;
-   const item=examples.find(s=>s[0]===btn.dataset.xcCase);
-   if(!item)return;
-   diagramURL='#xc-guide/traffic/'+item[0];
-   history.replaceState(null,'',diagramURL);
-   root.innerHTML=traffic(item);
-   hubTrail();
-   root.querySelector('[aria-pressed=true]').focus({preventScroll:true});
-   const request=root.querySelector('.xg-request');
-   if(request.getBoundingClientRect().top>window.innerHeight*.54)request.scrollIntoView({block:'start'});
-  };
+  if(mode==='traffic')bindFlow(root,active);
  }
  return {render,chapters};
 })();
