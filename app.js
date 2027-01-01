@@ -7895,6 +7895,7 @@ function fieldReader(id,chapter,choice){
  document.getElementById('page').replaceChildren(root);
  const q=s=>root.querySelector(s);
  if(id==='openapi-guide')return openapiLesson(root,section.dataset.chapter);
+ if(id==='api-layers')return bankingLayers(root,section.dataset.chapter);
  if(id==='bank-api')return bankLesson(root,section.dataset.chapter);
  if(id==='discovery-ops')return discoveryOperations(root,section.dataset.chapter,choice);
  function paint(rows,end,fail=false){
@@ -8001,6 +8002,151 @@ function openapiLesson(root,chapter){
  pick('[data-tests]',tests.map(t=>t[0]),i=>{const [,to,amount]=tests[i];field.value=JSON.stringify({to,amount,...(i===4?{memo:'송금'}:{})},null,2);check()});
  field.oninput=()=>{q('[data-checks]').replaceChildren();q('[data-result]').textContent='수정한 내용을 검사하세요.';q('[data-tests]').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'))};
  q('[data-check]').onclick=check;
+}
+function bankingLayers(root,chapter){
+ const q=s=>root.querySelector(s);
+ function buttons(sel,labels,fn){
+  const group=q(sel);
+  const list=labels.map((label,i)=>{
+   const b=document.createElement('button');b.textContent=label;
+   b.onclick=()=>{list.forEach(t=>t.setAttribute('aria-pressed',String(t===b)));fn(i)};
+   group.append(b);return b;
+  });return list;
+ }
+ if(chapter==='roles')return;
+ if(chapter==='check'){
+  const quiz=[
+   ['WAF          signature match · BLOCK · 403\nGateway      미전달',0,'WAF가 차단 모드에서 공격 규칙과 일치해 403을 직접 만들었습니다.'],
+   ['WAF          PASS\nGateway      token valid · transfer:write 없음 · DENY 403',1,'인증은 성공했지만 이체 권한이 없어 Gateway가 403을 반환합니다.'],
+   ['WAF          PASS\nGateway      전달\nAPI Security amount 오류 · BLOCK 400',2,'명세 위반을 인라인에서 차단했습니다.'],
+   ['WAF          PASS\nGateway      전달\nAPI Security amount 오류 · REPORT\nFastAPI      body.amount · 422',3,'탐지 후 통과했으므로 입력 검사에서 422를 만든 주체는 은행 서버입니다.']
+  ];
+  let n=0;
+  const feedback=q('[data-feedback]');
+  const choices=buttons('[data-answers]',['WAF','Gateway','API Security','은행 서버'],i=>{
+   const good=i===quiz[n][1];feedback.dataset.bad=String(!good);
+   feedback.textContent=good?'정답입니다. '+quiz[n][2]:'다시 확인하세요. 최종 거절 또는 오류 코드를 기록한 줄을 찾아보세요.';
+  });
+  buttons('[data-questions]',['사례 1 · 403','사례 2 · 403','사례 3 · 400','사례 4 · 422'],i=>{
+   n=i;q('[data-trace]').textContent='요청 ID  DEMO-0'+(i+1)+'   POST /accounts/A/transfers\n\n'+quiz[i][0];
+   choices.forEach(b=>b.setAttribute('aria-pressed','false'));feedback.dataset.bad='false';feedback.textContent='응답을 만든 지점을 선택하세요.';
+  })[0].click();return;
+ }
+ const roles=[
+  ['은행 앱','조회 · 이체','user','주소와 본문을 만들어 보냅니다. 응답이 돌아오면 상태 코드와 내용을 화면에 표시합니다.','확인 · 요청 시각, 방식, 경로, 상태 코드'],
+  ['WAF','웹 공격 검사','shield','복호화된 웹 요청을 검사합니다. 이 예시에서는 공격 시그니처에 일치하면 원본 전달을 끊습니다.','확인 · 시그니처 이름과 실제 차단 여부'],
+  ['API Gateway','인증 · 호출 제한','network','토큰으로 사용자를 확인하고 권한과 호출량을 검사한 뒤 담당 API로 보냅니다.','확인 · 토큰 검증, 권한, 한도, 전달 여부'],
+  ['API Security','OpenAPI 검사','list','요청의 주소와 필드가 등록된 명세에 맞는지 확인합니다. 이 예에서는 인라인 차단을 적용합니다.','확인 · 위반 필드와 정책 동작'],
+  ['은행 서버','FastAPI · 업무','code','입력 검증을 거쳐 실제 계좌의 소유자와 출금 가능 여부를 검사합니다. DB 결과를 HTTP 응답으로 바꿉니다.','확인 · 입력 오류, 소유권, 거래 결과'],
+  ['계좌 DB','SQLite','server','계좌 정보를 읽거나 잔액을 변경합니다. 여기서 오가는 정보는 SQL과 결과입니다.','확인 · 조회 행, 변경 건수, COMMIT 또는 ROLLBACK']
+ ];
+ const cases=[
+  ['계좌조회',4,200,'A의 소유자 u1이 일치해 잔액을 돌려줍니다.','조회 1행 · A 100,000원','{"account":"A","balance":100000}'],
+  ['2만 원 이체',4,200,'모든 검사를 통과해 출금과 입금을 함께 확정합니다.','COMMIT · A 80,000원 / B 50,000원','{"account":"A","balance":80000}'],
+  ['웹 공격 탐지',1,403,'추가 요청 헤더가 공격 시그니처에 일치한다고 가정합니다. WAF가 여기서 전달을 중단합니다.','Gateway부터 미도달','403 Forbidden'],
+  ['토큰 만료',2,401,'토큰 유효기간이 지났습니다. 사용자 인증을 다시 받아야 합니다.','API Security부터 미도달','401 Unauthorized'],
+  ['이체 권한 없음',2,403,'로그인은 유효하지만 transfer:write 권한이 없습니다. 앞의 웹 공격 사례와 같은 403입니다.','API Security부터 미도달','403 Forbidden'],
+  ['호출 한도 초과',2,429,'사용자당 1분에 최대 10건인 예시에서 11번째 이체 요청을 거절합니다.','API Security부터 미도달','429 Too Many Requests'],
+  ['0원 · 인라인',3,400,'amount는 0보다 커야 합니다. 명세 위반 시 400으로 차단하도록 설정한 예입니다.','은행 서버와 DB 미도달','400 Bad Request'],
+  ['0원 · 복사본',4,422,'분석기는 복사본만 받습니다. 원본은 은행 서버로 전달되고 FastAPI의 입력 검사에서 거절됩니다.','DB 미도달 · 잔액 유지','422 · body.amount 오류'],
+  ['타인 계좌 조회',4,404,'로그인한 u1은 B의 소유자가 아닙니다. 서버는 계좌가 없을 때와 같은 오류를 보냅니다.','소유자 조건에 맞는 행 0건','404 · 계좌 확인 불가'],
+  ['잔액 부족',4,409,'12만 원은 명세상 허용되지만 잔액 10만 원을 넘습니다. 출금 조건을 만족한 행이 없습니다.','ROLLBACK · A 100,000원 유지','409 · 잔액 부족'],
+  ['입금 계좌 없음',4,404,'Z는 대문자 한 글자라 명세를 통과합니다. 실제 입금 대상이 없어 출금까지 취소합니다.','ROLLBACK · A 80,000원 → 100,000원','404 · 입금 계좌 확인 불가']
+ ];
+ const map=q('.al-map'),row=q('.al-row'),copy=q('.al-copy'),packet=q('[data-packet]'),branch=q('[data-copy]');
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ let mode,steps,idx,playing,timer,track,route;
+ function explain(i){
+  const r=roles[i];q('[data-role]').textContent=r[0]+'의 역할';q('[data-job]').textContent=mode===7&&i===3?'복제된 요청을 별도로 분석합니다. 원본의 전달이나 응답을 기다리게 하지 않습니다.':r[3];q('[data-log]').textContent=r[4];
+ }
+ const nodes=roles.map(([name,job,img],i)=>{
+  const b=document.createElement('button');
+  b.innerHTML=icon(img)+'<b>'+name+'</b><small>'+job+'</small><em></em>';
+  b.onclick=()=>{pause();explain(i);nodes.forEach(t=>t.classList.toggle('al-selected',t===b))};
+  row.append(b);return b;
+ });
+ copy.onclick=()=>{pause();explain(3)};
+ function setup(i){
+  mode=i;const [name,owner,code,reason,db,result]=cases[i],read=i===0||i===8,oob=i===7;
+  const amount=i===6||oob?0:i===9?120000:20000;
+  q('[data-url]').textContent=read?'GET /accounts/'+(i===8?'B':'A'):'POST /accounts/A/transfers';
+  q('[data-input]').textContent=read?'로그인 사용자 u1':JSON.stringify({to:i===10?'Z':'B',amount})+(i===2?' · 헤더 규칙 일치':'');
+  q('[data-decision]').textContent='예상 결과 · '+roles[owner][0]+' '+code;
+  q('[data-reason]').textContent=reason;q('[data-db]').textContent=db;
+  steps=[];route=oob?[0,1,2,4]:[0,1,2,3,4];
+  copy.hidden=!oob;nodes[3].hidden=oob;map.classList.toggle('al-oob',oob);
+  const add=(at,label,why,tone='req')=>steps.push({at,label,why,tone});
+  const checks=['앱에서 요청을 보냅니다.','웹 공격 규칙에 걸리지 않아 전달합니다.',oob?'원본은 서버로 보내고 복사본은 분석기로 보냅니다. 두 처리는 독립적입니다.':'사용자 u1의 인증, 업무 권한과 호출 한도를 확인한 뒤 전달합니다.',read?'계좌 식별자가 문자열이라 조회 경로와 일치합니다.':'to와 amount가 Transfer의 자료형과 범위에 맞습니다.','입력 검사를 통과했습니다. 사용자 u1의 소유 계좌를 조회합니다.'];
+  for(const k of route){
+   if(k===owner&&(owner<4||oob))break;
+   add(k,['요청','웹 검사','인증 · 라우팅','명세 검사','서버 접수'][k],checks[k]);
+  }
+  if(owner===4&&!oob){
+   add(5,'계좌 조회',i===8?'B와 소유자 u1을 함께 만족하는 행이 없습니다.':'A와 소유자 u1이 일치합니다. 현재 잔액은 100,000원입니다.');
+   if(!read){
+    add(4,'출금 요청','잔액이 충분한 경우에만 차감하도록 조건을 붙입니다.');
+    add(5,'출금 SQL',i===9?'12만 원을 뺄 수 없어 변경된 행은 0건입니다.':'A에서 2만 원을 임시 차감합니다. 확정 전 잔액은 8만 원입니다.');
+    if(i!==9){
+     add(4,'입금 요청',(i===10?'Z':'B')+' 계좌에 2만 원을 더하도록 요청합니다.');
+     add(5,'입금 SQL',i===10?'Z가 없어 수정한 행이 0건입니다.':'B의 임시 잔액은 5만 원입니다.');
+    }
+    add(4,code===200?'확정 요청':'취소 요청',code===200?'두 변경 모두 성공했습니다. COMMIT을 요청합니다.':'변경 조건이 맞지 않아 ROLLBACK을 요청합니다.');
+    add(5,code===200?'COMMIT':'ROLLBACK',db,code===200?'res':'warn');
+   }
+  }
+  add(owner,(code===200?'성공 ':'중단 ')+code,reason,code===200?'res':'stop');
+  for(const k of route.slice(0,route.indexOf(owner)).reverse()){
+   add(k,k?'응답 전달':'앱 수신 '+code,k?'앞 단계에서 만든 HTTP '+code+' 응답을 앱 쪽으로 전달합니다.':'앱이 받은 결과 · '+result,'res');
+  }
+  nodes.forEach((b,k)=>b.classList.toggle('al-off',!steps.some(s=>s.at===k)));
+  track=steps.map((s,j)=>{const b=document.createElement('button');b.textContent=(j+1)+' '+s.label;b.onclick=()=>go(j);return b});
+  q('.al-track').replaceChildren(...track);
+  idx=0;playing=!reduced.matches;render();
+ }
+ function point(el){
+  const r=el.getBoundingClientRect(),m=map.getBoundingClientRect();
+  return 'translate('+(r.left-m.left+r.width/2-6)+'px,'+(r.top-m.top+r.height-12)+'px)';
+ }
+ function pause(){clearTimeout(timer);playing=false;q('[data-play]').textContent=idx===steps.length-1?'다시 재생':'재생'}
+ function render(old){
+  clearTimeout(timer);
+  const s=steps[idx],speed=Number(q('select').value),end=idx===steps.length-1,history=steps.slice(0,idx+1);
+  if(end)playing=false;
+  root.dataset.phase=s.tone;
+  nodes.forEach((b,k)=>{
+   const stopped=history.some(t=>t.at===k&&t.tone==='stop');
+   b.classList.remove('al-selected');b.classList.toggle('al-stop',stopped);
+   b.setAttribute('aria-current',String(s.at===k));
+   b.querySelector('em').textContent=stopped?'× '+cases[mode][2]+' 중단':s.at===k?s.label:b.classList.contains('al-off')?'미도달':history.some(t=>t.at===k)?'처리함':'대기';
+  });
+  track.forEach((b,j)=>b.setAttribute('aria-current',String(j===idx)));
+  q('[data-step]').textContent=(idx+1)+' / '+steps.length;
+  q('[data-current]').textContent=roles[s.at][0]+' · '+s.label;
+  q('[data-why]').textContent=s.why;
+  q('[data-play]').textContent=end?'다시 재생':playing?'일시정지':'재생';
+  q('[data-prev]').disabled=!idx;q('[data-next]').disabled=end;
+  explain(s.at);
+  for(const p of [packet,branch])p.getAnimations().forEach(a=>a.cancel());
+  const target=point(nodes[s.at]);
+  packet.style.transform=target;
+  const copied=mode===7&&idx>=3;
+  branch.hidden=!copied;
+  if(copied)branch.style.transform=point(copy);copy.querySelector('small').textContent=copied?'0원 위반 관찰 · 원본 차단 불가':'복사본 분석 · 원본 차단 불가';
+  if(!reduced.matches&&old!=null&&Math.abs(old-idx)===1){
+   const opts={duration:700/speed,easing:'ease-in-out'};
+   packet.animate([{transform:point(nodes[steps[old].at])},{transform:target}],opts);
+   if(copied&&idx===3&&old===2)branch.animate([{transform:point(nodes[2])},{transform:point(copy)}],opts);
+  }
+  if(playing)timer=setTimeout(()=>{if(root.isConnected){idx++;render(idx-1)}},(s.tone==='stop'?3900:2450)/speed);
+ }
+ function go(j){const old=idx;pause();idx=j;render(old)}
+ q('[data-prev]').onclick=()=>go(idx-1);q('[data-next]').onclick=()=>go(idx+1);
+ q('[data-last]').onclick=()=>go(steps.length-1);q('[data-reset]').onclick=()=>go(0);
+ q('[data-play]').onclick=()=>{if(idx===steps.length-1)idx=0;playing=!playing;render()};
+ q('select').onchange=()=>render();
+ buttons('[data-cases]',cases.map(c=>c[0]),setup)[1].click();
+ const observer=new ResizeObserver(()=>{if(!root.isConnected)return observer.disconnect();packet.style.transform=point(nodes[steps[idx].at]);if(!branch.hidden)branch.style.transform=point(copy)});
+ observer.observe(map);
 }
 function bankLesson(root,chapter){
  const source="# bank.py\nimport sqlite3\nfrom contextlib import closing\nfrom fastapi import FastAPI, HTTPException\nfrom pydantic import BaseModel, ConfigDict, Field\n\napp = FastAPI()\nUSER = \"u1\"  # 로그인한 사용자로 가정 (로컬 실습 전용)\n\ndef connect():\n    return sqlite3.connect(\"demo-bank.sqlite3\", isolation_level=None)\n\nwith closing(connect()) as db:\n    db.executescript(\"\"\"\n    CREATE TABLE IF NOT EXISTS accounts (\n        id TEXT PRIMARY KEY, owner TEXT NOT NULL,\n        balance INTEGER NOT NULL CHECK(balance >= 0)\n    );\n    INSERT OR IGNORE INTO accounts VALUES\n        ('A','u1',100000), ('B','u2',30000);\n    \"\"\")\n\nclass Transfer(BaseModel):\n    model_config = ConfigDict(extra=\"forbid\")\n    to: str = Field(pattern=\"^[A-Z]$\")\n    amount: int = Field(strict=True, gt=0, le=1000000)\n\nclass Balance(BaseModel):\n    account: str\n    balance: int\n\ndef find(db, account, user):\n    return db.execute(\n        \"SELECT balance FROM accounts WHERE id=? AND owner=?\",\n        (account, user)\n    ).fetchone()\n\ndef require_account(db, account, user):\n    row = find(db, account, user)\n    if row is None:\n        raise HTTPException(404, \"계좌 확인 불가\")\n    return row[0]\n\n@app.get(\"/accounts/{account}\", response_model=Balance)\ndef read(account: str):\n    with closing(connect()) as db:\n        value = require_account(db, account, USER)\n        return Balance(account=account, balance=value)\n\ndef debit(db, account, user, amount):\n    return db.execute(\n        \"UPDATE accounts SET balance=balance-? \"\n        \"WHERE id=? AND owner=? AND balance>=?\",\n        (amount, account, user, amount)\n    ).rowcount\n\ndef credit(db, target, amount):\n    return db.execute(\n        \"UPDATE accounts SET balance=balance+? WHERE id=?\",\n        (amount, target)\n    ).rowcount\n\ndef move(db, account, user, body):\n    if account == body.to:\n        raise HTTPException(400, \"동일 계좌\")\n    db.execute(\"BEGIN IMMEDIATE\")\n    try:\n        before = require_account(db, account, user)\n        if debit(db, account, user, body.amount) != 1:\n            raise HTTPException(409, \"잔액 부족\")\n        if credit(db, body.to, body.amount) != 1:\n            raise HTTPException(404, \"입금 계좌 확인 불가\")\n        result = Balance(account=account, balance=before-body.amount)\n        db.execute(\"COMMIT\")\n        return result\n    except Exception:\n        if db.in_transaction:\n            db.execute(\"ROLLBACK\")\n        raise\n\n@app.post(\"/accounts/{account}/transfers\", response_model=Balance)\ndef transfer(account: str, body: Transfer):\n    with closing(connect()) as db:\n        return move(db, account, USER, body)\n";
@@ -9440,6 +9586,7 @@ const hubGroups=[
  ['api-intro','API란?','요청과 응답으로 이해하는 API','code','intro-nav','api-intro-template'],
  ['bank-api','API 개발 구조와 서버 내부 동작 원리','인터넷뱅킹 조회 · 이체 · DB 실습','layers','bank-nav','bank-api-template'],
  ['openapi-guide','OpenAPI Specification 실무 완전정복','계좌조회 · 이체 YAML 작성과 검증','code','oas-nav','openapi-guide-template'],
+ ['api-layers','API Gateway vs WAF vs API Security','인터넷뱅킹 요청 경로와 차단 위치','shield','layers-nav','api-layers-template'],
  ['api-auth','API 인증과 인가','API Key · JWT · OAuth 2.0 · mTLS','lock','auth-nav','api-auth-template'],
  ['owasp','OWASP API Top 10','주요 위협과 방어 방법','shield','ow-nav','owasp-template'],
  ['api-ops','API 운영 가이드','Local Edition 자산 관리와 명세 갱신','file','ops-nav','ops-template'],
@@ -9484,7 +9631,7 @@ const hubDocs=[],hubNav=$('hubNav'),hubSmall=matchMedia('(max-width:1090px)');
 function hubGroup([id,label,cols]){
  return `<div class="hubGroup"><button type="button" aria-expanded="false" aria-controls="panel-${id}" id="open-${id}"><span class="hubLabel">${label}</span>${id==='comparisons'?'<span class="badge" id="compare-count" hidden></span>':''}${icon('down')}</button><div hidden class="hubPanel" id="panel-${id}" style="--cols:${cols.length}">${cols.map(([name,links])=>`<div><strong>${name}</strong>${links.map(([url,title,desc,img,cls='',tpl])=>{
  const out=url.startsWith('https:'),href=out?url:'#'+url;
- const badge=comparisonTags(url)||['openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages'].includes(url)?'NEW':url==='api-compare'?'UPDATE':'';
+ const badge=comparisonTags(url)||['api-layers','openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages'].includes(url)?'NEW':url==='api-compare'?'UPDATE':'';
  const chapters=url==='xc-guide'?XcGuide.chapters():tpl?Array.from($(tpl).content.querySelectorAll('[data-chapter]'),(node,i)=>({
  href:href+(i?'/'+node.dataset.chapter:''),title:node.dataset.label,body:norm(node.innerText||node.textContent)
  })):[];
@@ -9645,7 +9792,7 @@ function route(){
  const aiPage=path==='ai-overview'||path==='ai-delivery';
  const designRoute=path==='ai-overview'&&params==='guide';
  const aiList=path==='explore'&&params==='ai';
- page=designRoute?'ai-overview/guide':aiPage?path:['openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages','cases','saved','compare','hardware','re-ce','owasp','api-ops','api-intro','api-compare',...comparisonRoutes.keys()].includes(path)?path:'explore';
+ page=designRoute?'ai-overview/guide':aiPage?path:['api-layers','openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages','cases','saved','compare','hardware','re-ce','owasp','api-ops','api-intro','api-compare',...comparisonRoutes.keys()].includes(path)?path:'explore';
  if(page==='compare'&&params&&!closing){
    chosen=validIds(params.split(',')).slice(0,3);write('compare',chosen);
  }
@@ -9664,7 +9811,7 @@ function route(){
  }else if(page==='ai-overview'){
    if(!closing)expandAI(true);
    highlightAI(/^[1-4]$/.test(params)?params:'');
- }else if(page==='openapi-guide'||page==='bank-api'||page==='discovery-ops'||page==='api-auth'||page==='f5os'){fieldReader(page,params,scenario)
+ }else if(page==='api-layers'||page==='openapi-guide'||page==='bank-api'||page==='discovery-ops'||page==='api-auth'||page==='f5os'){fieldReader(page,params,scenario)
  }else if(page==='xc-guide'){XcGuide.render(params,scenario)
  }else if(comparisonRoutes.has(page)){comparisonRoutes.get(page).render(page,params,scenario)
  }else if(page==='ssl-lab')sslLab();else if(page==='traffic')trafficLab(params==='lab'?sslContext?.params:params);else if(page==='cert'||page==='tmsh')engineeringTool(page);else if(page==='xc-packages')xcPackages();else if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else if(page==='api-intro'||page==='api-compare')edgeGuide(params,scenario,false,false,page);else if(page==='api-ops')edgeGuide(params,scenario,false,true);else if(page==='owasp')edgeGuide(params,scenario,true);else if(page==='re-ce')edgeGuide(params,scenario);else compare();

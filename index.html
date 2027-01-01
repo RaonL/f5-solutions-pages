@@ -9,9 +9,9 @@
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="field.webp?v=adsp-1228" as="image">
-<link rel="stylesheet" href="style.css?v=openapi-guide-1">
+<link rel="stylesheet" href="style.css?v=api-layers-1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<script defer src="app.js?v=openapi-guide-1"></script>
+<script defer src="app.js?v=api-layers-1"></script>
 </head>
 <body>
 <a href="#main" class="skip">본문으로 이동</a>
@@ -928,6 +928,53 @@ OK가 나오면 문서 구조 검사를 통과한 것입니다. 오류가 나면
 <a href="#api-auth">인증과 인가 자세히 보기 →</a>
 </section>
 <footer>공식 문서 <a href="https://spec.openapis.org/oas/v3.1.0.html">OpenAPI 3.1</a><a href="https://spec.openapis.org/oas/v3.0.3.html">OpenAPI 3.0</a><a href="https://json-schema.org/understanding-json-schema/reference/numeric">숫자 범위</a><a href="https://fastapi.tiangolo.com/tutorial/first-steps/">FastAPI 자동 문서</a><a href="https://fastapi.tiangolo.com/advanced/additional-responses/">응답 추가</a></footer>
+</template>
+<template id="api-layers-template">
+<section data-chapter="flow" data-label="트래픽 따라가기">
+<div class="fg-head"><h2>이체 버튼을 누르면 누가 요청을 멈출까요?</h2><code>가상 은행 · 사용자 u1</code></div>
+<p>A는 내 계좌 10만 원, B는 다른 사람의 계좌 3만 원입니다. 장면마다 잔액은 처음으로 돌아갑니다. 먼저 2만 원 이체를 보고, 같은 경로에 0원을 보내 보세요.</p>
+<div class="fg-pick" role="group" aria-label="처리 시나리오" data-cases></div>
+<div class="al-bar"><b data-url></b><span data-input></span></div>
+<div class="al-key"><b>→ 요청</b><b>← 응답</b><b>× 중단 지점</b><span>점선 · 복사본</span><span>박스를 누르면 해당 역할을 볼 수 있습니다.</span></div>
+<div class="al-map"><div class="al-row"></div><button class="al-copy" hidden><span>↓ 요청 복사</span><b>API Security · 관찰 전용</b><small>복사본 분석 · 원본 차단 불가</small></button><i data-packet></i><i data-copy hidden></i></div>
+<div class="al-controls"><button data-reset>처음</button><button data-prev>이전</button><button data-play>재생</button><button data-next>다음</button><button data-last>결과</button><select aria-label="재생 속도"><option value="1">1×</option><option value="2">2×</option><option value="0.5">0.5×</option></select><b data-step></b></div>
+<div class="al-now" role="status"><b data-current></b><span data-why></span></div>
+<div class="al-track"></div>
+<div class="al-grid"><article><h3 data-decision></h3><p data-reason></p><p data-db></p></article><article><h3 data-role></h3><p data-job></p><p data-log></p></article></div>
+<p class="fg-note">이 구성은 학습용 예시입니다. 앞 수업의 bank.py 앞에 WAF, Gateway, API 검사를 가정했습니다. 세 기능은 한 제품에 통합되거나 순서가 달라질 수 있습니다. 실제 요청을 보내지 않으며, 앞단의 상태 코드는 이 예시에서 정한 값입니다.</p>
+<a href="#api-layers/roles">세 기능의 위치와 차이 자세히 보기 →</a>　<a href="#api-layers/check">장애 분석 연습 →</a>
+</section>
+<section data-chapter="roles" data-label="위치와 역할 비교">
+<h2>같은 요청을 보고도 서로 다른 질문을 합니다</h2>
+<p>은행 앱에서 A의 돈을 B로 보냅니다. 주소의 A는 출금 계좌, 본문의 B는 입금 계좌입니다. 인증 토큰은 로그인한 사용자를 증명하기 위한 값입니다. 아래 토큰은 예시입니다.</p>
+<pre>POST /accounts/A/transfers HTTP/1.1
+Host: bank.example
+Authorization: Bearer DEMO
+Content-Type: application/json
+
+{"to":"B","amount":20000}</pre>
+<div class="al-grid">
+<article><h3>① WAF · 웹 방화벽</h3><p><b>웹 공격의 특징이 있나요?</b> 이 구성에서는 외부 요청을 처음 받습니다. HTTPS를 복호화할 수 있는 위치에서 주소, 헤더, 본문을 검사합니다. 알려진 공격 형태를 정의한 규칙을 시그니처라고 합니다.</p><p>차단 모드에서 규칙이 맞으면 여기서 403을 보내고 뒷단에는 전송하지 않습니다. 관찰 모드라면 기록만 남길 수 있습니다. 공격 패턴이 없어도 계좌 소유권은 여전히 확인해야 합니다.</p></article>
+<article><h3>② API Gateway · API 게이트웨이</h3><p><b>누가 어느 업무를 얼마나 자주 호출하나요?</b> 여러 서비스 앞의 공통 진입점입니다. 경로와 HTTP 방식으로 목적지를 고르는 일을 라우팅이라고 합니다. 이 예에서는 GET을 조회 처리로, POST를 이체 처리로 보냅니다.</p><p>토큰 서명과 유효기간, 이체 권한인 transfer:write, 사용자별 호출 횟수를 검사한다고 가정합니다. 토큰이 만료되면 401, 권한이 없으면 403, 호출 한도를 넘으면 429를 반환하도록 설정했습니다.</p></article>
+<article><h3>③ API Security · API 보안</h3><p><b>등록된 API를 약속대로 사용하나요?</b> 실제 호출에서 API 목록을 만들고, 등록되지 않은 경로나 필드 변화, 비정상 사용을 찾습니다. 이 강의의 인라인 검사는 OpenAPI의 Transfer 규칙을 적용합니다.</p><p>to는 대문자 한 글자, amount는 1~100만 사이의 정수입니다. 요청 경로 위에서 위반을 차단하도록 설정하면 서버로 보내기 전에 멈출 수 있습니다. 인라인에서도 Report는 기록 후 통과시킵니다.</p></article>
+<article><h3>④ 은행 서버와 DB · 업무 판단</h3><p><b>이 사람이 이 계좌에서 실제로 출금해도 되나요?</b> 토큰이 유효하고 이체 기능을 쓸 수 있어도 모든 계좌에 접근할 수 있는 것은 아닙니다. 서버는 로그인 사용자와 계좌 소유자를 대조합니다.</p><p>이체 금액 12만 원은 명세 범위를 통과합니다. 실제 잔액 10만 원과 비교해야 거절할 수 있습니다. DB는 조회 결과와 변경 건수를 돌려주고 HTTP 409는 서버가 만듭니다.</p></article>
+</div>
+<h3>왜 장비 순서가 회사마다 다른가요?</h3>
+<p>예를 들어 외부의 F5 XC HTTP LB에서 WAF와 OpenAPI 검사를 함께 적용한 뒤 내부 게이트웨이로 보낼 수 있습니다. 게이트웨이에서도 스키마를 검사하거나 WAF에서도 호출량을 제한할 수 있습니다. 따라서 운영 구성에서는 어떤 장비에 어느 정책이 켜져 있는지부터 확인합니다.</p>
+<p>인라인은 원본 요청이 검사 지점을 통과하는 방식입니다. 복사본만 받는 방식은 Out-of-Band 또는 OOB라고 합니다. OOB 분석은 원본과 별도로 진행되며, 전달 중인 요청을 직접 멈출 수 없습니다. 별도 장비와 연동한 후속 차단은 구분해야 합니다. 그림의 OOB는 일반적인 복제 예시이며 제품별 지원 기능은 달라집니다.</p>
+<p class="fg-note">실제 실습 서버는 u1을 고정하며 토큰 검증을 구현하지 않았습니다. 이번 그림에서만 게이트웨이가 u1을 확인한다고 가정합니다. 운영 서버는 신뢰할 수 있는 인증 정보로 사용자를 확인하고 직접 접근도 통제해야 합니다.</p>
+<a href="#api-auth">인증과 인가 →</a>　<a href="#openapi-guide/write">Transfer 명세 작성 →</a>　<a href="#bank-api">서버 코드와 SQL →</a>
+</section>
+<section data-chapter="check" data-label="차단 위치 찾기">
+<h2>403만 보고 WAF가 막았다고 판단해도 될까요?</h2>
+<p>응답 코드만으로는 알 수 없습니다. 다음은 요청 한 건을 추적하는 연습입니다. 예시 로그는 제품의 실제 필드명을 단순화했습니다. 아래 기록을 보고 응답을 만든 곳을 선택하세요.</p>
+<div class="fg-pick" data-questions></div><pre data-trace></pre><div class="fg-pick" data-answers></div><div class="fg-out" data-feedback role="status"></div>
+<h3>운영 현장에서 확인하는 순서</h3>
+<ol><li>앱에서 발생 시각과 시간대, 요청 ID, HTTP 방식과 경로, 응답 코드를 확인합니다. 계좌번호, 토큰, 본문 원문은 마스킹합니다.</li><li>WAF에서 같은 요청의 정책 이름과 실제 동작을 봅니다. 탐지 기록이 있어도 통과했을 수 있습니다.</li><li>Gateway에서 인증 결과, 필요한 권한, 호출 한도와 다음 서버로 전달했는지 확인합니다. 뒷단의 403을 그대로 돌려줬을 수도 있습니다.</li><li>API Security에서 인라인인지 복사본 분석인지 확인합니다. 명세 위반 위치와 Block 또는 Report를 구분합니다.</li><li>서버에서 해당 요청 ID의 입력 검사, 소유권 판단과 거래 결과를 대조합니다. DB 기록은 거래 ID와 연결합니다. 로그가 비었을 때는 수집 누락이나 시간 차이도 확인하세요.</li></ol>
+<p class="fg-note">응답이 끊겨도 이미 이체가 확정됐을 수 있습니다. 재시도 전에 거래 ID로 처리 결과부터 확인합니다.</p>
+<a href="#api-layers">구성도에서 다시 보기 →</a>
+</section>
+<footer>공식 자료 <a href="https://docs.f5.com/distributed-cloud/how-to/app-security/web-app-firewall/">F5 WAF</a><a href="https://docs.nginx.com/nginx/admin-guide/security-controls/configuring-jwt-authentication/">NGINX JWT</a><a href="https://docs.nginx.com/nginx/admin-guide/security-controls/controlling-access-proxied-http/">호출 제한</a><a href="https://docs.f5.com/distributed-cloud/how-to/advanced-security/import-openapi-spec/">F5 OpenAPI 검증</a><a href="https://docs.f5.com/distributed-cloud/quick-start/oob-api-dis/">OOB Discovery</a><a href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/">OWASP 객체 권한</a></footer>
 </template>
 <template id="bank-api-template">
 <section data-chapter="flow" data-label="조회와 이체 따라가기">
