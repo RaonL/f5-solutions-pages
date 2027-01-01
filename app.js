@@ -7901,6 +7901,7 @@ function fieldReader(id,chapter,choice){
  if(id==='bank-paths')return bankPaths(root,section.dataset.chapter,choice);
  if(id==='bank-msa')return bankMsa(root,section.dataset.chapter,choice);
  if(id==='bank-capture')return bankCapture(root,section.dataset.chapter,choice);
+ if(id==='bank-postman')return bankPostman(root);
  if(id==='bank-api')return bankLesson(root,section.dataset.chapter);
  if(id==='discovery-ops')return discoveryOperations(root,section.dataset.chapter,choice);
  function paint(rows,end,fail=false){
@@ -8896,6 +8897,22 @@ function bankCapture(root,chapter,choice){
  const valid=/^[0-5][0-9]$/.test(choice);setup(valid?Number(choice[0]):5,valid?Number(choice[1]):0);
  const observer=new ResizeObserver(()=>{if(!root.isConnected)return observer.disconnect();draw(false)});
  observer.observe(map);
+}
+function bankPostman(root){
+ root.querySelectorAll('pre').forEach(pre=>{
+  const b=document.createElement('button');
+  b.className='pm-copy';b.textContent='복사';
+  b.onclick=async()=>{
+   try{await navigator.clipboard.writeText(pre.textContent);b.textContent='복사 완료'}
+   catch{const r=document.createRange();r.selectNodeContents(pre);const s=window.getSelection();s.removeAllRanges();s.addRange(r);b.textContent='선택됨 · Ctrl+C'}
+  };
+  pre.before(b);
+ });
+ const buttons=root.querySelectorAll('[data-pm-quiz] button');
+ buttons.forEach((b,i)=>b.onclick=()=>{
+  buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+  root.querySelector('[data-feedback]').textContent=i?'정답입니다. 404와 오류 본문만 돌아왔고 B의 잔액은 노출되지 않았습니다.':'서버가 꺼져 있다면 HTTP 상태 자체를 받지 못합니다. 03의 기대 상태를 다시 확인하세요.';
+ });
 }
 function bankLesson(root,chapter){
  const source="# bank.py\nimport sqlite3\nfrom contextlib import closing\nfrom fastapi import FastAPI, HTTPException\nfrom pydantic import BaseModel, ConfigDict, Field\n\napp = FastAPI()\nUSER = \"u1\"  # 로그인한 사용자로 가정 (로컬 실습 전용)\n\ndef connect():\n    return sqlite3.connect(\"demo-bank.sqlite3\", isolation_level=None)\n\nwith closing(connect()) as db:\n    db.executescript(\"\"\"\n    CREATE TABLE IF NOT EXISTS accounts (\n        id TEXT PRIMARY KEY, owner TEXT NOT NULL,\n        balance INTEGER NOT NULL CHECK(balance >= 0)\n    );\n    INSERT OR IGNORE INTO accounts VALUES\n        ('A','u1',100000), ('B','u2',30000);\n    \"\"\")\n\nclass Transfer(BaseModel):\n    model_config = ConfigDict(extra=\"forbid\")\n    to: str = Field(pattern=\"^[A-Z]$\")\n    amount: int = Field(strict=True, gt=0, le=1000000)\n\nclass Balance(BaseModel):\n    account: str\n    balance: int\n\ndef find(db, account, user):\n    return db.execute(\n        \"SELECT balance FROM accounts WHERE id=? AND owner=?\",\n        (account, user)\n    ).fetchone()\n\ndef require_account(db, account, user):\n    row = find(db, account, user)\n    if row is None:\n        raise HTTPException(404, \"계좌 확인 불가\")\n    return row[0]\n\n@app.get(\"/accounts/{account}\", response_model=Balance)\ndef read(account: str):\n    with closing(connect()) as db:\n        value = require_account(db, account, USER)\n        return Balance(account=account, balance=value)\n\ndef debit(db, account, user, amount):\n    return db.execute(\n        \"UPDATE accounts SET balance=balance-? \"\n        \"WHERE id=? AND owner=? AND balance>=?\",\n        (amount, account, user, amount)\n    ).rowcount\n\ndef credit(db, target, amount):\n    return db.execute(\n        \"UPDATE accounts SET balance=balance+? WHERE id=?\",\n        (amount, target)\n    ).rowcount\n\ndef move(db, account, user, body):\n    if account == body.to:\n        raise HTTPException(400, \"동일 계좌\")\n    db.execute(\"BEGIN IMMEDIATE\")\n    try:\n        before = require_account(db, account, user)\n        if debit(db, account, user, body.amount) != 1:\n            raise HTTPException(409, \"잔액 부족\")\n        if credit(db, body.to, body.amount) != 1:\n            raise HTTPException(404, \"입금 계좌 확인 불가\")\n        result = Balance(account=account, balance=before-body.amount)\n        db.execute(\"COMMIT\")\n        return result\n    except Exception:\n        if db.in_transaction:\n            db.execute(\"ROLLBACK\")\n        raise\n\n@app.post(\"/accounts/{account}/transfers\", response_model=Balance)\ndef transfer(account: str, body: Transfer):\n    with closing(connect()) as db:\n        return move(db, account, USER, body)\n";
@@ -10341,6 +10358,7 @@ const hubGroups=[
  ['bank-paths','API 엔드포인트 식별과 Path 정규화','계좌번호별 요청 묶기 · F5 동적 경로','network','paths-nav','bank-paths-template'],
  ['bank-msa','MSA 환경의 API 수집과 가시성 한계','외부·내부 호출 비교와 분산 추적 실습','network','msa-nav','bank-msa-template'],
  ['bank-capture','API 트래픽 수집 방식별 기술 비교','인라인 · 미러링 · iRule · 에이전트 · 로그','layers','capture-nav','bank-capture-template'],
+ ['bank-postman','API 테스트 자동화와 Postman','설치 · 조회 · 이체 · Collection 실행','code','pm-nav','bank-postman-template'],
  ['api-auth','API 인증과 인가','API Key · JWT · OAuth 2.0 · mTLS','lock','auth-nav','api-auth-template'],
  ['owasp','OWASP API Top 10','주요 위협과 방어 방법','shield','ow-nav','owasp-template'],
  ['api-ops','API 운영 가이드','Local Edition 자산 관리와 명세 갱신','file','ops-nav','ops-template'],
@@ -10385,7 +10403,7 @@ const hubDocs=[],hubNav=$('hubNav'),hubSmall=matchMedia('(max-width:1090px)');
 function hubGroup([id,label,cols]){
  return `<div class="hubGroup"><button type="button" aria-expanded="false" aria-controls="panel-${id}" id="open-${id}"><span class="hubLabel">${label}</span>${id==='comparisons'?'<span class="badge" id="compare-count" hidden></span>':''}${icon('down')}</button><div hidden class="hubPanel" id="panel-${id}" style="--cols:${cols.length}">${cols.map(([name,links])=>`<div><strong>${name}</strong>${links.map(([url,title,desc,img,cls='',tpl])=>{
  const out=url.startsWith('https:'),href=out?url:'#'+url;
- const badge=comparisonTags(url)||['bank-capture','bank-msa','bank-paths','bank-privacy','bank-access','api-layers','openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages'].includes(url)?'NEW':url==='api-compare'?'UPDATE':'';
+ const badge=comparisonTags(url)||['bank-postman','bank-capture','bank-msa','bank-paths','bank-privacy','bank-access','api-layers','openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages'].includes(url)?'NEW':url==='api-compare'?'UPDATE':'';
  const chapters=url==='xc-guide'?XcGuide.chapters():tpl?Array.from($(tpl).content.querySelectorAll('[data-chapter]'),(node,i)=>({
  href:href+(i?'/'+node.dataset.chapter:''),title:node.dataset.label,body:norm(node.innerText||node.textContent)
  })):[];
@@ -10546,7 +10564,7 @@ function route(){
  const aiPage=path==='ai-overview'||path==='ai-delivery';
  const designRoute=path==='ai-overview'&&params==='guide';
  const aiList=path==='explore'&&params==='ai';
- page=designRoute?'ai-overview/guide':aiPage?path:['bank-capture','bank-msa','bank-paths','bank-privacy','bank-access','api-layers','openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages','cases','saved','compare','hardware','re-ce','owasp','api-ops','api-intro','api-compare',...comparisonRoutes.keys()].includes(path)?path:'explore';
+ page=designRoute?'ai-overview/guide':aiPage?path:['bank-postman','bank-capture','bank-msa','bank-paths','bank-privacy','bank-access','api-layers','openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages','cases','saved','compare','hardware','re-ce','owasp','api-ops','api-intro','api-compare',...comparisonRoutes.keys()].includes(path)?path:'explore';
  if(page==='compare'&&params&&!closing){
    chosen=validIds(params.split(',')).slice(0,3);write('compare',chosen);
  }
@@ -10565,7 +10583,7 @@ function route(){
  }else if(page==='ai-overview'){
    if(!closing)expandAI(true);
    highlightAI(/^[1-4]$/.test(params)?params:'');
- }else if(page==='bank-capture'||page==='bank-msa'||page==='bank-paths'||page==='bank-privacy'||page==='bank-access'||page==='api-layers'||page==='openapi-guide'||page==='bank-api'||page==='discovery-ops'||page==='api-auth'||page==='f5os'){fieldReader(page,params,scenario)
+ }else if(page==='bank-postman'||page==='bank-capture'||page==='bank-msa'||page==='bank-paths'||page==='bank-privacy'||page==='bank-access'||page==='api-layers'||page==='openapi-guide'||page==='bank-api'||page==='discovery-ops'||page==='api-auth'||page==='f5os'){fieldReader(page,params,scenario)
  }else if(page==='xc-guide'){XcGuide.render(params,scenario)
  }else if(comparisonRoutes.has(page)){comparisonRoutes.get(page).render(page,params,scenario)
  }else if(page==='ssl-lab')sslLab();else if(page==='traffic')trafficLab(params==='lab'?sslContext?.params:params);else if(page==='cert'||page==='tmsh')engineeringTool(page);else if(page==='xc-packages')xcPackages();else if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else if(page==='api-intro'||page==='api-compare')edgeGuide(params,scenario,false,false,page);else if(page==='api-ops')edgeGuide(params,scenario,false,true);else if(page==='owasp')edgeGuide(params,scenario,true);else if(page==='re-ce')edgeGuide(params,scenario);else compare();

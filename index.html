@@ -9,9 +9,9 @@
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="field.webp?v=adsp-1228" as="image">
-<link rel="stylesheet" href="style.css?v=bank-capture-1">
+<link rel="stylesheet" href="style.css?v=bank-postman-1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<script defer src="app.js?v=bank-capture-1"></script>
+<script defer src="app.js?v=bank-postman-1"></script>
 </head>
 <body>
 <a href="#main" class="skip">본문으로 이동</a>
@@ -1267,7 +1267,7 @@ py -3.12 bank_msa.py</pre>
 <div class="fg-duo"><div><h3>실습 결과 · 수집된 HTTP 기록</h3><pre data-log></pre><p data-range></p></div><div><h3 data-capability></h3><p data-note></p><p data-compare></p></div></div>
 <p class="fg-note">위 결과표와 로그는 해당 장면의 최종 결과입니다. 구성도는 원본 요청과 분석용 복사본을 순서대로 강조합니다. 실제 비동기 수집은 원본 처리를 기다리게 하지 않습니다. 박스를 누르면 그 위치의 단계로 이동합니다.</p>
 <p>외부 프록시와 BFF가 전달한 한 요청을 중복 집계하지 않습니다. BFF는 앱을 대신해 내부 서비스를 부르는 은행 창구입니다. ‘수집’은 이 실습이 남긴 HTTP 기록 수입니다. 제품이 학습한 엔드포인트 수나 패킷 수와 다릅니다.</p>
-<a href="#bank-capture/compare">기술 비교와 F5 구성 →</a>　<a href="#bank-capture/quiz">예측 퀴즈 →</a>　<a href="#bank-capture/code">실제 코드 실행 →</a>
+<a href="#bank-capture/compare">기술 비교와 F5 구성 →</a>　<a href="#bank-capture/quiz">예측 퀴즈 →</a>　<a href="#bank-capture/code">실제 코드 실행 →</a>　<a href="#bank-postman">다음 수업 · API 테스트 자동화와 Postman →</a>
 </section>
 <section data-chapter="compare" data-label="기술 비교와 F5">
 <h2>원본이 지나가는 곳과 사본이 도착하는 곳</h2>
@@ -1324,6 +1324,164 @@ guard HTTP 403 BFF True 관찰 1 / 1 A 100000</pre>
 </section>
 <footer>공식 자료 <a href="https://docs.f5.com/api-security-local-edition/1.3.0/admin_guide/architecture/">LE 수집 구조</a><a href="https://docs.f5.com/api-security-local-edition/1.3.0/user_guide/enforcement/">LE 차단 연동</a><a href="https://docs.f5.com/distributed-cloud/how-to/advanced-security/import-openapi-spec/">XC 명세 검증</a><a href="https://docs.f5.com/distributed-cloud/quick-start/oob-api-dis/">XC 로그 연동</a><a href="https://nginx.org/en/docs/http/ngx_http_mirror_module.html">요청 미러링</a><a href="https://opentelemetry.io/docs/zero-code/">계측 에이전트</a><a href="https://nginx.org/en/docs/http/ngx_http_log_module.html">접근 로그</a></footer>
 </template>
+<template id="bank-postman-template">
+<section data-chapter="start" data-label="설치와 준비">
+<div class="fg-head"><h2>2만 원을 이체하면 정말 8만 원이 남을까요?</h2><code>API 실습 09 · Windows</code></div>
+<p>Postman으로 모바일 뱅킹 앱처럼 요청을 보내고, 서버가 돌려준 잔액을 자동으로 채점합니다. 처음이라면 직접 한 건씩 보내 본 뒤 같은 과정을 저장한 요청 묶음(Collection)을 실행하세요.</p>
+<div class="pm-flow"><div>01　GET · 조회<strong>A　100,000원</strong></div><div>02　POST · 이체<strong>A → B　20,000원</strong></div><div>03　GET · 재조회<strong>A　80,000원</strong></div></div>
+<div class="pm-files"><a download href="Bank.postman_collection.json">↓ 실습 Collection · JSON</a><a download href="bank_postman.py">↓ 모의 은행 서버 · Python</a></div>
+<p>두 파일을 같은 빈 폴더에 저장하세요. JSON은 Postman에 넣고, Python 파일은 내 PC에서 실행합니다. <a href="#bank-api">1강</a>과 같은 계좌·거래 규칙에 초기화 기능을 더했습니다. 서버를 시작할 때마다 임시 SQLite DB가 새로 생기며 기존 실습 DB는 그대로 유지됩니다.</p>
+<h3>1. Postman 데스크톱 설치</h3>
+<ol><li>Windows 설정 → 시스템 → 정보 → 시스템 종류를 확인합니다. <a href="https://www.postman.com/downloads/" target="_blank" rel="noopener">Postman 공식 다운로드 ↗</a>에서 일반 x64 PC는 Windows 64-bit, ARM 기반 PC는 ARM64를 선택합니다.</li><li>받은 .exe를 실행하고 앱을 엽니다. 로그인 후 개인용 Workspace를 선택합니다. 웹 버전이나 클라우드 실행 대신 내 PC의 서버에 접속할 데스크톱 앱을 사용합니다.</li><li>아래는 Postman 공식 문서의 실제 GUI입니다. 그림을 누르면 확대됩니다. 예시 주소는 화면 위치 확인용입니다. 실습에서는 아래 127.0.0.1 주소만 사용하세요.</li></ol>
+<figure><a href="https://assets.postman.com/postman-docs/v12/send-first-request.png" target="_blank" rel="noopener"><img loading="lazy" src="https://assets.postman.com/postman-docs/v12/send-first-request.png" alt="요청 메서드 · URL 입력란 · Send 위치 찾기 · 원본 확대"></a><figcaption>요청 메서드 · URL 입력란 · Send 위치 찾기 · <a href="https://learning.postman.com/docs/getting-started/quick-start" target="_blank" rel="noopener">Postman 공식 화면 v12 ↗</a></figcaption></figure>
+<h3>2. 모의 은행 열기</h3>
+<p><a target="_blank" rel="noopener" href="https://www.python.org/downloads/windows/">Python 3.12 또는 3.13</a>이 설치된 PC에서 두 파일이 있는 폴더를 열고 탐색기 주소창에 powershell을 입력한 뒤 Enter를 누릅니다. 아래를 한 줄씩 실행하세요.</p>
+<pre>dir
+py -3 --version
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install fastapi uvicorn "pydantic>=2,&lt;3"
+.\.venv\Scripts\python.exe bank_postman.py</pre>
+<p>dir로 파일 이름을 확인합니다. venv는 이 폴더 전용 Python 환경을 만들고 pip는 서버에 필요한 패키지를 설치합니다. 마지막 명령을 실행하면 터미널이 대기하는 것이 정상입니다. 실습 중에는 창을 열어 두세요.</p>
+<h3>3. 준비 확인</h3><p>같은 PC의 브라우저에서 <code>http://127.0.0.1:8019/docs</code>를 엽니다. GET 계좌조회, POST 이체, POST 초기화가 보이면 준비 완료입니다. 127.0.0.1은 내 PC, 8019는 이번 서버의 포트입니다.</p>
+<div class="fg-note">사용자는 u1로 고정됩니다. A는 내 계좌, B는 u2의 계좌입니다. 인증과 실제 결제는 생략했습니다. 서버를 외부에 공개하거나 실계좌·인증정보를 넣지 마세요. 실습 후 터미널에서 Ctrl+C로 종료합니다.</div>
+<a class="pm-go" href="#bank-postman/manual">직접 조회와 이체 만들기 →</a>　<a class="pm-go" href="#bank-postman/run">Collection 바로 실행 →</a>
+</section>
+<section data-chapter="manual" data-label="직접 요청 만들기">
+<h2>한 번에 한 건씩 보내기</h2><p>새로 시작한 서버에서 진행하세요. 아래 주소는 Postman 상단 URL 칸에 붙여 넣고 왼쪽 드롭다운으로 메서드를 고릅니다. 처음에는 Environment를 선택하지 않아도 됩니다.</p>
+<h3>1. GET으로 내 계좌 읽기</h3><ol><li>워크스페이스에서 새 탭(+)을 열어 HTTP 요청을 만듭니다. GET을 선택하고 아래 주소를 입력합니다. 마지막 A가 조회할 계좌입니다.</li></ol><pre>http://127.0.0.1:8019/accounts/A</pre>
+<p>Authorization은 No Auth, Body는 none으로 두고 Send를 클릭합니다. 아래 응답 영역에서 200 OK와 Body를 확인하세요. balance는 원 단위 잔액입니다.</p><pre>{"account":"A","balance":100000}</pre>
+<p>Save(Ctrl+S)를 눌러 이름을 ‘01 내 계좌 조회’로 지정하세요. 새 Collection ‘은행 수동 연습’을 만들어 저장합니다. 자동화용 파일과 따로 관리하면 실행 순서가 섞이지 않습니다.</p>
+<figure><a href="https://assets.postman.com/postman-docs/v12/save-request-2-27-26-v12.png" target="_blank" rel="noopener"><img loading="lazy" src="https://assets.postman.com/postman-docs/v12/save-request-2-27-26-v12.png" alt="요청 이름과 저장할 Collection 선택 · 원본 확대"></a><figcaption>요청 이름과 저장할 Collection 선택 · <a href="https://learning.postman.com/docs/getting-started/quick-start" target="_blank" rel="noopener">Postman 공식 화면 v12 ↗</a></figcaption></figure>
+<h3>2. POST로 A에서 B로 이체하기</h3><p>새 탭 → POST → 아래 URL을 입력합니다. 주소의 A는 돈이 나가는 계좌입니다.</p><pre>http://127.0.0.1:8019/accounts/A/transfers</pre>
+<p>Body → raw → 오른쪽 형식 목록에서 JSON을 고릅니다. 아래 한 줄만 본문에 넣으세요. to는 받는 계좌를 나타내는 문자열이고 amount는 정수입니다. 숫자에는 큰따옴표와 쉼표를 넣지 않습니다.</p><pre>{"to":"B","amount":20000}</pre>
+<figure><a href="https://assets.postman.com/postman-docs/v12/body-raw-data-v12-01.png" target="_blank" rel="noopener"><img loading="lazy" src="https://assets.postman.com/postman-docs/v12/body-raw-data-v12-01.png" alt="Body에서 raw와 JSON 선택하기 · 원본 확대"></a><figcaption>Body에서 raw와 JSON 선택하기 · <a href="https://learning.postman.com/docs/use/send-requests/create-requests/parameters" target="_blank" rel="noopener">Postman 공식 화면 v12 ↗</a></figcaption></figure>
+<p>Headers에서 Content-Type이 application/json인지 확인하세요. Save로 ‘02 이체’를 같은 묶음에 저장하고 Send를 <b>한 번만</b> 누릅니다. 성공 응답은 출금 계좌의 새 잔액입니다.</p><pre>{"account":"A","balance":80000}</pre>
+<h3>3. 정말 저장됐는지 확인하기</h3><p>01 조회 탭으로 돌아가 Send를 다시 누릅니다. 잔액이 80000이면 이체 응답과 DB에서 다시 읽은 값이 일치합니다. B에 송금할 수 있어도 B의 잔액 조회 권한은 없습니다. 별도 GET 탭에서 마지막 A를 B로 바꾸면 이 서버는 계좌 존재를 숨기기 위해 404를 돌려줍니다.</p>
+<div class="fg-note">이 예제는 중복 이체를 막지 않습니다. POST를 한 번 더 누르면 6만 원이 됩니다. 처음부터 다시 하려면 새 탭에서 POST와 아래 주소를 선택하고 Body → none → Send를 누르세요. 모의 계좌 두 개가 모두 초기화됩니다.</div><pre>http://127.0.0.1:8019/lab/reset</pre>
+<a class="pm-go" href="#bank-postman/tests">응답에 자동 채점 붙이기 →</a></section>
+<section data-chapter="tests" data-label="자동 검증 코드">
+<h2>응답이 오면 Postman이 직접 채점합니다</h2>
+<p>먼저 POST /lab/reset을 한 번 보내세요. 저장한 ‘01 내 계좌 조회’에서 <b>Scripts → Post-response</b>를 열고 다음 코드를 붙여 넣습니다. 저장 후 Send를 누르고 응답의 Test Results에서 두 검사가 모두 통과하는지 확인하세요.</p>
+<pre>pm.test("HTTP 200", () => {
+  pm.response.to.have.status(200);
+});
+pm.test("시작 잔액 저장", () => {
+  const data = pm.response.json();
+  pm.expect(data).to.eql({account: "A", balance: 100000});
+  pm.collectionVariables.set("before", data.balance);
+});</pre>
+<p>pm.test는 이름이 붙은 검사 하나입니다. 첫 번째는 HTTP 상태를, 두 번째는 JSON 전체를 비교합니다. 두 검사가 통과하면 잔액 100000을 같은 묶음에서 쓸 수 있는 before 변수에 저장합니다.</p>
+<figure><a href="https://assets.postman.com/postman-docs/v12/example-test-assertion-result.png" target="_blank" rel="noopener"><img loading="lazy" src="https://assets.postman.com/postman-docs/v12/example-test-assertion-result.png" alt="검사 이름과 통과 여부를 확인하는 결과 화면 · 원본 확대"></a><figcaption>검사 이름과 통과 여부를 확인하는 결과 화면 · <a href="https://learning.postman.com/docs/tests-and-scripts/write-scripts/test-examples" target="_blank" rel="noopener">Postman 공식 화면 v12 ↗</a></figcaption></figure>
+<h3>이체 금액을 바꿔도 작동하게 만들기</h3><ol><li>수동 연습 Collection을 선택하고 Variables에서 amount를 추가합니다. 값에 20000을 넣고 저장합니다. before는 앞의 조회 스크립트가 만듭니다.</li><li>‘02 이체’의 Body를 아래처럼 바꿉니다. 전송 직전에 Postman이 중괄호 부분을 변수 값으로 바꿉니다.</li></ol><pre>{"to":"B","amount":{{amount}}}</pre>
+<p>같은 이체 요청의 Scripts → Post-response에 아래 코드를 넣고 저장한 뒤 한 번 보냅니다.</p><pre>pm.test("HTTP 200", () => {
+  pm.response.to.have.status(200);
+});
+pm.test("정상 이체", () => {
+  const data = pm.response.json();
+  const start = Number(pm.collectionVariables.get("before"));
+  const sent = Number(pm.variables.get("amount"));
+  pm.expect(data).to.eql({account: "A", balance: start - sent});
+});</pre>
+<p>Number는 문자열로 보관된 값을 숫자로 바꿉니다. start에서 sent를 뺀 값과 실제 응답을 비교합니다. 이체 후 재조회는 <b>새 GET 요청</b>으로 만들어 같은 코드를 붙여 넣으세요. 시작 잔액을 저장하는 01 검사를 다시 실행하면 10만 원 조건에 맞지 않습니다.</p>
+<h3>일부러 실패시켜 보기</h3><p>새 GET 재조회의 코드에서 start - sent를 90000으로 바꿔 저장하고 Send를 누르세요. HTTP 200 검사는 통과하지만 실제 80000과 예상 90000이 달라 잔액 검사가 실패합니다. 식을 원래대로 복원한 뒤 GET만 다시 보내면 두 검사 모두 통과합니다.</p><a class="pm-go" href="#bank-postman/run">10개 요청을 순서대로 실행하기 →</a></section>
+<section data-chapter="run" data-label="Collection 실행">
+<h2>10개 요청을 클릭 한 번으로 검사하기</h2><div class="pm-files"><a download href="Bank.postman_collection.json">↓ 실습 Collection · JSON</a><a download href="bank_postman.py">↓ 모의 은행 서버 · Python</a></div>
+<p><a href="#bank-postman">설치와 준비</a>에서 서버를 켰다면 수동 연습을 건너뛰어도 됩니다. JSON 한 파일에 주소, 본문, 변수, 검사 코드가 모두 들어 있습니다. 별도 Environment 파일은 필요 없습니다.</p>
+<h3>1. Import</h3><p>Postman 워크스페이스 → Use resources or import → Import에서 Bank.postman_collection.json을 끌어 놓습니다. 확인창이 뜨면 Import를 누르세요. Items → Collections에서 ‘Bank 09 · 인터넷뱅킹 자동 검증’을 열고 요청 10개를 확인합니다. Python 파일은 가져오지 않습니다.</p>
+<figure><a href="https://assets.postman.com/postman-docs/v11/import-data-v11.png" target="_blank" rel="noopener"><img loading="lazy" src="https://assets.postman.com/postman-docs/v11/import-data-v11.png" alt="파일을 놓는 Import 창 · v11에서는 Import로 바로 진입 · 원본 확대"></a><figcaption>파일을 놓는 Import 창 · v11에서는 Import로 바로 진입 · <a href="https://learning.postman.com/v11/docs/getting-started/importing-and-exporting/importing-data" target="_blank" rel="noopener">Postman 공식 화면 v11 ↗</a></figcaption></figure>
+<h3>2. 실행 순서와 횟수 설정</h3><ol><li>Collection 이름 선택 → Run → Functional → Local을 선택합니다. 클라우드에서는 내 PC의 127.0.0.1에 연결할 수 없습니다.</li><li>01~10을 순서대로 모두 체크합니다. Iterations는 1, 데이터 파일은 비워 두고 Mock도 설정하지 않습니다. 다른 환경의 amount가 적용되지 않도록 환경 선택을 해제합니다.</li><li>Start run을 클릭합니다. 구버전 화면에서는 Run 뒤에 묶음 이름이 붙을 수 있습니다. 반복은 Iterations를 2로 바꿔 실행하세요. 매 회 01이 잔액을 복원합니다.</li></ol>
+<figure><a href="https://assets.postman.com/postman-docs/v11/collection-run-configuration-v11-81-2.png" target="_blank" rel="noopener"><img loading="lazy" src="https://assets.postman.com/postman-docs/v11/collection-run-configuration-v11-81-2.png" alt="Runner에서 요청 순서와 반복 횟수 확인 · v12는 Functional → Local · 원본 확대"></a><figcaption>Runner에서 요청 순서와 반복 횟수 확인 · v12는 Functional → Local · <a href="https://learning.postman.com/v11/docs/tests-and-scripts/running-collections/intro-to-collection-runs" target="_blank" rel="noopener">Postman 공식 화면 v11 ↗</a></figcaption></figure>
+<h3>3. 결과 읽기</h3><div class="pm-flow"><div>1회 실행<strong>10건 · 검사 20개</strong></div><div>2회 실행<strong>20건 · 검사 40개</strong></div><div>정상 판정<strong>실패 0 · A 80,000원</strong></div></div>
+<p>HTTP 상태와 검사 결과를 따로 읽으세요. 03은 404와 지정한 오류 본문이 나와야 통과합니다. 07은 없는 계좌로 보내다가 입금에 실패한 상황입니다. 08에서 출금까지 취소돼 잔액이 그대로인지 확인합니다. 10에서는 정상 이체 후 A 잔액을 다시 검사합니다. B 잔액은 이 사용자에게 공개되지 않아 독립적으로 검증하지 않습니다.</p>
+<figure><a href="https://assets.postman.com/postman-docs/v12/intro-to-collection-runs-debug-v12-01.png" target="_blank" rel="noopener"><img loading="lazy" src="https://assets.postman.com/postman-docs/v12/intro-to-collection-runs-debug-v12-01.png" alt="실행 결과에서 개별 요청과 검사 결과 확인 · 원본 확대"></a><figcaption>실행 결과에서 개별 요청과 검사 결과 확인 · <a href="https://learning.postman.com/docs/tests-and-scripts/running-collections/intro-to-collection-runs/debug-run-results/" target="_blank" rel="noopener">Postman 공식 화면 v12 ↗</a></figcaption></figure>
+<h3>요청별 정답과 코드</h3><p>아래에서 번호를 누르면 다운로드 파일에 들어 있는 요청과 스크립트를 확인할 수 있습니다. 응답은 기본 금액 기준 예시입니다.</p>
+<details><summary>01 실습 초기화　·　POST　200</summary><p>임시 DB만 A 10만 원, B 3만 원으로 되돌립니다.</p><pre>http://127.0.0.1:8019/lab/reset</pre><b>예상 응답</b><pre>{"reset":true}</pre><b>Scripts → Post-response</b><pre>pm.test("HTTP 200", () => {
+  pm.response.to.have.status(200);
+});
+pm.test("실습 초기화", () => {
+  const data = pm.response.json();
+  pm.expect(data.reset).to.eql(true);
+});</pre></details><details><summary>02 시작 잔액 저장　·　GET　200</summary><p>다음 요청에서도 쓰도록 before에 보관합니다.</p><pre>http://127.0.0.1:8019/accounts/A</pre><b>예상 응답</b><pre>{"account":"A","balance":100000}</pre><b>Scripts → Post-response</b><pre>pm.test("HTTP 200", () => {
+  pm.response.to.have.status(200);
+});
+pm.test("시작 잔액 저장", () => {
+  const data = pm.response.json();
+  pm.expect(data).to.eql({account: "A", balance: 100000});
+  pm.collectionVariables.set("before", data.balance);
+});</pre></details><details><summary>03 타인 계좌 비공개　·　GET　404</summary><p>B는 u2의 계좌입니다. 응답 전체를 비교해 잔액 노출도 검사합니다.</p><pre>http://127.0.0.1:8019/accounts/B</pre><b>예상 응답</b><pre>{"detail":"계좌 확인 불가"}</pre><b>Scripts → Post-response</b><pre>pm.test("HTTP 404", () => {
+  pm.response.to.have.status(404);
+});
+pm.test("타인 계좌 비공개", () => {
+  const data = pm.response.json();
+  pm.expect(data).to.eql({detail: "계좌 확인 불가"});
+});</pre></details><details><summary>04 0원 거절　·　POST　422</summary><p>금액 검증에서 거절해야 합니다.</p><pre>http://127.0.0.1:8019/accounts/A/transfers
+{"to":"B","amount":0}</pre><b>예상 응답 중 확인할 부분</b><pre>detail[0].loc → ["body","amount"]</pre><b>Scripts → Post-response</b><pre>pm.test("HTTP 422", () => {
+  pm.response.to.have.status(422);
+});
+pm.test("0원 거절", () => {
+  const data = pm.response.json();
+  pm.expect(data.detail[0].loc).to.include("amount");
+});</pre></details><details><summary>05 자기 이체 거절　·　POST　400</summary><p>출금 계좌와 입금 계좌가 같습니다.</p><pre>http://127.0.0.1:8019/accounts/A/transfers
+{"to":"A","amount":20000}</pre><b>예상 응답</b><pre>{"detail":"동일 계좌"}</pre><b>Scripts → Post-response</b><pre>pm.test("HTTP 400", () => {
+  pm.response.to.have.status(400);
+});
+pm.test("자기 이체 거절", () => {
+  const data = pm.response.json();
+  pm.expect(data).to.eql({detail: "동일 계좌"});
+});</pre></details><details><summary>06 잔액 초과 거절　·　POST　409</summary><p>형식은 맞지만 보유 금액을 초과했습니다.</p><pre>http://127.0.0.1:8019/accounts/A/transfers
+{"to":"B","amount":120000}</pre><b>예상 응답</b><pre>{"detail":"잔액 부족"}</pre><b>Scripts → Post-response</b><pre>pm.test("HTTP 409", () => {
+  pm.response.to.have.status(409);
+});
+pm.test("잔액 초과 거절", () => {
+  const data = pm.response.json();
+  pm.expect(data).to.eql({detail: "잔액 부족"});
+});</pre></details><details><summary>07 없는 수취 계좌　·　POST　404</summary><p>출금 후 입금에 실패하면 거래 전체를 취소합니다.</p><pre>http://127.0.0.1:8019/accounts/A/transfers
+{"to":"Z","amount":20000}</pre><b>예상 응답</b><pre>{"detail":"입금 계좌 확인 불가"}</pre><b>Scripts → Post-response</b><pre>pm.test("HTTP 404", () => {
+  pm.response.to.have.status(404);
+});
+pm.test("없는 수취 계좌", () => {
+  const data = pm.response.json();
+  pm.expect(data).to.eql({detail: "입금 계좌 확인 불가"});
+});</pre></details><details><summary>08 거절 후 잔액 불변　·　GET　200</summary><p>직전 요청들이 A 잔액에 영향을 주지 않았는지 다시 읽습니다.</p><pre>http://127.0.0.1:8019/accounts/A</pre><b>예상 응답</b><pre>{"account":"A","balance":100000}</pre><b>Scripts → Post-response</b><pre>pm.test("HTTP 200", () => {
+  pm.response.to.have.status(200);
+});
+pm.test("거절 후 잔액 불변", () => {
+  const data = pm.response.json();
+  pm.expect(data).to.eql({account: "A", balance: Number(pm.collectionVariables.get("before"))});
+});</pre></details><details><summary>09 정상 이체　·　POST　200</summary><p>금액 변수는 따옴표 없이 숫자로 전송합니다.</p><pre>http://127.0.0.1:8019/accounts/A/transfers
+{"to":"B","amount":{{amount}}}</pre><b>예상 응답</b><pre>{"account":"A","balance":80000}</pre><b>Scripts → Post-response</b><pre>pm.test("HTTP 200", () => {
+  pm.response.to.have.status(200);
+});
+pm.test("정상 이체", () => {
+  const data = pm.response.json();
+  const start = Number(pm.collectionVariables.get("before"));
+  const sent = Number(pm.variables.get("amount"));
+  pm.expect(data).to.eql({account: "A", balance: start - sent});
+});</pre></details><details><summary>10 최종 잔액 재조회　·　GET　200</summary><p>이체 응답과 별개로 저장된 잔액을 다시 읽습니다.</p><pre>http://127.0.0.1:8019/accounts/A</pre><b>예상 응답</b><pre>{"account":"A","balance":80000}</pre><b>Scripts → Post-response</b><pre>pm.test("HTTP 200", () => {
+  pm.response.to.have.status(200);
+});
+pm.test("최종 잔액 재조회", () => {
+  const data = pm.response.json();
+  const start = Number(pm.collectionVariables.get("before"));
+  const sent = Number(pm.variables.get("amount"));
+  pm.expect(data).to.eql({account: "A", balance: start - sent});
+});</pre></details>
+<a class="pm-go" href="#bank-postman/debug">실패 원인 찾기와 명령줄 반복 실행 →</a></section>
+<section data-chapter="debug" data-label="오류와 반복 실습">
+<h2>처음 실패한 요청부터 확인하세요</h2>
+<div class="fg-pick" data-pm-quiz><b>03에서 404가 나오고 검사 2개가 모두 통과했다면?</b><button>서버가 꺼졌다</button><button>타인 계좌 보호에 성공했다</button></div><p role="status" data-feedback></p>
+<h3>응답을 받지 못했다면</h3><p>ECONNREFUSED는 서버와 연결되지 않은 상태입니다. PowerShell의 서버 창이 열려 있는지, 8019를 썼는지 확인합니다. 새 PowerShell에서 다음 명령으로 TCP 연결과 계좌 응답을 순서대로 확인합니다.</p><pre>Test-NetConnection 127.0.0.1 -Port 8019
+Invoke-RestMethod http://127.0.0.1:8019/accounts/A</pre>
+<p>첫 결과에서 TcpTestSucceeded가 True이고 두 번째에서 A와 잔액이 보이면 서버가 동작합니다. Postman의 Local 실행 여부와 URL을 확인하세요. py를 찾을 수 없으면 Python 설치를 확인하고 새 터미널에서 python --version을 실행합니다. Python 3이면 앞의 py -3 대신 python을 사용할 수 있습니다.</p>
+<h3>응답은 왔는데 검사가 실패했다면</h3><ul><li><b>404 또는 405</b>　01·02에서 발생했다면 주소, 복수형 accounts와 transfers, GET과 POST를 확인하세요. 03과 07은 오류 문구까지 맞아야 의도한 404입니다.</li><li><b>422</b>　04에서는 예상 결과입니다. 09에서 나오면 Body → raw → JSON과 amount의 따옴표를 확인하세요. detail의 loc가 잘못된 항목을 가리킵니다.</li><li><b>409 또는 잔액 불일치</b>　06에서는 잔액 초과 거절이 정상입니다. 09에서 발생했다면 수동 이체를 멈추고 01부터 다시 실행하세요. 같은 서버에서 여러 실행을 겹치지 마세요.</li><li><b>검사 0개</b>　수동 묶음 대신 Bank 09를 선택했는지, Scripts의 Post-response에 코드가 저장됐는지 확인합니다.</li></ul>
+<h3>응용 과제 · 이체 금액 바꾸기</h3><p>Bank 09 → Variables에서 amount를 35000으로 변경하고 저장합니다. 01부터 실행하면 09와 10의 예상 잔액은 65000입니다. 거절 사례에는 금액이 고정되어 있습니다. 실습 후 20000으로 돌려놓으세요. 앱에서 바꾼 값은 처음 받은 JSON 파일에 자동 반영되지 않습니다.</p>
+<h3>선택 실습 · Newman으로 반복 실행</h3><p>Newman은 Postman 요청 묶음을 터미널에서 실행하는 도구입니다. 서버를 켜 둔 채 Node.js LTS와 npm이 설치된 PC에서 실습 폴더에 두 번째 PowerShell을 엽니다. 아래 명령은 처음에 Newman을 다운로드합니다. 제공 파일은 Collection v2.1입니다.</p>
+<pre>node --version
+npx.cmd --yes newman@6.2.3 run .\Bank.postman_collection.json -n 2
+$LASTEXITCODE</pre>
+<p>-n 2는 두 번 반복하라는 뜻입니다. 기본 파일로 검증한 결과는 requests 20, assertions 40, failed 0입니다. 마지막 종료 코드 0은 성공입니다. 자동 배포 전 검사에 연결할 때는 실패 코드를 무시하지 마세요.</p>
+<a href="#bank-postman">처음으로</a>　<a href="#bank-capture">이전 수업 · 트래픽 수집 방식</a></section>
+<footer>Postman 공식 문서 <a href="https://learning.postman.com/docs/getting-started/installation/install-app">설치</a><a href="https://learning.postman.com/docs/getting-started/importing-and-exporting/importing-data">가져오기</a><a href="https://learning.postman.com/docs/use/send-requests/create-requests/parameters">JSON 본문</a><a href="https://learning.postman.com/docs/tests-and-scripts/write-scripts/test-scripts">검증 스크립트</a><a href="https://learning.postman.com/docs/tests-and-scripts/running-collections/intro-to-collection-runs/configure-collection-run/">Runner</a><a href="https://learning.postman.com/docs/use/send-requests/create-requests/request-basics/">요청 만들기</a><a href="https://www.npmjs.com/package/newman">Newman</a></footer></template>
 <template id="bank-api-template">
 <section data-chapter="flow" data-label="조회와 이체 따라가기">
 <div class="fg-head"><div><h2>은행 앱에서 버튼을 누르면 어디까지 갈까요?</h2><p>내 계좌 A에는 10만 원, 받는 계좌 B에는 3만 원이 있습니다. 시나리오를 바꾸면 처음 잔액으로 돌아갑니다.</p></div></div>
