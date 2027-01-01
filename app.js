@@ -6311,6 +6311,7 @@ const SecurityCompare = (() => {
 // Decision examples for the Solution Hub. All scenarios are illustrative and run locally.
 const NetworkCompare=(()=>{
  const sources={
+  serverRef:'https://docs.f5.com/cli/tmsh-reference/17.0.0/modules/gtm/gtm_server/',
   probers:'https://techdocs.f5.com/en-us/bigip-16-0-0/big-ip-dns-implementations/configuring-device-specific-probing-and-statistics-collection.html',
   httpsMonitor:'https://docs.f5.com/cli/tmsh-reference/16.0.0/modules/gtm/gtm_monitor_https/',
   aPool:'https://docs.f5.com/cli/tmsh-reference/17.0.0/modules/gtm/gtm_pool_a/',
@@ -6701,13 +6702,144 @@ const NetworkCompare=(()=>{
   paint();
   return ()=>clearTimeout(timer);
  }
+ const crossCases=[
+  ['normal','정상','두 방향 모두 정상입니다. 서울을 우선하는 Global Availability 예시입니다.'],
+  ['vip','서울 VIP만 장애','서울 공인 VIP로 들어오는 서비스 경로만 차단됩니다. 서울의 외부 검사 출구는 정상입니다.'],
+  ['both','서울 회선 전체 단절','서울 공용 회선의 양방향이 끊깁니다. 부산 서비스가 정상이어도 서울에서 부산으로 검사를 보낼 수 없습니다.'],
+  ['backup','독립 출구 사용','서울 서비스 회선은 끊겼지만 서울 DNS의 검사 트래픽은 독립된 ISP B로 나갑니다. 부산에서 서울 VIP로 가는 경로는 여전히 끊겨 있습니다.']
+ ];
+ function crossScene(c){
+  return {
+   title:'서울 ↔ 부산 · 양방향 교차 검사',
+   diagram:`<div class="nc-dns xprobe">
+    <p class="dt-hint"><b>두 센터의 기존 BIG-IP DNS를 사용합니다.</b> 검사 장비가 있는 쪽에서 반대편 공인 VIP로 HTTPS 요청을 보냅니다. iQuery와 권한 DNS는 별도 경로로 유지되는 조건입니다.</p>
+    <div class="hc-progress" role="group" aria-label="교차 검사 조건">${crossCases.map(([k,l])=>`<button data-cross-case="${k}">${l}</button>`).join('')}</div>
+    <div class="xp-top"><b>서울 IDC</b><span>공용 인터넷 · TCP 443</span><b>부산 IDC</b></div>
+    <div class="xp-board"></div>
+    ${flowControls()}
+    <div class="hc-info">검사 실패가 설정된 판정 조건을 충족한 뒤의 결과입니다. 서울 우선, 부산 대기이며 기존 TTL 만료 후의 새 접속을 표시합니다. 실제 검사 주기와 재조회 시점은 다릅니다.</div>
+   </div>`,
+   result:'운영 판단',summary:'두 검사 실패만으로 두 IDC의 서비스가 모두 중단됐다고 판단할 수 없습니다. 검사 출발지의 회선 상태를 먼저 확인하고, 독립된 경로에서 부산 VIP 응답을 확인하세요.',
+   caption:'독립 출구 예시는 서울 검사 장비의 대체 인터넷 경로와 반환 경로가 이미 검증된 경우입니다. Prober Pool이 ISP를 자동으로 바꾸지는 않습니다.',
+   steps:c.steps
+  };
+ }
+ function crossFlow(root){
+  const box=root.querySelector('.xprobe'),board=box.querySelector('.xp-board'),btn=k=>box.querySelector('[data-flow-btn="'+k+'"]');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let scenario='both',step=0,playing=!reduced,timer;
+  function state(){
+   const down=scenario!=='normal',both=scenario==='both',backup=scenario==='backup';
+   const name=down?'부산':'서울';
+   const blurb=[
+    crossCases.find(v=>v[0]===scenario)[2],
+    down?'부산 DNS가 서울 VIP를 검사합니다. 서울 서비스 회선 또는 VIP 앞에서 막혀 정상 응답이 없습니다.':'부산 DNS가 서울 VIP의 /health에서 READY를 받습니다.',
+    both?'서울 DNS가 보낸 검사가 서울 출구에서 막힙니다. 부산 VIP까지 도달하지 못해 부산도 검사 실패로 보입니다.':(backup?'서울 DNS는 독립 ISP B로 나가서':'서울 DNS는 정상 출구로 나가서')+' 부산 VIP의 READY를 확인합니다.',
+    both?'두 외부 검사 모두 실패했습니다. 두 멤버 모두 제외될 수 있습니다. Prober가 iQuery로 살아 있다면 Prober Fallback이 시간 초과만으로 실행되지는 않습니다.':down?'서울 멤버를 제외하고 부산을 선택합니다. 이미 저장된 서울 주소는 TTL 만료 전까지 남을 수 있습니다.':'두 멤버가 정상입니다. 풀의 첫 번째 멤버인 서울을 선택합니다.',
+    both?'TTL 만료 뒤에도 부산 응답을 보장할 수 없습니다. 전체 장애 시의 Alternate·Fallback, Wide IP 및 로컬 DNS 정책에 따라 결과가 달라집니다.':'재귀 DNS가 다시 질의해 '+name+' VIP를 받습니다. 사용자가 '+name+'으로 새 HTTPS 연결을 맺습니다. 기존 세션은 이전되지 않습니다.'
+   ];
+   const node=(title,detail,pic)=>`<div class="xp-end">${drawing(pic)}<div><b>${title}</b><small>${detail}</small></div></div>`;
+   function lane(toSeoul){
+    const broken=toSeoul?down:both,at=toSeoul?1:2;
+    const source=node((toSeoul?'부산':'서울')+' BIG-IP DNS',toSeoul?'pp-from-busan':'pp-from-seoul','appliance');
+    const target=node((toSeoul?'서울':'부산')+' LTM VIP',toSeoul?'192.0.2.10':'198.51.100.20','server');
+    return `<div class="xp-row ${toSeoul?'xp-left':''} ${broken?'xp-fail':''} ${step===at?'xp-active':''}">
+     ${toSeoul?target:source}
+     <div class="xp-link"><b>${toSeoul?'← 부산에서 서울':'서울에서 부산 →'}</b>
+     <div class="xp-rail">${broken?'<em>×</em>':''}<i></i></div>
+     <small>${broken?(toSeoul?'서울 유입 차단':'서울 출구 단절'):!toSeoul&&backup?'독립 ISP B':'GET /health'} · ${step<at?'검사 전':broken?'시간 초과':'READY'}</small></div>
+     ${toSeoul?source:target}</div>`;
+   }
+   board.innerHTML=`${lane(true)}${lane(false)}
+    <div class="xp-iq">별도 망 · iQuery TCP 4353 정상　|　서울·부산 LTM VS 모두 Up</div>
+    <div class="xp-service ${step===4&&!both?'xp-active':''}"><b>사용자</b><div class="xp-rail"></div><b>${step!==4?'TTL 만료 대기':both?'응답 정책 확인':name+' VIP · HTTPS'}</b></div>
+    <div class="xp-out ${both?'xp-warn':''}">
+     <div><small>서울 VIP 외부 검사</small><b>${step<1?'대기':down?'실패':'정상'}</b></div>
+     <div><small>부산 VIP 외부 검사</small><b>${step<2?'대기':both?'실패 · 출발지 장애':'정상'}</b></div>
+     <div><small>GSLB 선택</small><b>${step<3?'검사 중':both?'양쪽 제외 가능':name+' 우선'}</b></div>
+     <div><small>TTL 만료 후 접속</small><b>${step<4?'재조회 전':both?'부산 전환 미보장':name+' VIP 연결'}</b></div>
+    </div>`;
+   box.querySelector('.df-stage').innerHTML=`<b>${step+1} / 5</b><span>${blurb[step]}</span>`;
+   for(const el of box.querySelectorAll('[data-cross-case]'))el.setAttribute('aria-pressed',String(el.dataset.crossCase===scenario));
+   btn('prev').disabled=!step;btn('next').disabled=step===4;
+   schedule();
+  }
+  function schedule(){
+   clearTimeout(timer);
+   board.classList.toggle('xp-pause',!playing);
+   btn('play').textContent=playing?'일시정지':step===4?'↻ 다시 보기':'▶ 재생';
+   if(playing)timer=setTimeout(()=>{
+    if(!box.isConnected)return;
+    if(document.hidden)return schedule();
+    if(step===4){playing=false;schedule();return}
+    step++;state();
+   },3600);
+  }
+  const jump=(i,run)=>{step=i;playing=run;state()};
+  for(const el of box.querySelectorAll('[data-cross-case]'))el.onclick=()=>{scenario=el.dataset.crossCase;jump(0,!reduced)};
+  btn('prev').onclick=()=>jump(step-1,false);
+  btn('next').onclick=()=>jump(step+1,false);
+  btn('restart').onclick=()=>jump(0,true);
+  btn('play').onclick=()=>{if(!playing&&step===4)return jump(0,true);playing=!playing;schedule()};
+  state();
+  return ()=>clearTimeout(timer);
+ }
+ function crossGuide(){
+  return `<section class="wan-guide xp-guide">
+   <div class="sc-section"><h2>기존 BIG-IP DNS 두 대로 교차 검사 설정하기</h2>
+    <p>검사를 보내는 장비가 Prober입니다. 풀 이름에는 출발지를 넣고, 실제 설정은 검사받는 대상 Server에서 합니다. 아래 예시는 서울과 부산에 각각 BIG-IP DNS와 LTM이 있고 두 DNS가 같은 GSLB 구성을 공유하는 환경입니다.</p></div>
+   ${matrix({matrix:'Prober Pool 연결 방향',heads:['검사받는 대상 Server','선택할 Prober Pool','풀에 넣을 검사 장비','실제 검사 목적지'],cases:[
+    {id:'xp-s',row:['ltm-seoul','pp-from-busan','dns-busan','서울 192.0.2.10:443']},
+    {id:'xp-b',row:['ltm-busan','pp-from-seoul','dns-seoul','부산 198.51.100.20:443']}
+   ]})}
+   <div class="df-check">
+    <div><b>01　장비 등록과 경로 확인</b><p>DNS → GSLB → Servers에서 dns-seoul, dns-busan과 두 LTM의 등록 상태를 확인합니다. DNS 간 동기화, big3d 신뢰 관계와 iQuery TCP 4353이 정상이어야 합니다. 기존 LTM의 bigip 모니터는 유지합니다.</p>
+    <p>두 검사 장비에서 상대편 공인 VIP로 나가는 경로를 확인합니다. 인터넷 회선을 검사해야 하므로 전용망, 사설 VIP, NAT 내부 우회는 피합니다. 공인 주소가 NAT 앞에 있으면 실제 모니터 목적지가 어느 주소인지 캡처로 검증합니다.</p></div>
+    <div><b>02　검사 장비를 한 대씩 묶기</b><p>DNS → GSLB → Prober Pools → Create에서 Name에 pp-from-busan을 입력합니다. Load Balancing Method는 Global Availability, Members는 dns-busan만 Available에서 Selected로 옮긴 뒤 Finished를 누릅니다.</p>
+    <p>같은 절차로 pp-from-seoul에는 dns-seoul만 넣습니다. 두 장비를 한 풀에 넣으면 원하는 방향으로 고정되지 않을 수 있습니다. 여기서 Global Availability는 검사 장비 선택용입니다.</p></div>
+    <div><b>03　반대편 Server에 지정하기</b><p>DNS → GSLB → Servers → ltm-seoul에서 Prober Preference를 Specific Prober Pool로 바꾸고 pp-from-busan을 선택합니다. ltm-busan에는 pp-from-seoul을 선택합니다. 각 변경을 저장하고 두 DNS에서 설정을 대조합니다.</p>
+    <p>Server 설정은 Data Center의 상속값보다 우선하며 같은 Server의 다른 검사도 영향을 받습니다. 기존 값을 백업하고 대상별로 시험합니다. Outside Data Center만 선택하면 다른 외부 장비도 후보가 될 수 있습니다.</p></div>
+    <div><b>04　Prober Fallback의 역할 구분하기</b><p>검사 출발지를 고정하는 시험에서는 None을 사용합니다. 검사 장비 자체가 불가할 때 대체 검사 장비가 없어지는 설정입니다. Any Available을 쓰면 로컬 장비가 검사해 외부 단절을 놓칠 수 있습니다.</p>
+    <p>Fallback은 선호 검사 장비가 없을 때 적용됩니다. 서울 DNS가 iQuery로 정상인 채 인터넷만 끊기면 부산 VIP 검사 실패를 이유로 다른 장비가 자동 재검사한다고 기대하면 안 됩니다.</p></div>
+    <div><b>05　공인 VIP에 HTTPS 검사 걸기</b><p>DNS → GSLB → Monitors → Create에서 Type HTTPS, Name mon-www-public을 선택합니다. 각 멤버의 주소와 443 포트를 사용합니다. 예시는 상태가 정상일 때만 본문에 READY를 반환하는 서비스입니다.</p>
+    <pre>Send String
+GET /health HTTP/1.1\\r\\nHost: www.example.com\\r\\nConnection: close\\r\\n\\r\\n
+Receive String
+READY</pre>
+    <p>Host 헤더와 TLS SNI는 별개입니다. 대상 버전에서 필요한 SNI와 TLS 조건을 충족하는지 확인합니다. 방화벽에는 실제 검사 출발지의 NAT 이후 주소에서 상대 VIP의 TCP 443으로 가는 경로와 반환 트래픽을 허용합니다.</p></div>
+    <div><b>06　서비스 선택용 풀 연결하기</b><p>DNS → GSLB → Pools → Pool List에서 시험용 A 풀 pool-www-dr을 열고 서울과 부산의 VIP:443 멤버에 mon-www-public을 적용합니다. 공통 풀 모니터를 상속한다면 멤버별 재정의도 확인합니다. 외부 검사 실패만으로 해당 멤버가 제외돼야 합니다.</p>
+    <p>Verify Member Availability를 켜고 Preferred를 Global Availability로 설정합니다. 멤버 순서는 서울, 부산입니다. Wide IP의 A 레코드에 이 풀을 연결합니다. 이 단계의 Global Availability는 사용자에게 응답할 VIP를 고릅니다. Prober Pool 지정만으로 bigip 모니터가 HTTPS 검사를 수행하지는 않습니다.</p></div>
+    <div><b>07　어디서 나가는지 확인하기</b><p>예시 이름을 실제 파티션과 객체 이름으로 바꿉니다. 양쪽 DNS에서 검사 장비 상태와 멤버 상태를 대조합니다.</p>
+    <pre>tmsh show gtm prober-pool /Common/pp-from-busan
+tmsh show gtm prober-pool /Common/pp-from-seoul
+tmsh list gtm server /Common/ltm-seoul all-properties
+tmsh list gtm server /Common/ltm-busan all-properties
+tmsh list gtm monitor https /Common/mon-www-public
+tmsh show gtm pool a /Common/pool-www-dr</pre>
+    <p>각 검사 장비의 bash에서 목적지별로 패킷 헤더를 확인합니다. 부산에서 서울로 나가는 SYN과 서울의 SYN/ACK, 반대 방향도 확인합니다. 실제 인터넷 경유는 방화벽 외부 인터페이스와 NAT 로그로 대조합니다.</p>
+    <pre># 부산 DNS에서
+tcpdump -nni 0.0 -c 20 'host 192.0.2.10 and tcp port 443'
+# 서울 DNS에서
+tcpdump -nni 0.0 -c 20 'host 198.51.100.20 and tcp port 443'</pre></div>
+    <div><b>08　장애 시험과 원복</b><p>격리된 시험 환경에서 정상, 서울 VIP 유입만 차단, 서울 회선 양방향 단절, 독립 출구 사용을 순서대로 비교합니다. 검사 실패 조건을 충족할 때까지 기다린 후 권한 NS 각각의 응답과 외부 재귀 캐시를 구분해 확인합니다.</p>
+    <pre>dig @ns1.example.com www.example.com A +norecurse
+dig @ns2.example.com www.example.com A +norecurse
+dig www.example.com A
+curl --connect-timeout 5 --resolve www.example.com:443:198.51.100.20 https://www.example.com/health</pre>
+    <p>두 멤버가 모두 제외될 때는 GSLB 풀 Alternate·Fallback, Wide IP의 다른 풀과 로컬 DNS 응답도 기록합니다. 부산 접속을 외부에서 별도로 확인합니다. 시험 종료 시 회선을 복구하고 기존 풀·모니터·Server 설정 순으로 복원한 뒤 참조 없는 시험 객체만 정리합니다.</p></div>
+   </div>
+   <div class="sc-section"><h2>제3 거점이 필요한 때는?</h2><p>두 IDC에 독립된 인터넷 출구가 있으면 기존 장비를 먼저 활용할 수 있습니다. 목적지별 라우팅·SNAT·반환 경로를 확인하고, 대체 출구가 장애 난 서울 서비스를 우회해 정상으로 오판하지 않는지도 시험합니다. 단일 회선만 있다면 외부 관측 지점이나 별도 검증 절차를 함께 두세요. 외부 감시만 추가해도 GSLB의 선택 정책이 자동으로 바뀌지는 않습니다.</p>
+   <p>회선 장애로 권한 DNS까지 동시에 끊길 수 있습니다. 부모 NS 위임, 다른 센터의 DNS Listener와 외부 UDP·TCP 53 도달성도 확인합니다. 화면의 주소와 장비명은 예시이며 TMOS 버전에 따라 메뉴가 다를 수 있습니다.</p></div>
+   <div class="sc-refs"><strong>F5 공식 문서</strong>${['probers','serverRef','httpsMonitor','aPool'].map((k,i)=>`<a href="${sources[k]}" target="_blank" rel="noopener">${['Prober Pool과 Fallback','Server별 검사 설정','HTTPS 모니터','GSLB A 풀'][i]}</a>`).join('')}</div>
+   </section>`;
+ }
  function wanGuide(){
   return `<section class="wan-guide">
    <div class="sc-section"><h2>BIG-IP DNS 설정 · 외부에서 서울 VIP 장애 감지하기</h2>
    <p>LTM에서 VS가 정상이어도 ISP 구간은 끊길 수 있습니다. 내부 상태 수집은 유지하고 공인 주소의 외부 도달성을 GSLB 멤버 선택에 반영합니다.</p></div>
    <div class="df-check">
     <div><b>01　별도 경로에서 검사할 BIG-IP 준비</b>
-    <p>서울과 부산 두 회선에 의존하지 않는 제3 거점의 BIG-IP를 예로 듭니다. DNS → GSLB → Servers에 등록하고 big3d 신뢰 관계와 iQuery TCP 4353 연결을 확인합니다. 검사 출발지에서 두 공인 VIP로 가는 TCP 443과 반환 경로를 허용합니다.</p>
+    <p>제3 거점은 선택 사항입니다. <a href="#dns-compare/bigip/cross">서울·부산 기존 장비만으로 교차 검사하기 →</a> 여기서는 두 회선에 독립적인 외부 BIG-IP를 예로 듭니다. DNS → GSLB → Servers에 등록하고 big3d 신뢰 관계와 iQuery TCP 4353 연결을 확인합니다. 검사 출발지에서 두 공인 VIP로 가는 TCP 443과 반환 경로를 허용합니다.</p>
     <p>사설망·전용망·내부 NAT로 우회하면 회선 단절을 놓칩니다. 대상 주소가 공인 VIP인지 확인하고 외부 방화벽 로그에서 실제 검사 출발지와 유입 인터페이스를 대조합니다.</p></div>
     <div><b>02　Prober Pool로 검사 위치 지정</b>
     <p>DNS → GSLB → Prober Pools → Create에서 pp-public을 만들고 외부 BIG-IP를 추가합니다. 예시 방식은 Global Availability입니다. 첫 번째 사용 가능한 검사 장비를 선택하며 다수결 검사는 아닙니다.</p>
@@ -7181,6 +7313,7 @@ curl -I https://www.example.com/</pre></div></div>`;
  }
 
  function dnsScene(c,mode){
+  if(c.id==='bigip'&&mode==='cross')return crossScene(c);
   if(c.dynamic&&mode==='circuit')return wanScene(c);
   if(c.dynamic&&mode==='failover')return healthScene(c);
   const down=mode==='cached'||mode==='expired',cached=mode==='cached';
@@ -7232,6 +7365,8 @@ curl -I https://www.example.com/</pre></div></div>`;
   const g=directory.get(id);
   const scene=g===remote?remoteScene:g===xc?xcScene:dnsScene;
   let active=g.cases.find(c=>c.id===key)||g.cases[0],mode=g.modes.find(m=>m[0]===option)||g.modes[0];
+  const cross=['cross','두 IDC 교차 검사'];
+  if(g===dns&&active.id==='bigip'&&option==='cross')mode=cross;
   const circuit=['circuit','서울 회선 장애'],failover=['failover','서버 장애 → 부산 전환'];
   if(g===dns&&active.dynamic&&option==='circuit')mode=circuit;
   if(g===dns&&active.dynamic&&option==='failover')mode=failover;
@@ -7256,7 +7391,7 @@ curl -I https://www.example.com/</pre></div></div>`;
     </div>
     <div class="nc-body">
      <div class="nc-top"><h2></h2>
-      <div class="nc-modes" role="group" aria-label="${g.conditions}">${g.modes.map(([k,v])=>`<button type="button" data-net-mode="${k}">${v}</button>`).join('')}${g===dns?'<button type="button" data-net-mode="failover">서버 장애 → 부산 전환</button><button type="button" data-net-mode="circuit">서울 회선 장애</button>':''}</div>
+      <div class="nc-modes" role="group" aria-label="${g.conditions}">${g.modes.map(([k,v])=>`<button type="button" data-net-mode="${k}">${v}</button>`).join('')}${g===dns?'<button type="button" data-net-mode="failover">서버 장애 → 부산 전환</button><button type="button" data-net-mode="circuit">서울 회선 장애</button><button type="button" data-net-mode="cross">두 IDC 교차 검사</button>':''}</div>
      </div>
      <div class="nc-scene"></div>
     </div>
@@ -7280,9 +7415,10 @@ curl -I https://www.example.com/</pre></div></div>`;
   if(g===dns)window.addEventListener('hashchange',()=>dispose?.(),{once:true});
   function show(){
    dispose?.();
+   if(g===dns)root.querySelector('[data-net-mode=cross]').hidden=active.id!=='bigip';
    if(g===dns)for(const el of root.querySelectorAll('[data-net-mode=failover],[data-net-mode=circuit]'))el.hidden=!active.dynamic;
    const out=scene(active,mode[0]);
-   if(g===dns)root.querySelector('.wan-slot').innerHTML=mode===circuit?wanGuide():active.dynamic?'<div class="sc-links"><strong>VS는 정상인데 외부 접속이 안 된다면?</strong><a href="#dns-compare/'+active.id+'/circuit">서울 회선 장애 비교와 BIG-IP DNS 설정 6단계 →</a></div>':'';
+   if(g===dns)root.querySelector('.wan-slot').innerHTML=mode===cross?crossGuide():mode===circuit?wanGuide():active.dynamic?'<div class="sc-links"><strong>VS는 정상인데 외부 접속이 안 된다면?</strong><a href="#dns-compare/'+active.id+'/circuit">서울 회선 장애 비교와 BIG-IP DNS 설정 6단계 →</a></div>':'';
    for(const b of root.querySelectorAll('[data-net-case]'))b.setAttribute('aria-pressed',String(active.id===b.dataset.netCase));
    for(const b of root.querySelectorAll('[data-net-mode]'))b.setAttribute('aria-pressed',String(mode[0]===b.dataset.netMode));
    for(const row of root.querySelectorAll('[data-net-row]'))row.classList.toggle('sc-highlight',row.dataset.netRow===active.id);
@@ -7290,7 +7426,7 @@ curl -I https://www.example.com/</pre></div></div>`;
    root.querySelector('.nc-scene').innerHTML=`${out.diagram}
     <div class="nc-explain ${out.warning?'nc-alert':''}"><b>${icon(out.warning?'activity':'check')}${out.result}</b><p>${out.summary}</p></div>
     <p class="nc-caption">${out.caption}</p>`;
-   if(g===dns)dispose=mode===circuit?wanFlow(root):dnsFlow(root,active,mode[0]);
+   if(g===dns)dispose=mode===cross?crossFlow(root):mode===circuit?wanFlow(root):dnsFlow(root,active,mode[0]);
    root.querySelector('.nc-print-summary').innerHTML=printOutcomes(g,active,scene);
    root.querySelector('.nc-config').textContent=active.name+' 설정과 검증';
    root.querySelector('.sc-steps').innerHTML=out.steps.map(([k,v])=>`<li><strong>${k}</strong><p>${v}</p></li>`).join('');
@@ -7301,7 +7437,8 @@ curl -I https://www.example.com/</pre></div></div>`;
    const b=e.target.closest('[data-net-case],[data-net-mode]');
    if(!b)return;
    if(b.dataset.netCase)active=g.cases.find(c=>c.id===b.dataset.netCase);
-   else mode=b.dataset.netMode==='circuit'?circuit:b.dataset.netMode==='failover'?failover:g.modes.find(m=>m[0]===b.dataset.netMode);
+   else mode=b.dataset.netMode==='cross'?cross:b.dataset.netMode==='circuit'?circuit:b.dataset.netMode==='failover'?failover:g.modes.find(m=>m[0]===b.dataset.netMode);
+   if(mode===cross&&active.id!=='bigip')mode=circuit;
    if(g===dns&&!active.dynamic&&(mode===failover||mode===circuit))mode=g.modes.find(m=>m[0]==='expired');
    history.replaceState(null,'',`#${id}/${active.id}/${mode[0]}`);
    show();

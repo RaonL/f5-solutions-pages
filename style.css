@@ -3540,6 +3540,54 @@ body:has(#traffic-lab.tl-full){overflow:hidden}
 @media(max-width:800px){.nc-modes button[data-net-mode=failover],.nc-modes button[data-net-mode=circuit]{grid-column:auto}}
 @media(prefers-reduced-motion:reduce),print{.wan-track i,.cut .wan-track i{animation:none;display:none}}
 
+.nc-modes button[data-net-mode=cross]{background:#e1eefb;color:#104976;border:1px solid #b6d4f0;font-weight:750}
+.nc-modes button[data-net-mode=cross]:is(:hover,[aria-pressed=true]){background:#154c7b;color:white}
+.nc-modes [data-net-mode=cross][hidden]{display:none}
+.xprobe{--route:#14476c}
+.xp-top,.xp-row{display:grid;grid-template-columns:29% 42% 29%;align-items:center;text-align:center}
+.xp-top{color:#526a81;font-size:14px}
+.xp-top b{background:#153b5e;color:white;padding:6px;border-radius:7px 7px 0 0}
+.xp-top b:last-child{background:#126961}
+.xp-row{--path:#147a6b;--start:0%;--finish:100%;color:#143957;background:#f6f9fc}
+.xp-left{--start:100%;--finish:0%}
+.xp-fail{--path:#b32241;--finish:16%}
+.xp-end{display:flex;align-items:center;justify-content:center;gap:9px;min-height:80px;background:#eaf3fb;line-height:1.4;border-bottom:2px solid white}
+.xp-end:last-child{background:#e7f6f1}
+.xp-end .nc-draw{width:31px}
+.xp-board b{font-size:15px}
+.xp-board small{font-size:13px;display:block;overflow-wrap:anywhere}
+.xp-link{color:var(--path);line-height:1.35}
+.xp-rail{position:relative;height:2px;background:#93b1bb;margin:9px 0}
+.xp-active .xp-rail{background:var(--path)}
+.xp-fail .xp-rail{background:linear-gradient(90deg,var(--path) 16%,#c7d2dc 16%)}
+.xp-left.xp-fail .xp-rail{background:linear-gradient(90deg,#c7d2dc 16%,var(--path) 16%)}
+.xp-rail em,.xp-active .xp-rail i{position:absolute;left:16%;top:50%;transform:translate(-50%,-50%);background:#f6f9fc;font-size:21px;line-height:1;font-style:normal;font-weight:800;z-index:1}
+.xp-active .xp-rail i{width:13px;height:13px;left:var(--finish);border-radius:50%;background:var(--path);border:2px solid white;z-index:0;animation:xp-travel 2.5s ease-in-out forwards}
+@keyframes xp-travel{0%{left:var(--start)}45%,56%{left:var(--finish)}100%{left:var(--start)}}
+.xp-active.xp-fail .xp-rail i{animation-name:xp-stop}
+@keyframes xp-stop{0%{left:var(--start)}65%,100%{left:var(--finish)}}
+.xp-board.xp-pause i{animation-play-state:paused}
+.xp-active .xp-end{box-shadow:inset 0 0 0 2px #478bb3}
+.xp-iq{text-align:center;padding:7px;background:#f3f0fc;color:#513a83;font-size:13px;font-weight:650}
+.xp-out{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.xp-out>div{background:#eff5fa;padding:8px 12px;border-radius:7px;color:#163955}
+.xp-warn>div:nth-child(n+3){background:#fff3eb;color:#8a3b10}
+.xprobe .df-stage{min-height:46px}
+.xp-guide .df-check{margin-top:14px}
+@container(max-width:760px){
+ .xp-out,.xprobe .hc-progress{display:grid;grid-template-columns:1fr 1fr}
+ .xp-end{min-height:110px;flex-direction:column;gap:3px}
+ .xp-end .nc-draw{width:22px}
+ .xp-board b,.xp-top{font-size:12px}
+ .xp-board small,.xp-iq{font-size:11px}
+ .xp-out>div{padding:6px}
+}
+@media(max-width:800px){.nc-modes button[data-net-mode=cross]{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce),print{.xp-active .xp-rail i{display:none}}
+
+.xp-service{--path:#087568;--start:0%;--finish:100%;display:grid;grid-template-columns:29% 42% 29%;align-items:center;background:#f2fbf8;text-align:center;padding:6px 0;color:#145b54}
+.xp-service:not(.xp-active) .xp-rail{background:transparent;border-top:1px dashed #99b3b2}
+
 /* F5 XC. The topology stays in the document in both screen and print layouts. */
 .xcg{--mist:#f3f7fb;--line2:#cfdeeb;--act:#125d9c;--panel:clamp(18px,2vw,29px)}
 .xcg .xg-tabs{height:auto;display:flex;gap:clamp(22px,3vw,45px);border-bottom:1px solid #cedbe7;margin:4px 0 22px}
