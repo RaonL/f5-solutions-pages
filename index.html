@@ -9,9 +9,9 @@
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="field.webp?v=adsp-1228" as="image">
-<link rel="stylesheet" href="style.css?v=dns-local-23">
+<link rel="stylesheet" href="style.css?v=bank-api-1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<script defer src="app.js?v=dns-local-23"></script>
+<script defer src="app.js?v=bank-api-1"></script>
 </head>
 <body>
 <a href="#main" class="skip">본문으로 이동</a>
@@ -871,6 +871,50 @@ tmsh show cm failover-status</pre>
 </footer>
 </template>
 
+<template id="bank-api-template">
+<section data-chapter="flow" data-label="조회와 이체 따라가기">
+<div class="fg-head"><div><h2>은행 앱에서 버튼을 누르면 어디까지 갈까요?</h2><p>내 계좌 A에는 10만 원, 받는 계좌 B에는 3만 원이 있습니다. 시나리오를 바꾸면 처음 잔액으로 돌아갑니다.</p></div></div>
+<div class="fg-pick" role="group" aria-label="은행 업무"><button>계좌조회</button><button>2만 원 이체</button><button>입금 실패 · 원복</button><button>잔액 부족</button><button>0원 입력</button><button>타인 계좌 조회</button></div>
+<div class="bk-top"><b data-http></b><span>🔵 요청 · SQL　 🟢 결과 · 응답　 🔴 오류</span></div>
+<div class="bk-map"><div class="bk-layer">API 서버 내부 · Python 함수 호출</div><i data-dot></i></div>
+<div class="bk-ledger"></div>
+<div class="bk-controls"><button data-start>처음</button><button data-prev>이전</button><button data-play>재생</button><button data-next>다음</button><button data-end>결과</button><select aria-label="재생 속도"><option value="1">1×</option><option value="2">2×</option><option value="0.5">0.5×</option></select><span>단계나 박스를 누르면 멈춰서 코드를 읽을 수 있어요.</span></div>
+<div class="bk-track"></div>
+<div class="bk-detail"><div><small data-count></small><h3 data-title></h3><p data-explain></p><strong data-value></strong></div><div><b data-file></b><pre data-code></pre></div></div>
+<p class="fg-note">가상 은행의 로컬 실습을 재현한 애니메이션입니다. HTTP는 앱과 서버 사이에서만 사용합니다. 가운데 세 칸은 한 프로그램의 역할이고 SQLite는 같은 컴퓨터의 파일을 읽고 씁니다. 화살표는 호출과 반환 순서를 나타냅니다.</p>
+<a href="#bank-api/terms">서버 용어부터 읽기 →</a>　<a href="#bank-api/lab">내 PC에서 같은 코드 실행하기 →</a>
+</section>
+<section data-chapter="terms" data-label="처음 보는 용어">
+<h2>앱에 잔액이 보이기까지</h2>
+<ol>
+<li><b>클라이언트와 HTTP</b>　은행 앱이 서버에 보내는 편지가 요청입니다. GET은 조회, POST는 여기서 이체 신청을 뜻합니다. /accounts/A의 A는 주소에 넣은 계좌 식별자입니다. POST 본문에는 받는 계좌와 금액을 JSON이라는 이름과 값의 쌍으로 적습니다.</li>
+<li><b>라우터와 Controller</b>　FastAPI는 Python으로 웹 API를 만드는 도구입니다. @app.get은 요청 방식과 주소를 바로 아래 함수에 연결합니다. 함수의 괄호 안은 입력, return 뒤는 돌려줄 결과입니다. with closing은 작업이 끝나면 DB 연결을 닫습니다.</li>
+<li><b>DTO와 검증</b>　입출력 데이터의 모양을 정한 양식입니다. Transfer는 입력용, Balance는 출력용입니다. str은 문자열, int는 정수입니다. 앱이 보낸 JSON을 읽어 Transfer 객체를 만들면 body.amount로 금액을 꺼냅니다. 올바른 금액을 보냈어도 본인 계좌인지 따로 확인해야 합니다.</li>
+<li><b>Service</b>　이체 가능 여부를 정하고 출금과 입금을 묶습니다. if는 조건을 검사하고 raise는 진행을 중단해 오류를 전달합니다. except는 오류가 났을 때 실행됩니다. 함수가 다른 함수를 부르면 호출한 자리에서 결과를 기다립니다.</li>
+<li><b>Repository와 SQL</b>　DB에 읽고 쓸 일을 모은 함수입니다. accounts는 표, 한 행은 한 계좌, 열은 id·owner·balance입니다. SELECT는 읽기, UPDATE는 수정, WHERE는 대상 조건입니다. 물음표 자리에 값을 별도로 전달합니다. 이 예제는 SQL을 직접 쓰며, 객체와 표를 연결해 주는 ORM은 쓰지 않습니다.</li>
+<li><b>트랜잭션</b>　출금과 입금을 한 묶음으로 처리합니다. BEGIN으로 시작하고 COMMIT으로 확정하거나 ROLLBACK으로 모두 취소합니다. 출금 직후 같은 연결에서 보이는 8만 원은 아직 확정된 잔액이 아닙니다.</li>
+<li><b>응답</b>　DB가 반환하는 행은 서버 안에서만 쓰입니다. 서버는 공개할 필드를 골라 JSON으로 바꾸고 HTTP 상태 코드와 함께 보냅니다. 200은 성공이고 이 예제의 404는 계좌 확인 실패, 409는 잔액 부족, 422는 입력 검증 실패입니다. 은행마다 오류 규약은 다를 수 있습니다.</li>
+</ol>
+<h3>API 보안 담당자는 무엇을 볼 수 있나요?</h3>
+<p>복호화된 HTTP를 수집하면 주소, 방식, 상태 코드와 수집 정책이 허용한 본문을 볼 수 있습니다. SQL 실행과 COMMIT은 앱 로그와 DB 감사 기록에서 대조하세요. 응답이 끊겨도 이미 이체가 확정됐을 수 있습니다. 운영 환경에서는 거래 ID로 처리 결과를 조회하고 같은 요청을 두 번 처리하지 않도록 설계합니다.</p>
+<p>실습은 로그인 사용자를 u1으로 고정합니다. 실제 서비스는 검증된 세션에서 사용자를 구하고 계좌별 권한을 검사합니다. 계좌번호와 토큰 원문은 로그에 남기지 마세요.</p>
+<a href="#api-auth">인증과 인가 복습 →</a>
+</section>
+<section data-chapter="lab" data-label="코드 실행 실습">
+<h2>내 컴퓨터에서 작은 은행 실행하기</h2>
+<p>Windows PowerShell과 Python 3.12 기준입니다. 외부에 공개하지 말고 가상 데이터만 사용하세요. 인증·거래 원장·중복 방지·은행 간 정산은 생략했습니다.</p>
+<ol><li>새 폴더에서 PowerShell을 열고 아래 명령으로 전용 Python 환경을 만듭니다. 첫 줄은 환경 생성, 두 번째 줄은 필요한 도구 설치입니다.
+<pre>py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install "fastapi[standard]" "pydantic&gt;=2,&lt;3"</pre></li>
+<li>아래 파일을 같은 폴더에 저장합니다. 처음 실행하면 demo-bank.sqlite3에 두 계좌가 생깁니다. 다시 실행해도 기존 잔액은 유지됩니다.
+<div class="fg-pick"><button data-save>bank.py 저장</button></div><details><summary>전체 Python 코드 펼치기</summary><pre data-source></pre></details></li>
+<li>서버를 켜고 이 창을 그대로 둡니다.<pre>.\.venv\Scripts\python.exe -m uvicorn bank:app --host 127.0.0.1 --port 8000</pre>브라우저에서 <code>http://127.0.0.1:8000/docs</code>를 엽니다. GET을 펼쳐 Try it out → account에 A 입력 → Execute를 누릅니다. Response body의 balance가 100000인지 확인하세요.</li>
+<li>POST를 펼쳐 Try it out을 누르고 account에 A를 넣습니다. Request body 전체를 아래 내용으로 바꾸고 Execute를 한 번 누릅니다.<pre>{"to":"Z","amount":20000}</pre>404가 나오면 GET A를 다시 실행합니다. 출금이 취소돼 100000이어야 합니다. Z를 B로 바꾸고 다시 POST하면 200과 80000이 나옵니다. 한 번 더 누르면 한 번 더 이체됩니다.</li>
+<li>같은 폴더에서 두 번째 PowerShell을 열어 두 잔액을 직접 읽습니다. 로그인 사용자가 다른 B는 GET으로 조회할 수 없습니다.<pre>.\.venv\Scripts\python.exe -c "import sqlite3; print(sqlite3.connect('demo-bank.sqlite3').execute('SELECT id,balance FROM accounts ORDER BY id').fetchall())"</pre>예상 결과는 [('A', 80000), ('B', 50000)]입니다. 합계 13만 원을 확인하세요.</li>
+<li>첫 창에서 Ctrl+C로 종료합니다. 처음부터 다시 하려면 실습 DB 파일 이름을 사용하지 않은 다른 이름으로 바꾸고 서버를 재시작하세요. 포트가 사용 중이면 명령과 브라우저 주소에서 8000을 모두 8001로 바꿉니다.</li></ol>
+</section>
+<footer>공식 문서 <a href="https://fastapi.tiangolo.com/tutorial/body/">입력 검증</a><a href="https://fastapi.tiangolo.com/tutorial/response-model/">응답 모델</a><a href="https://fastapi.tiangolo.com/tutorial/handling-errors/">오류 처리</a><a href="https://docs.python.org/3/library/sqlite3.html">Python sqlite3</a><a href="https://www.sqlite.org/lang_transaction.html">트랜잭션</a></footer>
+</template>
 <template id="api-auth-template">
 <section data-chapter="flow" data-label="인증과 인가">
  <div class="fg-head"><div><h2>같은 주문 조회, 다른 결과</h2><p>인증은 호출 주체를 확인하고, 인가는 그 주체가 이 주문을 조회할 수 있는지 판단합니다.</p></div><code>GET /orders/1042</code></div>
