@@ -9,9 +9,9 @@
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="field.webp?v=adsp-1228" as="image">
-<link rel="stylesheet" href="style.css?v=bank-privacy-1">
+<link rel="stylesheet" href="style.css?v=bank-paths-1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<script defer src="app.js?v=bank-privacy-1"></script>
+<script defer src="app.js?v=bank-paths-1"></script>
 </head>
 <body>
 <a href="#main" class="skip">본문으로 이동</a>
@@ -1045,7 +1045,7 @@ Content-Type: application/json
 <div class="fg-duo"><div><h3 data-file></h3><pre data-detail></pre></div><div><h3 data-title></h3><p data-lesson></p><p data-note></p></div></div>
 <p class="fg-note">모든 번호는 형식 설명용 가상 값입니다. 000000-0000000은 유효한 주민번호가 아닙니다. 여기서 A와 B는 계좌 별칭입니다. 기존 정상 조회와 이체는 번호 원문을 주고받지 않습니다. 나머지는 차이를 보여주기 위해 만든 별도 응답 예시입니다.</p>
 <p>그림은 프록시가 TLS를 종료하고 원본 서버까지 새 TLS 연결을 쓰는 구성입니다. Python 실습은 데이터 처리만 실행하며 네트워크와 F5 장비 동작은 설명용입니다. 탐지 결과와 로그 형식은 실습 코드 기준입니다.</p>
-<a href="#bank-privacy/rules">국내 번호 탐지와 오탐 실습 →</a>　<a href="#bank-privacy/f5">F5에서 확인하기 →</a>
+<a href="#bank-privacy/rules">국내 번호 탐지와 오탐 실습 →</a>　<a href="#bank-privacy/f5">F5에서 확인하기 →</a>　<a href="#bank-paths">다음 수업 · 엔드포인트와 Path 정규화 →</a>
 </section>
 <section data-chapter="rules" data-label="탐지와 오탐">
 <h2>숫자가 닮았다고 같은 개인정보일까요?</h2>
@@ -1095,6 +1095,88 @@ account_no   ^[0-9]{3}-[0-9]{2}-[0-9]{7}$</pre>
 <a href="#bank-access">이전 수업 · 소유권과 이체 권한 →</a>
 </section>
 <footer>공식 자료 <a href="https://docs.f5.com/distributed-cloud/how-to/api-security/sensitive-data/">XC 사용자 정의 탐지</a><a href="https://docs.f5.com/distributed-cloud/ves-concepts/observability/">XC 로그 마스킹</a><a href="https://docs.f5.com/api-security-local-edition/1.3.0/user_guide/working_with_discovered_endpoints/">LE 분류</a><a href="https://docs.f5.com/api-security-local-edition/1.3.0/user_guide/security/">LE Evidence</a><a href="https://cryptography.io/en/latest/hazmat/primitives/aead/">AESGCM 사용법</a></footer>
+</template>
+<template id="bank-paths-template">
+<section data-chapter="flow" data-label="요청 묶기 실습">
+<div class="fg-head"><h2>계좌가 바뀌면 API도 늘어날까요?</h2><code>인터넷뱅킹 · API Discovery</code></div>
+<p>가상 계좌 A의 번호는 000000001234, B는 000000005678입니다. 같은 사람이 여러 번 조회해도 요청은 매번 기록됩니다. 아래 요청들이 API 목록에서는 몇 줄이 될지 먼저 골라 보세요.</p>
+<div class="fg-pick" data-scenes role="group" aria-label="요청 사례"></div>
+<div class="bp-quiz"><b>엔드포인트는 몇 개일까요?</b><div data-guesses></div><span data-feedback role="status"></span></div>
+<div class="bp-board">
+<div><h3>① 관찰한 요청 <small data-total></small></h3><div data-incoming></div></div>
+<div><h3>② 경로 분석</h3><div data-parser></div></div>
+<div><h3>③ 엔드포인트 목록 <small data-count></small></h3><div data-inventory></div></div>
+<i data-dot hidden></i></div>
+<div class="al-controls"><button data-reset>처음</button><button data-prev>이전</button><button data-play>재생</button><button data-next>다음</button><button data-end>결과</button><select aria-label="재생 속도"><option value="1">1×</option><option value="2">2×</option><option value="0.5">0.5×</option></select><b data-progress></b></div>
+<div class="al-now" role="status"><b data-title></b><span data-why></span></div>
+<div class="bp-comparison"><h3>같은 요청을 다른 기준으로 묶으면?</h3><div class="fg-pick" data-policies></div><p data-policy></p></div>
+<div class="fg-duo"><div><h3 data-line></h3><pre data-code></pre></div><div><h3>이 장면에서 기억할 점</h3><p data-learn></p><p data-extra></p></div></div>
+<p class="fg-note">교육용 분류 기준으로 분석하는 2D 구성도입니다. 실제 요청 URL을 바꾸거나 계좌 데이터를 합치지 않습니다. 분석 단계를 보여주므로 사용자 응답과 차단 경로는 앞 수업에서 확인하세요. 실제 제품의 자동 학습 횟수나 내부 알고리즘을 재현한 것은 아닙니다.</p>
+<a href="#bank-paths/basics">용어와 분류 기준 →</a>　<a href="#bank-paths/f5">F5 콘솔 확인 →</a>　<a href="#bank-paths/code">Python 실습 →</a>
+</section>
+<section data-chapter="basics" data-label="URL과 식별 기준">
+<h2>URL 한 줄을 네 부분으로 읽기</h2>
+<pre>GET https://bank.example/accounts/000000001234?view=brief</pre>
+<div class="fg-grid">
+<article><h3>① GET · HTTP 메서드</h3><p>요청이 무엇을 하려는지 나타냅니다. 앞 수업은 GET으로 조회하고 POST로 이체했습니다. 같은 경로라도 메서드가 다르면 별도 작업으로 구별합니다.</p></article>
+<article><h3>② bank.example · 호스트</h3><p>요청을 받는 서비스 주소입니다. 실습에서는 호스트가 다르면 별도 목록으로 셉니다. 실무에서는 제품별 도메인과 서비스 묶음 설정을 먼저 봅니다.</p></article>
+<article><h3>③ /accounts/000000001234 · Path</h3><p>슬래시로 나뉜 경로 조각을 세그먼트라고 부릅니다. accounts는 고정된 자원 이름입니다. 그 다음 칸은 계좌마다 달라지는 값이므로 {account}로 표시합니다. 숫자처럼 보이지만 앞의 0을 유지해야 하므로 문자열로 다룹니다.</p></article>
+<article><h3>④ ?view=brief · Query</h3><p>추가 선택 조건입니다. 이 예제는 view 값이 달라도 같은 조회 업무로 보고 집계합니다. 쿼리 항목은 명세와 보안 검토에 여전히 필요합니다. 실제 서버가 쿼리로 서로 다른 업무를 구별한다면 이 기준을 재검토해야 합니다.</p></article>
+</div>
+<h3>요청 수, 원본 경로 수, 엔드포인트 수</h3>
+<p>A → B → A 순서로 조회하면 요청은 세 건입니다. 경로 문자열은 두 종류이고 계좌 자리만 변수로 묶으면 엔드포인트는 한 개입니다. 요청 빈도를 계산할 때는 세 건을 모두 셉니다.</p>
+<pre>GET /accounts/A            → GET /accounts/{account}
+GET /accounts/B            → GET /accounts/{account}
+POST /accounts/A/transfers → POST /accounts/{account}/transfers</pre>
+<h3>너무 많이 묶어도, 너무 적게 묶어도 생기는 문제</h3>
+<p>번호를 모두 고정하면 계좌 수에 따라 목록이 불어납니다. 반대로 두 번째 칸을 전부 변수로 보면 별도 요약 업무인 /accounts/summary까지 섞입니다. 메서드, 버전, 고정된 업무 이름과 라우팅 규칙을 대조해 어느 자리가 바뀌는지 결정하세요.</p>
+<p>여기서 정규화는 관찰 기록을 집계하는 일입니다. 슬래시 추가, 대소문자 변경, URL 디코딩이나 프록시의 경로 재작성은 별개입니다. 원본 로그, 게이트웨이가 전달한 경로, 앱 라우트, OpenAPI를 같은 기준에서 비교하세요.</p>
+<p class="fg-note">같은 그룹이라도 접근 권한은 개별 요청마다 확인합니다. u1이 A를 조회한 200과 B를 조회한 404는 같은 경로 모양일 수 있습니다. 제품이 해당 오류 응답까지 학습에 포함하는지는 수집 정책을 확인하세요. 실제 계좌번호 대신 가상 식별자를 쓰고 원본 로그의 개인정보 보호도 별도로 확인하세요.</p>
+<a href="#bank-access">계좌별 권한 검사 →</a>　<a href="#bank-privacy">로그 보호 →</a>　<a href="#openapi-guide/write">OpenAPI 경로 변수 →</a>
+</section>
+<section data-chapter="f5" data-label="F5 설정과 검증">
+<h2>같은 계좌조회가 제품별로 어떻게 보일까요?</h2>
+<div class="fg-grid"><article><h3>Local Edition 1.3.0</h3><code>GET /accounts/$DYN$</code><p>동적 경로를 자동으로 묶습니다. 매칭되는 Dynamic Path Templates가 있으면 그 규칙이 자동 그룹화보다 우선합니다. 이 표시는 숫자 구간을 묶었을 때의 예상 예시입니다.</p></article>
+<article><h3>F5 Distributed Cloud · XC</h3><p>URL과 메서드로 엔드포인트를 구별하고 변하는 부분이 있는 URL을 학습해 축약된 형식으로 표시합니다. 이 페이지의 세 건은 설명용 표본입니다. 같은 횟수나 시간 안에 자동으로 학습된다고 보장할 수 없습니다.</p></article></div>
+<h3>OpenAPI에는 어떻게 작성하나요?</h3><p>개발자는 변하는 칸에 의미 있는 이름을 붙입니다. 장비가 표시한 $DYN$는 제품의 동적 구간 표기입니다. 명세에는 해당 경로 변수 이름과 동일한 parameter를 선언합니다.</p>
+<pre>/accounts/{account}:
+  get:
+    parameters:
+      - name: account
+        in: path
+        required: true
+        schema:
+          type: string</pre>
+<p>위는 명세의 일부입니다. 아래 실습용 숫자 전용 템플릿은 숫자만 처리합니다. 앞 수업의 A와 B 같은 문자 별칭에는 그대로 적용되지 않습니다.</p>
+<h3>Local Edition에서 계좌조회와 이체를 나눠 설정하기</h3>
+<ol><li>테스트 도메인의 API Endpoints에서 기존 메서드, 경로, 건수를 기록합니다. 먼저 API Discovery Rules에서 해당 트래픽이 API로 분류되는지 봅니다. 동적 템플릿은 분류 뒤에 적용됩니다.</li>
+<li>Manage → API Discovery Policy → Dynamic Path Templates로 이동해 Add API Dyn Route를 선택합니다. 예시 이름은 bank-read-lab입니다.</li>
+<li>Route template에 <code>/accounts/{int}</code>를 입력합니다. 첫 조각 accounts는 Static (exact match), 다음은 Dynamic (number only)로 지정합니다. 첫 조각은 고정이어야 합니다.</li>
+<li>Sample paths에 아래 네 줄을 붙여 넣습니다. 앞 두 개만 일치하고 summary와 이체 경로는 일치하지 않아야 합니다. 미일치는 이 템플릿의 적용 대상에서 빠진다는 의미입니다. 별도 규칙이나 자동 학습 결과를 확인하세요.</li></ol>
+<pre>/accounts/000000001234
+/accounts/000000005678
+/accounts/summary
+/accounts/000000001234/transfers</pre>
+<ol start="5"><li>HTTP Methods는 GET, Domains는 실습 도메인으로 제한합니다. 지정하지 않으면 모든 메서드와 도메인이 대상입니다. 새 규칙은 목록 맨 위에 추가되므로 기존 규칙과 겹치는지 확인하고 실습 환경에서 저장하세요.</li>
+<li>이체는 별도 템플릿 <code>/accounts/{int}/transfers</code>에 POST를 지정합니다. transfers는 고정합니다. Sample paths에 두 계좌의 이체 경로를 넣고 조회와 구분되는지 봅니다.</li>
+<li>API Endpoints에서 도메인과 메서드를 맞추고 Endpoint Details의 경로를 확인합니다. 시험 전후의 분류, 정상 호출량, 오류 수, 명세 연결을 비교합니다. 기존 데이터의 즉시 재분류를 가정하지 말고 새 표본으로 검증한 뒤 원복하세요.</li></ol>
+<h3>왜 생각대로 묶이지 않을까요?</h3>
+<ul><li><b>숫자별로 계속 분리</b>　숫자마다 별도 엔드포인트로 남기는 {int:split} 선택 여부, 구분 기호, 도메인과 메서드 범위를 확인합니다.</li><li><b>summary까지 합쳐짐</b>　Dynamic (any value)나 text only 조건은 고정 업무 이름과 겹칠 수 있습니다. 고정 경로 전용 템플릿과 평가 순서를 검토하세요.</li><li><b>XC와 LE의 목록이 다름</b>　같은 시간대와 관찰 지점인지, 앞단이 경로를 바꾸는지, 수집·학습 범위가 같은지 확인합니다. LE 전용 메뉴를 XC에 그대로 적용하지 마세요.</li></ul>
+<p class="fg-note">실습용 예시이며 실제 F5 콘솔 설정은 변경하지 않았습니다. 정책 적용 전 하단 공식 문서의 Dynamic Path Templates 화면과 운영 버전을 대조하세요.</p>
+</section>
+<section data-chapter="code" data-label="Python 실습">
+<h2>요청 기록에서 API 목록 만들기</h2>
+<p>Python 3.12의 기본 기능만 씁니다. 파일을 저장한 폴더에서 PowerShell을 열고 아래 명령을 실행하세요. 인터넷 요청이나 실제 계좌 조회는 발생하지 않습니다.</p>
+<div class="fg-pick"><button data-save>bank_paths.py 저장</button></div>
+<pre>py -3.12 bank_paths.py</pre>
+<details><summary>전체 Python 코드 펼치기</summary><pre data-source></pre></details>
+<div data-lessons></div>
+<h3>실행 결과와 비교</h3><pre data-output></pre>
+<p>첫 장면의 마지막 req(A)를 req("summary")로 바꿔 실행해 보세요. 두 종류로 늘어나므로 기존 예상치 1을 검사하는 assert가 실패해야 합니다. 예상 개수 목록의 첫 값을 2로 바꾸면 다시 통과합니다. 실습을 마치고 두 곳 모두 원래대로 복구하세요.</p>
+<p class="fg-note">이 코드는 사전에 정한 규칙으로 저장된 가상 URL을 분류합니다. F5의 비공개 학습 모델이나 운영용 URL 파서가 아닙니다. 목록에 없는 경로는 그대로 남기며 해당 API가 실제 존재하거나 승인됐다는 뜻은 아닙니다.</p>
+<a href="#bank-paths">애니메이션으로 돌아가기 →</a>
+</section>
+<footer>공식 문서 <a href="https://docs.f5.com/api-security-local-edition/1.3.0/admin_guide/administration/">LE 동적 경로 설정</a><a href="https://docs.f5.com/api-security-local-edition/1.3.0/user_guide/working_with_discovered_endpoints/">LE 엔드포인트 상세</a><a href="https://docs.f5.com/distributed-cloud/how-to/app-security/apiep-discovery-control/">XC 경로 학습</a><a href="https://spec.openapis.org/oas/v3.1.0.html#path-templating">OpenAPI 경로 변수</a><a href="https://docs.python.org/3/library/urllib.parse.html">Python URL 분리</a></footer>
 </template>
 <template id="bank-api-template">
 <section data-chapter="flow" data-label="조회와 이체 따라가기">

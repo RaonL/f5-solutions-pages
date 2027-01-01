@@ -7898,6 +7898,7 @@ function fieldReader(id,chapter,choice){
  if(id==='api-layers')return bankingLayers(root,section.dataset.chapter);
  if(id==='bank-access')return bankAccess(root,section.dataset.chapter,choice);
  if(id==='bank-privacy')return bankPrivacy(root,section.dataset.chapter,choice);
+ if(id==='bank-paths')return bankPaths(root,section.dataset.chapter,choice);
  if(id==='bank-api')return bankLesson(root,section.dataset.chapter);
  if(id==='discovery-ops')return discoveryOperations(root,section.dataset.chapter,choice);
  function paint(rows,end,fail=false){
@@ -8422,6 +8423,121 @@ function bankPrivacy(root,chapter,choice){
  picks('[data-modes]',names,setup,/^[0-4]$/.test(choice)?Number(choice):0);
  const observer=new ResizeObserver(()=>{if(!root.isConnected)return observer.disconnect();dot.style.transform=point(steps[pos].at)});
  observer.observe(map);
+}
+function bankPaths(root,chapter,choice){
+ const source="# bank_paths.py — 가상 요청 목록만 분석합니다.\nfrom collections import Counter\nfrom urllib.parse import urlsplit\nimport re\n\nHOST = \"bank.example\"\n# 이전 수업의 A, B를 가상 숫자 ID로도 표현합니다.\nA, B = \"000000001234\", \"000000005678\"\n\ndef endpoint(method, target, mode=\"guided\"):\n    url = urlsplit(target)\n    parts = url.path.split(\"/\")[1:]\n    # 이 실습은 /accounts 아래의 정해진 경로만 다룹니다.\n    if len(parts) in (2, 3) and parts[0] == \"accounts\":\n        value = parts[1]\n        known = len(parts) == 2 or parts[2] == \"transfers\"\n        if known and value:\n            if mode == \"wide\":\n                parts[1] = \"{account}\"\n            elif mode == \"guided\" and re.fullmatch(r\"[0-9]+|A|B\", value):\n                parts[1] = \"{account}\"\n    pattern = \"/\" + \"/\".join(parts)\n    return url.netloc, method, pattern\n\ndef group(rows, mode=\"guided\"):\n    counts = Counter()\n    for method, target in rows:\n        key = endpoint(method, target, mode)\n        counts[key] += 1\n    return counts\n\ndef req(path, method=\"GET\", host=HOST):\n    return method, \"https://\" + host + \"/accounts/\" + path\n\nexamples = [\n    [req(A), req(B), req(A)],\n    [req(\"A\"), req(\"B\"), req(\"A/transfers\", \"POST\"),\n     req(\"B/transfers\", \"POST\")],\n    [req(A + \"?view=brief\"), req(A + \"?view=full\"), req(B)],\n    [req(A), req(B), req(\"summary\"), req(\"summary\")],\n    [req(A), req(B, \"POST\"), req(B, host=\"partner.example\")],\n    [req(A), req(B), req(A + \"/history\")],\n]\n\nif __name__ == \"__main__\":\n    for i, rows in enumerate(examples):\n        counts = group(rows)\n        print(\"사례\", i + 1, \"요청\", len(rows), \"엔드포인트\", len(counts))\n        for key, n in counts.items():\n            print(*key, n, \"건\")\n        assert len(counts) == [1, 2, 1, 2, 3, 2][i]\n        assert sum(counts.values()) == len(rows)\n    assert len(group(examples[3], \"raw\")) == 3\n    assert len(group(examples[3], \"wide\")) == 1\n    print(\"검사 통과\")";
+ const examples=[[{"method":"GET","url":"https://bank.example/accounts/000000001234","keys":{"guided":["bank.example","GET","/accounts/{account}"],"wide":["bank.example","GET","/accounts/{account}"],"raw":["bank.example","GET","/accounts/000000001234"]}},{"method":"GET","url":"https://bank.example/accounts/000000005678","keys":{"guided":["bank.example","GET","/accounts/{account}"],"wide":["bank.example","GET","/accounts/{account}"],"raw":["bank.example","GET","/accounts/000000005678"]}},{"method":"GET","url":"https://bank.example/accounts/000000001234","keys":{"guided":["bank.example","GET","/accounts/{account}"],"wide":["bank.example","GET","/accounts/{account}"],"raw":["bank.example","GET","/accounts/000000001234"]}}],[{"method":"GET","url":"https://bank.example/accounts/A","keys":{"guided":["bank.example","GET","/accounts/{account}"],"wide":["bank.example","GET","/accounts/{account}"],"raw":["bank.example","GET","/accounts/A"]}},{"method":"GET","url":"https://bank.example/accounts/B","keys":{"guided":["bank.example","GET","/accounts/{account}"],"wide":["bank.example","GET","/accounts/{account}"],"raw":["bank.example","GET","/accounts/B"]}},{"method":"POST","url":"https://bank.example/accounts/A/transfers","keys":{"guided":["bank.example","POST","/accounts/{account}/transfers"],"wide":["bank.example","POST","/accounts/{account}/transfers"],"raw":["bank.example","POST","/accounts/A/transfers"]}},{"method":"POST","url":"https://bank.example/accounts/B/transfers","keys":{"guided":["bank.example","POST","/accounts/{account}/transfers"],"wide":["bank.example","POST","/accounts/{account}/transfers"],"raw":["bank.example","POST","/accounts/B/transfers"]}}],[{"method":"GET","url":"https://bank.example/accounts/000000001234?view=brief","keys":{"guided":["bank.example","GET","/accounts/{account}"],"wide":["bank.example","GET","/accounts/{account}"],"raw":["bank.example","GET","/accounts/000000001234"]}},{"method":"GET","url":"https://bank.example/accounts/000000001234?view=full","keys":{"guided":["bank.example","GET","/accounts/{account}"],"wide":["bank.example","GET","/accounts/{account}"],"raw":["bank.example","GET","/accounts/000000001234"]}},{"method":"GET","url":"https://bank.example/accounts/000000005678","keys":{"guided":["bank.example","GET","/accounts/{account}"],"wide":["bank.example","GET","/accounts/{account}"],"raw":["bank.example","GET","/accounts/000000005678"]}}],[{"method":"GET","url":"https://bank.example/accounts/000000001234","keys":{"guided":["bank.example","GET","/accounts/{account}"],"wide":["bank.example","GET","/accounts/{account}"],"raw":["bank.example","GET","/accounts/000000001234"]}},{"method":"GET","url":"https://bank.example/accounts/000000005678","keys":{"guided":["bank.example","GET","/accounts/{account}"],"wide":["bank.example","GET","/accounts/{account}"],"raw":["bank.example","GET","/accounts/000000005678"]}},{"method":"GET","url":"https://bank.example/accounts/summary","keys":{"guided":["bank.example","GET","/accounts/summary"],"wide":["bank.example","GET","/accounts/{account}"],"raw":["bank.example","GET","/accounts/summary"]}},{"method":"GET","url":"https://bank.example/accounts/summary","keys":{"guided":["bank.example","GET","/accounts/summary"],"wide":["bank.example","GET","/accounts/{account}"],"raw":["bank.example","GET","/accounts/summary"]}}],[{"method":"GET","url":"https://bank.example/accounts/000000001234","keys":{"guided":["bank.example","GET","/accounts/{account}"],"wide":["bank.example","GET","/accounts/{account}"],"raw":["bank.example","GET","/accounts/000000001234"]}},{"method":"POST","url":"https://bank.example/accounts/000000005678","keys":{"guided":["bank.example","POST","/accounts/{account}"],"wide":["bank.example","POST","/accounts/{account}"],"raw":["bank.example","POST","/accounts/000000005678"]}},{"method":"GET","url":"https://partner.example/accounts/000000005678","keys":{"guided":["partner.example","GET","/accounts/{account}"],"wide":["partner.example","GET","/accounts/{account}"],"raw":["partner.example","GET","/accounts/000000005678"]}}],[{"method":"GET","url":"https://bank.example/accounts/000000001234","keys":{"guided":["bank.example","GET","/accounts/{account}"],"wide":["bank.example","GET","/accounts/{account}"],"raw":["bank.example","GET","/accounts/000000001234"]}},{"method":"GET","url":"https://bank.example/accounts/000000005678","keys":{"guided":["bank.example","GET","/accounts/{account}"],"wide":["bank.example","GET","/accounts/{account}"],"raw":["bank.example","GET","/accounts/000000005678"]}},{"method":"GET","url":"https://bank.example/accounts/000000001234/history","keys":{"guided":["bank.example","GET","/accounts/000000001234/history"],"wide":["bank.example","GET","/accounts/000000001234/history"],"raw":["bank.example","GET","/accounts/000000001234/history"]}}]];
+ const q=s=>root.querySelector(s);
+ const lines=(a,b)=>source.split('\n').slice(a-1,b).join('\n');
+ const groups=(rows,rule)=>{
+  const counts=new Map();
+  for(const row of rows){
+   const key=row.keys[rule].join(' ');
+   counts.set(key,(counts.get(key)||0)+1);
+  }
+  return [...counts];
+ };
+ if(chapter==='code'){
+  q('[data-source]').textContent=source;
+  q('[data-save]').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([source+'\n'],{type:'text/plain;charset=utf-8'}));a.download='bank_paths.py';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
+  const topics=[
+   [2,8,'재료 준비','Counter는 같은 이름이 나온 횟수를 셉니다. urlsplit은 URL을 나눕니다. re는 문자열이 규칙에 맞는지 검사합니다. 계좌번호는 따옴표로 감싸서 앞의 0을 보존합니다.'],
+   [10,12,'주소를 조각으로','def는 함수 정의입니다. target에 URL을 넣으면 url.path에는 물음표 앞의 경로만 남습니다. /accounts/A를 슬래시로 자르면 빈 문자열, accounts, A 순서입니다. [1:]은 앞의 빈 항목 하나를 제외합니다.'],
+   [14,17,'모양이 맞는지 먼저 확인','len은 조각 수입니다. 첫 조각은 parts[0], 두 번째는 parts[1]입니다. 두 조각이면 조회 모양이고 세 조각이면 마지막이 transfers일 때만 이 규칙을 적용합니다. or 앞이 참이면 뒤를 검사하지 않아 두 조각일 때 parts[2]를 읽지 않습니다.'],
+   [18,21,'계좌 자리만 치환','wide는 값의 의미를 확인하지 않아 summary까지 합칩니다. guided의 fullmatch는 두 번째 조각 전체가 규칙과 일치하는지 봅니다. [0-9]+는 숫자 한 개 이상이며 |는 또는을 뜻합니다. A와 B도 명시적으로 허용합니다. raw는 이 두 조건에 모두 해당하지 않습니다.'],
+   [22,23,'비교할 기준 만들기','join은 조각을 다시 슬래시로 연결합니다. 반환값은 호스트, 메서드, 경로 패턴 세 값의 묶음입니다. 세 값이 모두 같을 때만 이 실습에서 같은 엔드포인트가 됩니다.'],
+   [25,30,'그룹별 호출 횟수 세기','for는 요청을 한 건씩 꺼냅니다. counts[key]의 초기값은 0입니다. += 1은 그 그룹의 횟수를 하나 늘립니다. 두 번째 계좌가 들어와도 같은 key이면 목록 길이는 유지됩니다.'],
+   [32,43,'가상 요청 만들기','req는 메서드와 URL 문자열만 만듭니다. 실제 은행에 접속하지 않습니다. 첫 목록은 A, B, A이고 나머지는 이체, 쿼리, 고정 경로, 서비스 구분과 추가 경로를 시험합니다.'],
+   [45,55,'집계 검증','enumerate로 사례 번호와 목록을 함께 받습니다. len(counts)는 그룹 수, sum(counts.values())는 전체 요청 수입니다. assert는 실제 값이 예상과 다를 때 실행을 멈춥니다.']
+  ];
+  topics.forEach(([a,b,t,n],i)=>{const d=document.createElement('details');d.open=i===1;d.innerHTML='<summary>'+(i+1)+'. '+t+' · '+a+'–'+b+'행</summary><pre></pre><p>'+n+'</p>';d.querySelector('pre').textContent=lines(a,b);q('[data-lessons]').append(d)});
+  q('[data-output]').textContent=examples.map((rows,i)=>{const g=groups(rows,'guided');return '사례 '+(i+1)+' 요청 '+rows.length+' 엔드포인트 '+g.length+'\n'+g.map(([key,n])=>key+' '+n+' 건').join('\n')}).join('\n')+'\n검사 통과';return;
+ }
+ if(chapter!=='flow')return;
+ const scenes=['계좌번호 변경','조회와 이체','쿼리 변경','고정 경로 혼동','메서드와 호스트','추가 경로'];
+ const feedback=[
+  '계좌번호는 달라도 동일한 조회 업무입니다. A를 두 번 조회한 기록도 호출 횟수에 포함합니다.',
+  '이체에는 POST와 고정 경로 transfers가 있습니다. A와 B는 각각 조회와 이체에서 같은 자리에 들어갑니다.',
+  'view는 이 예제의 표시 옵션입니다. 쿼리 값은 별도로 살펴보되 이 집계의 식별 기준에서는 제외합니다.',
+  'summary는 계좌번호가 아니라 전체 요약 업무입니다. 구분 없이 합치면 별도 API가 목록에서 사라집니다.',
+  '경로 모양이 같아도 메서드 또는 호스트가 다르면 여기서는 분리합니다. POST와 partner.example은 비교용 가상 기록입니다.',
+  'history는 새 경로 조각입니다. 현재 규칙에는 없어서 원본으로 남깁니다. 실제 거래 내역 API가 맞는지 확인한 뒤 별도 템플릿을 추가하세요.'
+ ];
+ const rules=['guided','raw','wide'];
+ const notes=['숫자 또는 A·B만 계좌 변수로 바꿉니다. 고정된 summary는 보존합니다.','변수 치환을 끕니다. 쿼리는 제외하되 경로 문자열이 달라지면 새 그룹을 만듭니다.','두 번째 칸의 모든 값을 변수로 바꿉니다. 고정 경로 혼동 사례에서 summary가 어디로 가는지 보세요.'];
+ const board=q('.bp-board'),dot=q('[data-dot]'),parser=q('[data-parser]'),inventory=q('[data-inventory]'),play=q('[data-play]'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ let id,rows,rule,requests,pos,playing,timer,guess;
+ function buttons(sel,labels,fn){
+  const list=labels.map((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>fn(i);return b});
+  q(sel).replaceChildren(...list);return list;
+ }
+ const select=(list,n)=>list.forEach((b,i)=>b.setAttribute('aria-pressed',String(n===i)));
+ const scenarios=buttons('[data-scenes]',scenes,i=>setup(i,0));
+ const policies=buttons('[data-policies]',['계좌만 변수','경로 그대로','모든 값 변수'],i=>setup(id,i));
+ let guesses;
+ function setup(i,r){
+  id=i;rule=rules[r];rows=examples[i];pos=-1;playing=false;guess=0;
+  select(scenarios,i);select(policies,r);
+  q('[data-policy]').textContent=notes[r];q('[data-total]').textContent=rows.length+'건';
+  q('[data-feedback]').textContent='선택하면 집계를 시작합니다.';
+  guesses=buttons('[data-guesses]',rows.map((_,j)=>(j+1)+'개'),j=>{
+   guess=j+1;select(guesses,j);pos=0;playing=!reduced.matches;
+   q('[data-feedback]').textContent=guess+'개 예상 · 마지막 단계에서 확인하세요.';paint();
+  });
+  requests=buttons('[data-incoming]',rows.map(()=>''),n=>jump(n*3));
+  requests.forEach((b,n)=>{
+   const item=rows[n],url=new URL(item.url);
+   b.innerHTML='<small>'+(n+1)+' · '+url.host+'</small><span><b>'+item.method+'</b> '+url.pathname+'<em>'+url.search+'</em></span>';
+  });
+  paint();
+ }
+ const center=el=>{const a=el.getBoundingClientRect(),b=board.getBoundingClientRect();return [a.left-b.left+a.width/2-6,a.top-b.top-5]};
+ const at=p=>'translate('+p[0]+'px,'+p[1]+'px)';
+ function paint(old){
+  clearTimeout(timer);dot.getAnimations().forEach(a=>a.cancel());
+  const limit=rows.length*3-1,end=pos===limit,ready=pos<0,n=Math.max(0,Math.floor(pos/3)),phase=pos%3;
+  const item=rows[n],url=new URL(item.url),[host,method,path]=item.keys[rule],key=item.keys[rule].join(' ');
+  const done=Math.floor((pos+1)/3),g=groups(rows.slice(0,done),rule),speed=Number(q('select').value);
+  const times=g.find(([k])=>k===key)?.[1]||0;
+  if(end)playing=false;
+  q('[data-progress]').textContent=done+' / '+rows.length+'건 집계';
+  q('[data-count]').textContent=g.length+'개';
+  play.textContent=end?'다시 재생':playing?'일시정지':'재생';
+  q('[data-prev]').disabled=ready;q('[data-next]').disabled=end;
+  requests.forEach((b,j)=>{b.setAttribute('aria-current',String(!ready&&j===n));b.classList.toggle('bp-done',j<done)});
+  const changed=path!==url.pathname;
+  parser.innerHTML=ready?'<b>어디가 바뀌나요?</b><p>호스트와 메서드를 확인하고 / 로 나뉜 칸을 비교하세요.</p>':'<small>'+method+' · '+host+'</small><div>'+url.pathname.slice(1).split('/').map((part,j)=>'<span class="'+(j===1?'bp-var':'')+'">/'+part+'</span>').join('')+'</div>'+(url.search?'<em>'+url.search+' · 별도 옵션</em>':'')+'<b>'+(phase===0?'비교 준비':changed?'↓ 변수로 치환':'↓ 경로 유지')+'</b><strong>'+(phase===0?'…':path)+'</strong>';
+  parser.classList.toggle('bp-current',phase===1);
+  inventory.innerHTML=g.length?g.map(([k,count])=>{
+   const [h,m,p]=k.split(' ');return '<div class="'+(phase===2&&k===key?'bp-hit':'')+'"><small>'+h+'</small><b>'+count+'건</b><span>'+m+' '+p+'</span></div>'
+  }).join(''):'<p>집계 전입니다. 같은 기준이면 기존 줄의 건수만 증가합니다.</p>';
+  q('[data-title]').textContent=ready?'시작 전':(n+1)+'번 요청 · '+['주소 분리','경로 비교',times>1?'기존 그룹 +1':'새 그룹 등록'][phase];
+  q('[data-why]').textContent=ready?'개수를 고르거나 재생을 누르세요. 요청을 누르면 그 장면부터 한 단계씩 볼 수 있습니다.':phase===0?url.pathname+(url.search?'에서 쿼리 '+url.search+'를 분리합니다.':'를 슬래시 기준으로 나눕니다.'):phase===1?(changed?url.pathname.split('/')[2]+' → {account}'+(url.pathname==='/accounts/summary'?' · 요약 업무가 잘못 합쳐집니다.':' · 나머지 경로는 유지합니다.'):'이 규칙에서는 원래 경로를 유지합니다.'):times>1?'호스트, 메서드, 경로 패턴이 같아 기존 그룹이 '+times+'건이 됐습니다.':'같은 식별 기준이 없어 새 줄을 만듭니다.';
+  const [a,b]=ready?[32,33]:phase===0?[10,12]:phase===1?[14,23]:[25,30];
+  q('[data-line]').textContent='bank_paths.py · '+a+'–'+b+'행';
+  q('[data-code]').textContent=lines(a,b);
+  q('[data-learn]').textContent=end?feedback[id]:'첫 요청과 다음 요청에서 달라진 부분을 찾아보세요. 경로 값이 달라도 같은 업무일 수 있습니다.';
+  q('[data-extra]').textContent=end?'요청 '+rows.length+'건 · 서로 다른 Path '+new Set(rows.map(t=>new URL(t.url).pathname)).size+'개 · 현재 기준 '+g.length+'개. '+notes[rules.indexOf(rule)]:'아래 Python 실습에서 같은 요청 기록을 직접 집계할 수 있습니다.';
+  q('[data-feedback]').textContent=end?(guess?(guess===g.length?'정답입니다. ':'예상 '+guess+'개 · '):'')+'집계 결과 '+g.length+'개'+(id===3&&rule==='wide'?' · 과도한 병합 주의':''):guess?guess+'개 예상 · 마지막 단계에서 확인하세요.':'선택하면 집계를 시작합니다.';
+  dot.hidden=ready;
+  if(!ready){
+   const dest=inventory.querySelector('.bp-hit')||inventory;
+   const targets=[requests[n],parser,dest],finish=center(targets[phase]);dot.style.transform=at(finish);
+   if(!reduced.matches&&old===pos-1&&phase>0){
+    const start=center(targets[phase-1]);
+    dot.animate([{transform:at(start)},{transform:at(finish)}],{duration:760/speed,easing:'ease-in-out'});
+   }
+  }
+  if(playing)timer=setTimeout(()=>{if(root.isConnected){pos++;paint(pos-1)}},1900/speed);
+ }
+ function jump(j){const old=pos;playing=false;pos=Math.min(rows.length*3-1,Math.max(-1,j));paint(old)}
+ q('[data-reset]').onclick=()=>setup(id,rules.indexOf(rule));
+ q('[data-prev]').onclick=()=>jump(pos-1);q('[data-next]').onclick=()=>jump(pos+1);q('[data-end]').onclick=()=>jump(rows.length*3-1);
+ play.onclick=()=>{if(pos<0||pos===rows.length*3-1)pos=0;playing=!playing;paint()};
+ q('select').onchange=()=>paint();
+ setup(/^[0-5]$/.test(choice)?Number(choice):0,0);
+ const observer=new ResizeObserver(()=>{if(!root.isConnected)return observer.disconnect();if(pos>=0)dot.style.transform=at(center([requests[Math.floor(pos/3)],parser,inventory.querySelector('.bp-hit')||inventory][pos%3]))});
+ observer.observe(board);
 }
 function bankLesson(root,chapter){
  const source="# bank.py\nimport sqlite3\nfrom contextlib import closing\nfrom fastapi import FastAPI, HTTPException\nfrom pydantic import BaseModel, ConfigDict, Field\n\napp = FastAPI()\nUSER = \"u1\"  # 로그인한 사용자로 가정 (로컬 실습 전용)\n\ndef connect():\n    return sqlite3.connect(\"demo-bank.sqlite3\", isolation_level=None)\n\nwith closing(connect()) as db:\n    db.executescript(\"\"\"\n    CREATE TABLE IF NOT EXISTS accounts (\n        id TEXT PRIMARY KEY, owner TEXT NOT NULL,\n        balance INTEGER NOT NULL CHECK(balance >= 0)\n    );\n    INSERT OR IGNORE INTO accounts VALUES\n        ('A','u1',100000), ('B','u2',30000);\n    \"\"\")\n\nclass Transfer(BaseModel):\n    model_config = ConfigDict(extra=\"forbid\")\n    to: str = Field(pattern=\"^[A-Z]$\")\n    amount: int = Field(strict=True, gt=0, le=1000000)\n\nclass Balance(BaseModel):\n    account: str\n    balance: int\n\ndef find(db, account, user):\n    return db.execute(\n        \"SELECT balance FROM accounts WHERE id=? AND owner=?\",\n        (account, user)\n    ).fetchone()\n\ndef require_account(db, account, user):\n    row = find(db, account, user)\n    if row is None:\n        raise HTTPException(404, \"계좌 확인 불가\")\n    return row[0]\n\n@app.get(\"/accounts/{account}\", response_model=Balance)\ndef read(account: str):\n    with closing(connect()) as db:\n        value = require_account(db, account, USER)\n        return Balance(account=account, balance=value)\n\ndef debit(db, account, user, amount):\n    return db.execute(\n        \"UPDATE accounts SET balance=balance-? \"\n        \"WHERE id=? AND owner=? AND balance>=?\",\n        (amount, account, user, amount)\n    ).rowcount\n\ndef credit(db, target, amount):\n    return db.execute(\n        \"UPDATE accounts SET balance=balance+? WHERE id=?\",\n        (amount, target)\n    ).rowcount\n\ndef move(db, account, user, body):\n    if account == body.to:\n        raise HTTPException(400, \"동일 계좌\")\n    db.execute(\"BEGIN IMMEDIATE\")\n    try:\n        before = require_account(db, account, user)\n        if debit(db, account, user, body.amount) != 1:\n            raise HTTPException(409, \"잔액 부족\")\n        if credit(db, body.to, body.amount) != 1:\n            raise HTTPException(404, \"입금 계좌 확인 불가\")\n        result = Balance(account=account, balance=before-body.amount)\n        db.execute(\"COMMIT\")\n        return result\n    except Exception:\n        if db.in_transaction:\n            db.execute(\"ROLLBACK\")\n        raise\n\n@app.post(\"/accounts/{account}/transfers\", response_model=Balance)\ndef transfer(account: str, body: Transfer):\n    with closing(connect()) as db:\n        return move(db, account, USER, body)\n";
@@ -9864,6 +9980,7 @@ const hubGroups=[
  ['api-layers','API Gateway vs WAF vs API Security','인터넷뱅킹 요청 경로와 차단 위치','shield','layers-nav','api-layers-template'],
  ['bank-access','API 비즈니스 로직과 권한 설계','계좌 소유권 · 이체 권한 · SQL 실습','lock','access-nav','bank-access-template'],
  ['bank-privacy','API 개인정보 탐지·암호화·마스킹','주민번호 · 계좌번호 · F5 탐지와 로그 보호','lock','privacy-nav','bank-privacy-template'],
+ ['bank-paths','API 엔드포인트 식별과 Path 정규화','계좌번호별 요청 묶기 · F5 동적 경로','network','paths-nav','bank-paths-template'],
  ['api-auth','API 인증과 인가','API Key · JWT · OAuth 2.0 · mTLS','lock','auth-nav','api-auth-template'],
  ['owasp','OWASP API Top 10','주요 위협과 방어 방법','shield','ow-nav','owasp-template'],
  ['api-ops','API 운영 가이드','Local Edition 자산 관리와 명세 갱신','file','ops-nav','ops-template'],
@@ -9908,7 +10025,7 @@ const hubDocs=[],hubNav=$('hubNav'),hubSmall=matchMedia('(max-width:1090px)');
 function hubGroup([id,label,cols]){
  return `<div class="hubGroup"><button type="button" aria-expanded="false" aria-controls="panel-${id}" id="open-${id}"><span class="hubLabel">${label}</span>${id==='comparisons'?'<span class="badge" id="compare-count" hidden></span>':''}${icon('down')}</button><div hidden class="hubPanel" id="panel-${id}" style="--cols:${cols.length}">${cols.map(([name,links])=>`<div><strong>${name}</strong>${links.map(([url,title,desc,img,cls='',tpl])=>{
  const out=url.startsWith('https:'),href=out?url:'#'+url;
- const badge=comparisonTags(url)||['bank-privacy','bank-access','api-layers','openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages'].includes(url)?'NEW':url==='api-compare'?'UPDATE':'';
+ const badge=comparisonTags(url)||['bank-paths','bank-privacy','bank-access','api-layers','openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages'].includes(url)?'NEW':url==='api-compare'?'UPDATE':'';
  const chapters=url==='xc-guide'?XcGuide.chapters():tpl?Array.from($(tpl).content.querySelectorAll('[data-chapter]'),(node,i)=>({
  href:href+(i?'/'+node.dataset.chapter:''),title:node.dataset.label,body:norm(node.innerText||node.textContent)
  })):[];
@@ -10069,7 +10186,7 @@ function route(){
  const aiPage=path==='ai-overview'||path==='ai-delivery';
  const designRoute=path==='ai-overview'&&params==='guide';
  const aiList=path==='explore'&&params==='ai';
- page=designRoute?'ai-overview/guide':aiPage?path:['bank-privacy','bank-access','api-layers','openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages','cases','saved','compare','hardware','re-ce','owasp','api-ops','api-intro','api-compare',...comparisonRoutes.keys()].includes(path)?path:'explore';
+ page=designRoute?'ai-overview/guide':aiPage?path:['bank-paths','bank-privacy','bank-access','api-layers','openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages','cases','saved','compare','hardware','re-ce','owasp','api-ops','api-intro','api-compare',...comparisonRoutes.keys()].includes(path)?path:'explore';
  if(page==='compare'&&params&&!closing){
    chosen=validIds(params.split(',')).slice(0,3);write('compare',chosen);
  }
@@ -10088,7 +10205,7 @@ function route(){
  }else if(page==='ai-overview'){
    if(!closing)expandAI(true);
    highlightAI(/^[1-4]$/.test(params)?params:'');
- }else if(page==='bank-privacy'||page==='bank-access'||page==='api-layers'||page==='openapi-guide'||page==='bank-api'||page==='discovery-ops'||page==='api-auth'||page==='f5os'){fieldReader(page,params,scenario)
+ }else if(page==='bank-paths'||page==='bank-privacy'||page==='bank-access'||page==='api-layers'||page==='openapi-guide'||page==='bank-api'||page==='discovery-ops'||page==='api-auth'||page==='f5os'){fieldReader(page,params,scenario)
  }else if(page==='xc-guide'){XcGuide.render(params,scenario)
  }else if(comparisonRoutes.has(page)){comparisonRoutes.get(page).render(page,params,scenario)
  }else if(page==='ssl-lab')sslLab();else if(page==='traffic')trafficLab(params==='lab'?sslContext?.params:params);else if(page==='cert'||page==='tmsh')engineeringTool(page);else if(page==='xc-packages')xcPackages();else if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else if(page==='api-intro'||page==='api-compare')edgeGuide(params,scenario,false,false,page);else if(page==='api-ops')edgeGuide(params,scenario,false,true);else if(page==='owasp')edgeGuide(params,scenario,true);else if(page==='re-ce')edgeGuide(params,scenario);else compare();
