@@ -4669,6 +4669,78 @@ html:has(.xf-focus[open]){overflow:hidden}
 .ms-quiz button[aria-pressed=true]{background:#183958;color:white}
 @media(max-width:850px){.ms-pickers,.ms-columns{grid-template-columns:1fr;gap:5px}.ms-board{padding:10px 5px;grid-template-columns:21% 26% 35%;grid-template-rows:auto repeat(4,78px)}.ms-node{display:flex;flex-direction:column;text-align:center;justify-content:center;padding:3px}.ms-node b,.ms-area{font-size:12px}.ms-node em,#bank-msa .ms-node small{font-size:11px}.ms-node .ic{width:16px;height:16px}.ms-key em,.ms-question span{margin:0}.ms-key{gap:6px}.ms-totals{font-size:12px}.ms-question button{padding:5px 7px}.ms-question{padding:9px}.ms-columns article{padding:10px}}
 
+#bank-capture{--al:#1166ac}
+#bank-capture[data-phase=res]{--al:#007465}
+#bank-capture[data-phase=error]{--al:#b41e42}
+#bank-capture:is([data-phase=copy],[data-phase=policy]){--al:#74529c}
+#bank-capture [hidden]{display:none!important}
+#bank-capture button,#bank-capture summary{cursor:pointer}
+#bank-capture button:disabled{cursor:default}
+#bank-capture section a,#bank-capture summary{font-weight:700;color:#076383}
+#bank-capture pre{word-break:break-word}
+#bank-capture details{background:#f1f6fa;border:1px solid #d4e3ed;padding:12px 15px;border-radius:9px;margin:10px 0}
+#bank-capture div+h3,#bank-capture p+h3{margin-top:16px}
+#bank-capture .fg-pick{margin:12px 0;gap:6px}
+#bank-capture [data-methods] button{flex:1;min-width:80px}
+.bc-options,.bc-options>div,.bc-key,.bc-options [data-modes]{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.bc-options{background:#edf4fa;justify-content:space-between;padding:11px;border-radius:9px;font-size:14px;font-weight:700}
+.bc-options select,.bc-options button{font-size:14px;background:white;color:#153654;border:1px solid #bdd2e1;padding:7px 12px;border-radius:6px;font-weight:650}
+.bc-options button[aria-pressed=true]{background:#076d78;color:white}
+.bc-key{margin:10px 0;gap:15px;font-size:13px;color:#1563a8}
+.bc-key strong{color:#007465}.bc-key span{color:#7646a1}.bc-key em{color:#ae1840;font-style:normal}
+.bc-map{position:relative;height:305px;background:#f6f9fc;border-radius:12px;margin:10px 0 15px}
+.bc-map>svg{position:absolute;inset:0;pointer-events:none}
+.bc-zone{position:absolute;right:0;top:0;width:59%;height:100%;background:#eaf4f3;border-radius:10px;text-align:right;padding:7px 15px;font-size:12px;font-weight:700;color:#24645d;pointer-events:none}
+.bc-map>svg{z-index:1}
+.bc-map>svg path{stroke-width:3;stroke:#1969a9}
+.bc-map .bc-line{stroke:#a1b5c7;stroke-width:1.8}
+.bc-map .bc-side,.bc-map .bc-copy,.bc-map .bc-policy{stroke:#8155ac;stroke-dasharray:6 4}
+.bc-map .bc-side{opacity:.52;stroke-width:1.7}
+.bc-map .bc-res{stroke:#007465}
+.bc-map path.bc-error{stroke:#b51941}
+.bc-map i{position:absolute;z-index:3;top:0;left:0;pointer-events:none;width:12px;height:12px;background:var(--al);border:2px solid white;box-shadow:0 0 0 2px var(--al);border-radius:50%}
+.bc-node{position:absolute;z-index:2;transform:translate(-50%,-50%);width:17%;top:39%;left:9.5%;height:101px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;border:1px solid #b9cdda;color:#16395c;background:white;font-size:15px;line-height:1.35;gap:2px;text-align:center}
+.bc-node .ic{height:23px;width:23px;margin-bottom:3px}
+.bc-node small,.bc-node em{font-style:normal;font-size:12px;font-weight:600;color:#35637d}
+.bc-node em:empty,.bc-node small:empty{display:none}
+.bc-proxy{left:31%}.bc-edge{left:54%}
+.bc-collector{left:31%;top:82%;height:80px;width:20%;background:#f6efff;color:#60378c;border-color:#b99cd6}
+.bc-collector .ic{display:none}
+.bc-node:is(.bc-owner,.bc-risk,.bc-ledger,.bc-notify){left:86%;width:24%;height:19%;display:grid;grid-template-columns:auto 1fr auto;padding:4px 10px;gap:0 4px;text-align:left}
+.bc-node:is(.bc-owner,.bc-risk,.bc-ledger,.bc-notify) .ic{grid-row:1/3}
+.bc-node:is(.bc-owner,.bc-risk,.bc-ledger,.bc-notify) small{grid-column:2}
+.bc-node:is(.bc-owner,.bc-risk,.bc-ledger,.bc-notify) em{grid-column:3;grid-row:1/3}
+.bc-owner{top:20%}.bc-risk{top:42%}.bc-ledger{top:64%}.bc-notify{top:86%}
+.bc-map:is([data-kind="3"],[data-kind="4"]) .bc-edge,.bc-map:is([data-kind="3"],[data-kind="4"]) .bc-collector{left:43%}
+.bc-map:is([data-kind="3"],[data-kind="4"]) .bc-zone{width:71%}
+.bc-node.bc-sensor{border-color:#117f7e;background:#e1f6f1}
+.bc-node.bc-idle{background:#eff2f5;color:#727f8d;border-style:dashed}
+.bc-node.bc-error{background:#ffedf1;color:#aa1638;border-color:#bd3556}
+.bc-node.bc-focus{outline:3px solid var(--al);outline-offset:2px}
+.bc-results{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.bc-results>div{padding:10px 13px;font-size:13px;color:#49637c;background:#edf4fa;border-radius:8px}
+.bc-results b{display:block;color:#173956;font-size:16px}
+.bc-table{margin:14px 0}
+.bc-table>*{display:grid;grid-template-columns:1fr 1fr 1.4fr 1.3fr;padding:11px 12px;gap:12px;font-size:14px;border-bottom:1px solid #d5e1ed}
+.bc-table>*:first-child{background:#143655;color:white;font-weight:bold}
+.bc-table>*:nth-child(even){background:#f1f6fa}
+.bc-table a:hover{background:#e0f5f1}
+@media(max-width:880px){
+#bank-capture [data-methods] button{padding:6px 4px;font-size:13px;min-width:73px}
+.bc-options,.bc-options>div,.bc-options [data-modes]{gap:5px}
+.bc-options button,.bc-options select{font-size:12px;padding:6px}
+.bc-key{gap:6px}.bc-key small{display:none}
+.bc-map{height:385px}.bc-zone{padding:6px 4px;font-size:10px}
+.bc-node{width:19%;font-size:12px;height:110px;padding:2px}
+.bc-proxy{width:20%}.bc-edge{width:21%}
+.bc-collector{width:36%;height:76px}
+.bc-node .ic{width:18px;height:18px}
+.bc-node small,.bc-node em{font-size:10px}
+.bc-node:is(.bc-owner,.bc-risk,.bc-ledger,.bc-notify){display:flex;padding:2px;gap:1px;text-align:center}
+.bc-node:is(.bc-owner,.bc-risk,.bc-ledger,.bc-notify) .ic{display:none}
+.bc-results{grid-template-columns:1fr 1fr}.bc-results b{font-size:14px}
+.bc-table>*{font-size:12px;padding:8px 3px;gap:6px;grid-template-columns:1fr 1fr 1.2fr 1.2fr}
+}
 #bank-api{--flow:#1166ab}
 #bank-api[data-tone=back]{--flow:#007868}
 #bank-api[data-tone=bad]{--flow:#b51f40}

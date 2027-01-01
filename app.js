@@ -7900,6 +7900,7 @@ function fieldReader(id,chapter,choice){
  if(id==='bank-privacy')return bankPrivacy(root,section.dataset.chapter,choice);
  if(id==='bank-paths')return bankPaths(root,section.dataset.chapter,choice);
  if(id==='bank-msa')return bankMsa(root,section.dataset.chapter,choice);
+ if(id==='bank-capture')return bankCapture(root,section.dataset.chapter,choice);
  if(id==='bank-api')return bankLesson(root,section.dataset.chapter);
  if(id==='discovery-ops')return discoveryOperations(root,section.dataset.chapter,choice);
  function paint(rows,end,fail=false){
@@ -8690,6 +8691,211 @@ function bankMsa(root,chapter,choice){
  q('select').onchange=()=>paint();
  const valid=/^[0-4][0-3]$/.test(choice);setup(valid?Number(choice[0]):1,valid?Number(choice[1]):0);
  const observer=new ResizeObserver(()=>{if(!root.isConnected)return observer.disconnect();draw()});observer.observe(board);
+}
+function bankCapture(root,chapter,choice){
+ const source="# bank_capture.py — 가상 계좌 전용, Python 3.12 표준 라이브러리\nimport json\nfrom contextlib import ExitStack\nfrom http.client import HTTPConnection\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\nfrom threading import Thread\n\nCASES = [\n    (\"조회\", \"/accounts/A\", None),\n    (\"이체\", \"/accounts/A/transfers\", {\"to\": \"B\", \"amount\": 20000}),\n    (\"타인 조회\", \"/accounts/B\", None),\n    (\"잔액 부족\", \"/accounts/A/transfers\", {\"to\": \"B\", \"amount\": 120000}),\n    (\"알림 재시도\", \"/accounts/A/transfers\", {\"to\": \"B\", \"amount\": 20000}),\n]\nCASES.append((\"0원 이체\", \"/accounts/A/transfers\", {\"to\": \"B\", \"amount\": 0}))\nMODES = [\"inline\", \"report\", \"span\", \"mirror\", \"irule\", \"policy\",\n         \"agent\", \"guard\", \"log\", \"logs\"]\nNAMES = [\"edge\", \"owner\", \"risk\", \"ledger\", \"notify\"]\n\ndef run(index, mode):\n    assert mode in MODES\n    via_proxy = mode in MODES[:6]\n    captured = []\n    case, route, data = CASES[index]\n    balances = {\"A\": 100000, \"B\": 30000}\n    ports, events = {}, []\n    trace = f\"demo-{index + 1}\"\n\n    def call(service, path, body=None, tid=trace):\n        method = \"GET\" if body is None else \"POST\"\n        headers = {\"Content-Type\": \"application/json\", \"X-Demo-Trace\": tid}\n        payload = None if body is None else json.dumps(body).encode()\n        conn = HTTPConnection(\"127.0.0.1\", ports[service], timeout=5)\n        try:\n            conn.request(method, path, payload, headers)\n            res = conn.getresponse()\n            return res.status, json.loads(res.read())\n        finally:\n            conn.close()\n\n    def observe(entry):\n        # 응답까지 완료된 기록만 한 줄씩 수집합니다.\n        name = entry[\"service\"]\n        if mode == \"span\":\n            return  # 암호문만 복제한 환경을 가정해 HTTP 필드를 제외\n        if via_proxy and name != \"proxy\":\n            return\n        if mode == \"log\" and name != \"edge\":\n            return\n        fields = [\"service\", \"method\", \"path\", \"status\"]\n        if mode not in (\"log\", \"logs\"):\n            fields.append(\"trace\")\n        captured.append({k: entry[k] for k in fields})\n\n    def process(service, path, body, tid):\n        invalid = body is not None and body.get(\"amount\", 0) <= 0\n        if service == \"proxy\":\n            # policy는 운영자가 미리 적용한 엔드포인트 차단 예시입니다.\n            if mode == \"policy\" and path.endswith(\"/transfers\") and body is not None:\n                return 403, {\"detail\": \"이체 경로 차단\"}\n            if mode == \"inline\" and invalid:\n                return 400, {\"detail\": \"금액 규칙 위반\"}\n            return call(\"edge\", path, body, tid)\n        if service == \"edge\" and invalid:\n            if mode == \"guard\":\n                return 403, {\"detail\": \"앱 내부 정책 거절\"}\n            return 422, {\"detail\": \"은행 입력 오류\"}\n        if service == \"owner\":\n            # u1은 A의 소유자입니다. 로그인 검증은 생략합니다.\n            return (200, {}) if path == \"/owner/A\" else (404, {})\n        if service == \"risk\":\n            return 200, {\"allowed\": True}  # 가상 위험 평가\n        if service == \"ledger\":\n            if path == \"/balances/A\":\n                return 200, {\"account\": \"A\", \"balance\": balances[\"A\"]}\n            if path != \"/entries\" or body != data or not data:\n                return 400, {}\n            amount = body[\"amount\"]\n            if balances[\"A\"] < amount:\n                return 409, {\"detail\": \"잔액 부족\"}\n            balances[\"A\"] -= amount\n            balances[\"B\"] += amount\n            return 200, {\"account\": \"A\", \"balance\": balances[\"A\"]}\n        if service == \"notify\":\n            attempts = sum(e[\"service\"] == \"notify\" for e in events)\n            if case == \"알림 재시도\" and attempts == 1:\n                return 503, {}\n            return 200, {}\n\n        # edge는 외부 요청을 받는 창구이며 BFF 역할도 합니다.\n        if path != route or body != data:\n            return 400, {}\n        account = path.split(\"/\")[2]\n        status, _ = call(\"owner\", \"/owner/\" + account, tid=tid)\n        if status != 200:\n            return 404, {\"detail\": \"계좌 확인 불가\"}\n        if body is None:\n            return call(\"ledger\", \"/balances/A\", tid=tid)\n        status, risk = call(\"risk\", \"/checks\", body, tid)\n        if status != 200 or not risk[\"allowed\"]:\n            return 403, {}\n        status, result = call(\"ledger\", \"/entries\", body, tid)\n        if status == 200:\n            sent, _ = call(\"notify\", \"/messages\", {\"event\": \"paid\"}, tid)\n            if sent == 503:\n                call(\"notify\", \"/messages\", {\"event\": \"paid\"}, tid)\n        return status, result\n\n    class Handler(BaseHTTPRequestHandler):\n        def log_message(self, *args):\n            pass  # 기본 요청 로그 대신 아래 항목만 기록합니다.\n\n        def handle_api(self):\n            service = self.server.label\n            tid = self.headers.get(\"X-Demo-Trace\")\n            size = int(self.headers.get(\"Content-Length\", 0))\n            body = json.loads(self.rfile.read(size)) if size else None\n            entry = dict(trace=tid, service=service, method=self.command,\n                         path=self.path)\n            events.append(entry)\n            status, result = process(service, self.path, body, tid)\n            entry[\"status\"] = status\n            observe(entry)\n            raw = json.dumps(result).encode()\n            self.send_response(status)\n            self.send_header(\"Content-Type\", \"application/json\")\n            self.send_header(\"Content-Length\", str(len(raw)))\n            self.end_headers()\n            self.wfile.write(raw)\n\n        do_GET = do_POST = handle_api\n\n    with ExitStack() as stack:\n        for name in NAMES + ([\"proxy\"] if via_proxy else []):\n            server = stack.enter_context(HTTPServer((\"127.0.0.1\", 0), Handler))\n            server.label = name\n            ports[name] = server.server_port\n            Thread(target=server.serve_forever, args=(0.02,), daemon=True).start()\n            stack.callback(server.shutdown)\n        status, reply = call(\"proxy\" if via_proxy else \"edge\", route, data)\n    # 프록시와 BFF는 한 외부 요청의 두 관찰 지점입니다.\n    calls = [e for e in events if not (via_proxy and e[\"service\"] == \"edge\")]\n    return calls, captured, status, balances, any(e[\"service\"] == \"edge\" for e in events)\n\nif __name__ == \"__main__\":\n    for index in (1, 5, 4):\n        print(\"\\n\", CASES[index][0])\n        for mode in MODES:\n            calls, captured, status, balances, reached = run(index, mode)\n            print(mode, \"HTTP\", status, \"BFF\", reached,\n                  \"관찰\", len(captured), \"/\", len(calls), \"A\", balances[\"A\"])\n            if mode == \"agent\" and index == 4:\n                for entry in captured:\n                    print(entry)\n            assert sum(balances.values()) == 130000\n            if mode == \"policy\":\n                assert status == 403 and not reached\n            elif index == 5:\n                assert status == {\"inline\": 400, \"guard\": 403}.get(mode, 422)\n            else:\n                assert status == 200\n            if index == 5 or mode == \"policy\":\n                assert balances[\"A\"] == 100000\n            else:\n                assert balances[\"A\"] == 80000\n    print(\"검사 통과\")",runs=[[[[["proxy","GET","/accounts/A",200],["owner","GET","/owner/A",200],["ledger","GET","/balances/A",200]],1,200,100000,true],[[["proxy","GET","/accounts/A",200],["owner","GET","/owner/A",200],["ledger","GET","/balances/A",200]],1,200,100000,true],[[["proxy","GET","/accounts/A",200],["owner","GET","/owner/A",200],["ledger","GET","/balances/A",200]],0,200,100000,true],[[["proxy","GET","/accounts/A",200],["owner","GET","/owner/A",200],["ledger","GET","/balances/A",200]],1,200,100000,true],[[["proxy","GET","/accounts/A",200],["owner","GET","/owner/A",200],["ledger","GET","/balances/A",200]],1,200,100000,true],[[["proxy","GET","/accounts/A",200],["owner","GET","/owner/A",200],["ledger","GET","/balances/A",200]],1,200,100000,true],[[["edge","GET","/accounts/A",200],["owner","GET","/owner/A",200],["ledger","GET","/balances/A",200]],3,200,100000,true],[[["edge","GET","/accounts/A",200],["owner","GET","/owner/A",200],["ledger","GET","/balances/A",200]],3,200,100000,true],[[["edge","GET","/accounts/A",200],["owner","GET","/owner/A",200],["ledger","GET","/balances/A",200]],1,200,100000,true],[[["edge","GET","/accounts/A",200],["owner","GET","/owner/A",200],["ledger","GET","/balances/A",200]],3,200,100000,true]],[[[["proxy","POST","/accounts/A/transfers",200],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",200],["notify","POST","/messages",200]],1,200,80000,true],[[["proxy","POST","/accounts/A/transfers",200],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",200],["notify","POST","/messages",200]],1,200,80000,true],[[["proxy","POST","/accounts/A/transfers",200],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",200],["notify","POST","/messages",200]],0,200,80000,true],[[["proxy","POST","/accounts/A/transfers",200],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",200],["notify","POST","/messages",200]],1,200,80000,true],[[["proxy","POST","/accounts/A/transfers",200],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",200],["notify","POST","/messages",200]],1,200,80000,true],[[["proxy","POST","/accounts/A/transfers",403]],1,403,100000,false],[[["edge","POST","/accounts/A/transfers",200],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",200],["notify","POST","/messages",200]],5,200,80000,true],[[["edge","POST","/accounts/A/transfers",200],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",200],["notify","POST","/messages",200]],5,200,80000,true],[[["edge","POST","/accounts/A/transfers",200],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",200],["notify","POST","/messages",200]],1,200,80000,true],[[["edge","POST","/accounts/A/transfers",200],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",200],["notify","POST","/messages",200]],5,200,80000,true]],[[[["proxy","GET","/accounts/B",404],["owner","GET","/owner/B",404]],1,404,100000,true],[[["proxy","GET","/accounts/B",404],["owner","GET","/owner/B",404]],1,404,100000,true],[[["proxy","GET","/accounts/B",404],["owner","GET","/owner/B",404]],0,404,100000,true],[[["proxy","GET","/accounts/B",404],["owner","GET","/owner/B",404]],1,404,100000,true],[[["proxy","GET","/accounts/B",404],["owner","GET","/owner/B",404]],1,404,100000,true],[[["proxy","GET","/accounts/B",404],["owner","GET","/owner/B",404]],1,404,100000,true],[[["edge","GET","/accounts/B",404],["owner","GET","/owner/B",404]],2,404,100000,true],[[["edge","GET","/accounts/B",404],["owner","GET","/owner/B",404]],2,404,100000,true],[[["edge","GET","/accounts/B",404],["owner","GET","/owner/B",404]],1,404,100000,true],[[["edge","GET","/accounts/B",404],["owner","GET","/owner/B",404]],2,404,100000,true]],[[[["proxy","POST","/accounts/A/transfers",409],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",409]],1,409,100000,true],[[["proxy","POST","/accounts/A/transfers",409],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",409]],1,409,100000,true],[[["proxy","POST","/accounts/A/transfers",409],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",409]],0,409,100000,true],[[["proxy","POST","/accounts/A/transfers",409],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",409]],1,409,100000,true],[[["proxy","POST","/accounts/A/transfers",409],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",409]],1,409,100000,true],[[["proxy","POST","/accounts/A/transfers",403]],1,403,100000,false],[[["edge","POST","/accounts/A/transfers",409],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",409]],4,409,100000,true],[[["edge","POST","/accounts/A/transfers",409],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",409]],4,409,100000,true],[[["edge","POST","/accounts/A/transfers",409],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",409]],1,409,100000,true],[[["edge","POST","/accounts/A/transfers",409],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",409]],4,409,100000,true]],[[[["proxy","POST","/accounts/A/transfers",200],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",200],["notify","POST","/messages",503],["notify","POST","/messages",200]],1,200,80000,true],[[["proxy","POST","/accounts/A/transfers",200],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",200],["notify","POST","/messages",503],["notify","POST","/messages",200]],1,200,80000,true],[[["proxy","POST","/accounts/A/transfers",200],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",200],["notify","POST","/messages",503],["notify","POST","/messages",200]],0,200,80000,true],[[["proxy","POST","/accounts/A/transfers",200],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",200],["notify","POST","/messages",503],["notify","POST","/messages",200]],1,200,80000,true],[[["proxy","POST","/accounts/A/transfers",200],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",200],["notify","POST","/messages",503],["notify","POST","/messages",200]],1,200,80000,true],[[["proxy","POST","/accounts/A/transfers",403]],1,403,100000,false],[[["edge","POST","/accounts/A/transfers",200],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",200],["notify","POST","/messages",503],["notify","POST","/messages",200]],6,200,80000,true],[[["edge","POST","/accounts/A/transfers",200],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",200],["notify","POST","/messages",503],["notify","POST","/messages",200]],6,200,80000,true],[[["edge","POST","/accounts/A/transfers",200],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",200],["notify","POST","/messages",503],["notify","POST","/messages",200]],1,200,80000,true],[[["edge","POST","/accounts/A/transfers",200],["owner","GET","/owner/A",200],["risk","POST","/checks",200],["ledger","POST","/entries",200],["notify","POST","/messages",503],["notify","POST","/messages",200]],6,200,80000,true]],[[[["proxy","POST","/accounts/A/transfers",400]],1,400,100000,false],[[["proxy","POST","/accounts/A/transfers",422]],1,422,100000,true],[[["proxy","POST","/accounts/A/transfers",422]],0,422,100000,true],[[["proxy","POST","/accounts/A/transfers",422]],1,422,100000,true],[[["proxy","POST","/accounts/A/transfers",422]],1,422,100000,true],[[["proxy","POST","/accounts/A/transfers",403]],1,403,100000,false],[[["edge","POST","/accounts/A/transfers",422]],1,422,100000,true],[[["edge","POST","/accounts/A/transfers",403]],1,403,100000,true],[[["edge","POST","/accounts/A/transfers",422]],1,422,100000,true],[[["edge","POST","/accounts/A/transfers",422]],1,422,100000,true]]];
+ const q=s=>root.querySelector(s),lines=(a,b)=>source.split('\n').slice(a-1,b).join('\n');
+ const names=['인라인','미러링','iRule','에이전트','로그 수집'];
+ const labels=['차단 모드','관찰 모드','암호문 SPAN','복호화 후 복제','수집만','Block API 적용 후','관찰용','앱 차단 기능 추가','BFF만','전 서비스'];
+ const modes=['inline','report','span','mirror','irule','policy','agent','guard','log','logs'];
+ const scenes=['계좌조회','2만 원 이체','타인 조회','잔액 부족','알림 재시도','0원 이체'];
+ const desc=[
+ ['외부 프록시에서 즉시 거절 가능','0원 요청은 원본을 전달하기 전에 중단합니다. 허용한 요청의 내부 서비스 간 통신은 이 지점을 다시 지나지 않습니다.'],
+ ['이 경로에서는 관찰만','프록시를 지나더라도 보고만 하도록 설정하면 원본은 계속 진행합니다. 0원 요청은 은행 창구에서 422가 됩니다.'],
+ ['복사본은 원본을 멈출 수 없음','스위치의 SPAN은 TLS 종료 전 패킷을 복제합니다. IP와 포트 등은 볼 수 있지만 이 조건에서는 HTTP 경로와 상태 코드를 읽지 못합니다.'],
+ ['복호화된 사본도 직접 차단 불가','요청과 응답을 모두 복제한다고 가정합니다. 분석기가 오류를 찾아도 원본은 은행의 처리 경로로 이동합니다.'],
+ ['수집용 iRule은 복사만 수행','BIG-IP는 원본을 전달하고 수집 iRule은 메타데이터를 Local Edition으로 보냅니다. 수집 성공과 차단 정책 적용은 별도입니다.'],
+ ['정책 적용 뒤 BIG-IP가 차단','운영자가 이체 엔드포인트 전체를 미리 차단했다고 가정합니다. 기존 거래를 되돌리지 않습니다. 정상 2만 원 이체도 차단되지만 GET 조회는 허용됩니다.'],
+ ['서비스 내부에서 관찰만','다섯 서비스에 관찰 코드를 넣었습니다. 알림 재시도의 503과 200을 추적 ID로 연결할 수 있지만 관찰 자체로는 차단하지 않습니다.'],
+ ['BFF 업무 실행 전에 거절 가능','관찰 코드와 별도로 요청을 중단할 수 있는 동기 검사 기능을 BFF에 넣었습니다. 0원 이체는 BFF에는 도착하지만 원장에 도달하지 않습니다.'],
+ ['저장된 접근 로그는 사후 분석','BFF가 응답 상태를 정한 뒤 접근 로그를 남깁니다. 외부 응답 200만으로 알림 재시도 여부를 알 수 없습니다.'],
+ ['로그를 늘려도 직접 차단은 불가','각 서비스의 접근 로그를 합칩니다. 이 실습의 로그에는 추적 ID와 본문이 없습니다. 여러 거래가 섞이면 호출 관계를 확정하기 어렵습니다.']
+ ];
+ const buttons=(sel,items,action)=>{
+  const list=items.map((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>action(i);return b});
+  q(sel).replaceChildren(...list);return list;
+ };
+ const select=(items,i)=>items.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
+ if(chapter==='compare'){
+  q('[data-table]').innerHTML=[
+   ['방식','관찰 위치','확인할 수 있는 것','현재 요청 차단'],
+   ['인라인','외부 프록시','종료한 HTTP 요청·응답','차단 정책이 있으면 가능'],
+   ['미러링','복제 지점','암호문은 제한적 · 복호화 후 복제는 지정한 필드','사본만으로 불가'],
+   ['iRule','BIG-IP VS','해당 VS의 수집 대상 메타데이터','수집 전용은 불가 · 집행은 별도'],
+   ['에이전트','설치한 서비스','계측한 호출과 상태 · 설정에 따라 추적 정보','관찰 전용은 불가 · 동기 집행 필요'],
+   ['로그 수집','로그를 남기는 서버','기록된 필드와 보존된 표본','이미 처리한 요청은 불가']
+  ].map(row=>'<div>'+row.map(t=>'<span>'+t+'</span>').join('')+'</div>').join('');
+  q('[data-matrix]').innerHTML='<div><span>배치 예시</span><span>HTTP 관찰</span><span>창구 도달</span><span>앱 응답</span></div>'+runs[1].map(([calls,count,status,balance,reached],i)=>'<a href="#bank-capture/flow/1'+i+'"><span>'+names[i>>1]+' · '+labels[i]+'</span><span>'+count+' / '+calls.length+'건</span><span>'+(reached?'도달':'미도달')+'</span><span>'+status+' →</span></a>').join('');return;
+ }
+ if(chapter==='quiz'){
+  const quiz=[
+   ['차단 모드에서 이체 금액이 0원입니다. BFF 로그에는 몇 건이 남을까요?','인라인 · 금액 0원 이하 거절',['0건','1건','내부 호출까지 5건'],0,'프록시가 400을 반환하면서 BFF로 전달하지 않습니다. 프록시 기록은 남습니다.','50'],
+   ['복제한 패킷에서 이체 URL이 보일까요?','TLS 종료 전 SPAN · 복호화 수단 없음',['항상 보인다','IP와 포트는 보이지만 HTTP 경로는 읽지 못한다','응답 JSON만 보인다'],1,'패킷의 존재와 HTTP 필드를 해석할 수 있는지는 별개입니다.','12'],
+   ['복호화된 요청 사본에서 0원을 검출했습니다. 누가 원본에 응답할까요?','미러링 · 은행 입력 검증 활성',['복사본 분석기가 403','복제 스위치가 400','BFF가 422'],2,'실습의 사본 분석기는 원본 전달에 관여하지 않습니다.','53'],
+   ['수집 전용 iRule로 첫 요청을 분석했습니다. 자동으로 다음 요청도 막힐까요?','BIG-IP → Local Edition · TCP 6514',['수집만으로는 차단되지 않는다','모든 요청이 차단된다'],0,'후속 차단에는 별도 정책 적용이 필요합니다. 설정을 Block API 적용 후로 바꿔 비교하세요.','14'],
+   ['이체 엔드포인트에 Block API가 이미 적용됐습니다. 정상 2만 원 이체는?','POST /accounts/A/transfers · 정책 적용 완료',['금액이 정상이므로 통과','BIG-IP에서 거절'],1,'이 정책은 금액 조건 대신 해당 메서드와 경로 전체를 차단합니다.','15'],
+   ['0원 요청이 BFF까지 왔지만 원장에는 가지 않았습니다. 403은 어디서 생겼을까요?','에이전트 · 앱 차단 기능 추가',['로그 저장소','BFF의 동기 검사','원장 DB'],1,'BFF에 설치한 검사 코드가 업무 실행을 중단합니다. 관찰용 에이전트만으로는 같은 동작을 보장하지 않습니다.','57'],
+   ['외부 로그에는 200입니다. 알림 서비스도 첫 시도에 성공했을까요?','BFF 접근 로그 한 줄 · HTTP 200',['반드시 성공','반드시 실패','현재 정보로는 모른다'],2,'전 서비스 로그를 선택하면 알림 503과 재시도 200이 보입니다.','48'],
+   ['다섯 서비스에 관찰용 계측을 적용했습니다. 알림 재시도까지 몇 건일까요?','외부 1 · 소유권 1 · 위험 평가 1 · 원장 1 · 알림 2',['5건','6건','7건'],1,'같은 알림 경로도 두 번 호출하면 기록이 두 건입니다. 이체는 한 번입니다.','46']
+  ];
+  const key='bank-capture-quiz-v1';let answers=[],i=0;
+  try{const saved=JSON.parse(sessionStorage.getItem(key));if(Array.isArray(saved)&&saved.length<=quiz.length)answers=saved}catch{}
+  const nav=buttons('[data-questions]',quiz.map((_,j)=>'문제 '+(j+1)),show);
+  function show(n){
+   i=n;select(nav,i);const [title,hint,opts,correct,reason,route]=quiz[i];
+   q('[data-ask]').textContent=title;q('[data-hint]').textContent=hint;
+   const picks=buttons('[data-answers]',opts,j=>{answers[i]=j;show(i)});
+   const done=answers[i]!=null,ok=answers[i]===correct;
+   select(picks,answers[i]);picks.forEach(b=>b.disabled=done);
+   q('[data-feedback]').dataset.bad=String(done&&!ok);
+   q('[data-feedback]').textContent=done?(ok?'정답입니다. ':'정답은 ‘'+opts[correct]+'’입니다. ')+reason:'답을 선택하면 판단 근거가 표시됩니다.';
+   q('[data-score]').textContent=answers.filter(x=>x!=null).length+' / 8 풀이 · '+quiz.filter((v,k)=>v[3]===answers[k]).length+'개 정답';
+   q('[data-more]').textContent=i===7?'처음 문제로':'다음 문제 →';
+   q('[data-link]').href='#bank-capture/flow/'+route;
+   try{sessionStorage.setItem(key,JSON.stringify(answers))}catch{}
+  }
+  q('[data-more]').onclick=()=>show((i+1)%quiz.length);q('[data-again]').onclick=()=>{answers=[];show(0)};show(0);return;
+ }
+ if(chapter==='code'){
+  q('[data-source]').textContent=source;
+  q('[data-save]').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([source+'\n'],{type:'text/plain;charset=utf-8'}));a.download='bank_capture.py';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
+  const chapters=[
+   [8,27,'업무와 수집 모드를 정합니다','CASES는 은행 업무 목록입니다. MODES는 다섯 수집 방식에 설정 두 개씩을 둔 목록입니다. via_proxy가 참이면 앱은 은행 창구 앞의 프록시를 먼저 호출합니다. captured는 수집기에서 본 기록입니다.'],
+   [29,39,'진짜 HTTP 요청을 보냅니다','call은 대상 서비스 포트로 연결합니다. body가 없으면 GET, 있으면 POST입니다. X-Demo-Trace는 같은 거래에서 나온 호출을 연결할 실습용 이름입니다. finally는 오류가 나도 연결을 닫습니다.'],
+   [41,53,'어떤 기록을 남길지 결정합니다','observe는 완료한 요청에서 필드를 골라 사본을 만듭니다. return으로 함수를 끝내면 그 기록만 누락됩니다. 이미 결정된 응답 상태는 바꾸지 않습니다. span은 암호문에서 HTTP를 추출하지 못하는 상황을 흉내 냅니다.'],
+   [55,67,'수집과 거절의 차이입니다','프록시에서 return 400 또는 403으로 끝나면 다음 call이 실행되지 않습니다. 반면 BFF에서 반환하면 BFF는 이미 요청을 받은 상태입니다. 0원 이체를 선택해 세 분기를 비교하세요.'],
+   [68,88,'내부 서비스가 답합니다','소유권을 확인하고 위험 평가와 원장 잔액 검사를 실행합니다. 알림 재시도 장면에서는 첫 알림만 503을 반환합니다.'],
+   [90,107,'내부 호출을 조합합니다','원장이 성공한 경우에만 알림을 부릅니다. 503이면 알림만 한 번 더 부릅니다. 앱에는 거래 결과를 보내므로 알림에서 발생한 오류가 앱 응답에 그대로 나타나지 않습니다.'],
+   [109,131,'처리 전후의 차이를 확인합니다','events는 전체 기록입니다. 먼저 요청을 추가한 후 process를 호출하고, 상태가 정해지면 observe로 수집할 필드를 고릅니다. 이 구분으로 전체와 수집 결과를 비교합니다.'],
+   [133,143,'서버를 시작하고 중복을 제거합니다','포트 0은 운영체제가 빈 포트를 고르게 합니다. Thread는 서버가 동시에 응답하도록 도와줍니다. 프록시와 BFF가 같은 외부 호출을 기록해도 외부 요청은 한 건으로 셉니다. ExitStack은 실행이 끝나면 서버를 닫습니다.'],
+   [145,166,'결과를 자동으로 검사합니다','첫 번째 업무 번호는 0입니다. (1, 5, 4)는 이체, 0원, 알림 재시도입니다. assert는 응답 코드와 잔액이 예상과 맞지 않을 때 실행을 멈춥니다.']
+  ];
+  chapters.forEach(([a,b,t,n],i)=>{const d=document.createElement('details');d.open=i===2;d.innerHTML='<summary>'+(i+1)+'. '+t+' · '+a+'–'+b+'행</summary><pre></pre><p>'+n+'</p>';d.querySelector('pre').textContent=lines(a,b);q('[data-parts]').append(d)});return;
+ }
+ const map=q('.bc-map'),svg=q('.bc-map svg'),dot=q('[data-packet]'),play=q('[data-play]'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const ids=['app','proxy','edge','owner','risk','ledger','notify','collector'];
+ const base=['은행 앱','프록시','은행 창구','소유권','위험 평가','원장','알림','분석기'];
+ let scene,mode,method,steps,pos,timer,playing,via,seen,connections;
+ const nodes=ids.map((id,k)=>{
+  const b=document.createElement('button');b.className='bc-node bc-'+id;
+  b.innerHTML=icon(['user','shield','network','lock','activity','server','file','list'][k])+'<b></b><small></small><em></em>';
+  b.onclick=()=>{const next=steps.findIndex((s,j)=>j>pos&&s.b===k);const n=next<0?steps.findIndex(s=>s.b===k):next;if(n>=0)jump(n)};
+  map.append(b);return b;
+ });
+ const tabs=buttons('[data-methods]',names,m=>setup(scene,m*2));
+ const sel=q('#bc-scene');
+ scenes.forEach((name,i)=>{const o=document.createElement('option');o.value=i;o.textContent=name;sel.append(o)});
+ sel.onchange=()=>setup(Number(sel.value),mode);
+ function setup(i,m){
+  scene=i;mode=m;method=Math.floor(m/2);via=m<6;sel.value=String(i);
+  select(tabs,method);
+  select(buttons('[data-modes]',labels.slice(method*2,method*2+2),k=>setup(i,method*2+k)),m%2);
+  const [calls,count,code,balance,reached]=runs[i][m];
+  const denied=!reached,agent=method===3,log=method===4;
+  map.dataset.kind=String(method);
+  const namesNow=[...base];
+  namesNow[1]=['보안 프록시',m===2?'SPAN 지점':'복호화 프록시','BIG-IP VS'][method]||'';
+  namesNow[7]=['정책 기록','미러 분석기','Local Edition','계측 수집기','로그 저장소'][method];
+  const internal=calls.slice(1),external=calls[0],url=external[1]+' '+external[2];
+  const sources=via?[1]:m===8?[2]:[2,3,4,5,6];
+  seen=k=>sources.includes(k);
+  const used=[0,7,...(via?[1]:[]),...(reached?[2]:[]),...internal.map(c=>ids.indexOf(c[0]))];
+  nodes.forEach((b,k)=>{
+   b.hidden=k===1&&!via;b.classList.toggle('bc-idle',!used.includes(k));
+   b.querySelector('b').textContent=namesNow[k];
+   b.querySelector('small').textContent=k===0?'사용자 u1':k===7?['판정 결과',m===2?'암호문만':'HTTP 사본','TCP 6514', '서비스 계측','접근 기록'][method]:k===1?['요청 검사',m===2?'패킷 복제':'HTTP 복제','수집 iRule'][method]:seen(k)?agent?(k===2&&m===7?'계측 + 거절':'에이전트'):'로그 수집':k===2?'BFF':'';
+   b.classList.toggle('bc-sensor',seen(k));
+  });
+  connections=via?[[0,1],[1,2]]:[[0,2]];
+  for(let k=3;k<=6;k++)connections.push([2,k]);
+  sources.forEach(k=>connections.push([k,7]));
+  steps=[];
+  const add=(a,b,kind,title,note)=>steps.push({a,b,kind,title,note});
+  const sendCopy=(k,text)=>add(k,7,'copy',namesNow[k]+' → '+namesNow[7],text);
+  if(m===5)add(7,1,'policy','사전 정책 적용 · TCP 443','운영자 승인 후 관리 경로로 이체 엔드포인트 차단 정책을 적용한 상태입니다. 이 요청을 분석한 뒤 소급 차단하는 것이 아닙니다.');
+  add(0,via?1:2,'req',url,i===5?'가상 금액 0원을 보냅니다. 원본이 멈추는 지점을 확인하세요.':'앱이 외부 API를 한 번 호출합니다. '+(i===3?'이체 금액은 12만 원입니다.':''));
+  if(m===2)sendCopy(1,'암호화된 구간의 패킷만 복사합니다. HTTP 경로와 상태 코드는 분석할 수 없습니다.');
+  if(denied)add(1,1,'error',namesNow[1]+' · '+code+' 거절',m===5?'미리 적용한 정책이 이체 전체를 거절합니다. 은행 창구에는 전달되지 않습니다.':'금액 규칙에 걸려 은행 창구로 전달하기 전에 중단합니다.');
+  else{
+   if(via)add(1,2,'req','원본 → 은행 창구',m===1&&i===5?'보고 모드는 위반을 기록하고 원본을 전달합니다.':'은행 창구가 원본 요청을 받습니다. 복사본은 업무를 대신 실행하지 않습니다.');
+   if(i===5)add(2,2,'error',m===7?'BFF 내부 검사 · 403':'은행 입력 검증 · 422',m===7?'동기 검사에서 업무 함수 호출을 막습니다.':'은행 자체의 입력 검증이 0원을 거절합니다. 분석기가 만든 오류가 아닙니다.');
+   internal.forEach(([service,verb,path,status],j)=>{
+    const k=ids.indexOf(service);
+    add(2,k,'req',verb+' '+path,(i===4&&j===4?'알림만 다시 요청합니다. ':'')+(seen(k)?'이 서비스에 수집 지점이 있습니다.':'이 내부 호출은 선택한 수집 지점을 통과하지 않습니다.'));
+    add(k,2,status>=400?'error':'res',namesNow[k]+' → BFF · '+status,status===503?'알림 첫 시도 실패입니다. 이체는 이미 처리됐습니다.':status===409?'잔액이 부족해 거래를 취소합니다.':status===404?'u1은 B의 소유자가 아닙니다.':'내부 처리 결과가 은행 창구로 돌아옵니다.');
+    if(seen(k))sendCopy(k,(log?'접근 로그':'계측 기록')+'에 '+path+'와 상태 '+status+'을 남깁니다. 원본의 응답을 바꾸지 않습니다.');
+   });
+   if(via)add(2,1,'res','은행 창구 → '+namesNow[1]+' · '+code,'은행의 결과를 외부로 전달합니다. 내부 서비스 호출은 별도 요청입니다.');
+  }
+  if(m!==2&&!log)sendCopy(via?1:2,['정책 결과만 기록합니다. 요청을 거절한 주체는 보안 프록시입니다.','분석기는 요청과 응답의 사본만 받습니다.','iRule이 선택한 HTTP 메타데이터를 HSL over TLS로 전달하는 경로입니다. 정책 적용 경로와 구분하세요.','은행 창구의 계측 정보를 보냅니다.'][method].replace('요청을 거절한 주체는 보안 프록시입니다.',denied?'보안 프록시가 거절했습니다.':'원본은 별도로 처리됩니다.'));
+  add(via?1:2,0,'res','앱 수신 · HTTP '+code,'내 계좌 A의 최종 잔액은 '+balance.toLocaleString('ko-KR')+'원입니다. '+(i===4&&!denied?'알림 재시도와 무관하게 이체는 한 번입니다.':''));
+  if(log)sendCopy(2,'은행 창구의 접근 로그를 수집합니다. 이미 앱으로 보낸 응답을 취소할 수 없습니다.');
+  const origin=denied?namesNow[1]:i===5?(m===7?'BFF 내부 정책':'BFF 입력 검사'):i===2?'소유권 → BFF':i===3?'원장 → BFF':'은행 창구';
+  q('[data-count]').textContent=count+' / '+calls.length+'건';
+  q('[data-reach]').textContent=reached?'도달':'미도달';
+  q('[data-origin]').textContent=origin;
+  q('[data-status]').textContent=code+' · '+balance.toLocaleString('ko-KR')+'원';
+  q('[data-capability]').textContent=desc[m][0];q('[data-note]').textContent=desc[m][1];
+  q('[data-compare]').textContent=modes[m]+' 모드 · '+(i===5?'같은 0원 요청에서 400, 403, 422가 어디서 생성되는지 비교하세요.':'알림 재시도에서 503 기록을 찾아보세요.');
+  const records=count?count===1?[external]:[...internal,external]:[];
+  q('[data-log]').textContent=records.map(([id,verb,path,s])=>(log?'':'demo-'+(i+1)+' ')+id+' '+verb+' '+path+' '+s).join('\n')||'HTTP 추출 0건 · 암호화된 패킷만 관찰';
+  q('[data-range]').textContent=log?'필드 · 수신 서비스, 메서드, 경로, 상태. 추적 ID와 본문은 생략합니다.':m===2?'패킷을 못 받았다는 뜻은 아닙니다.':'필드 · 추적 ID, 수신 서비스, 메서드, 경로, 상태. 본문은 생략합니다.';
+  nodes.forEach((b,k)=>b.disabled=!steps.some(s=>s.b===k));
+  pos=0;playing=!reduced.matches;paint(true);
+ }
+ function draw(animate){
+  const s=steps[pos],bounds=map.getBoundingClientRect();
+  const coords=nodes.map(b=>{const r=b.getBoundingClientRect();return [r.left-bounds.left+r.width/2,r.top-bounds.top+r.height/2]});
+  function path(a,b,kind){
+   const [x,y]=coords[a],[u,v]=coords[b],mid=(x+u)/2;
+   const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+   let d='M'+x+' '+y;
+   if(a===b)d+=' h0.1';
+   else if(a===7||b===7){
+    if(a>=3&&a<=6)d+=' H'+(bounds.width*.72)+' V'+v+' H'+u;
+    else if(kind==='policy')d+=' H'+(x-14)+' V'+v+' H'+u;
+    else d+=' V'+v+' H'+u;
+   }else if(a>=3||b>=3)d+=' H'+(bounds.width*.68)+' V'+v+' H'+u;
+   else d+=' H'+mid+' V'+v+' H'+u;
+   p.setAttribute('d',d);p.setAttribute('fill','none');p.setAttribute('stroke-linejoin','round');
+   p.setAttribute('class','bc-'+kind);svg.append(p);return p;
+  }
+  svg.replaceChildren();
+  for(const [a,b] of connections)path(a,b,b===7?'side':'line');
+  const active=path(s.a,s.b,s.kind);
+  dot.getAnimations().forEach(a=>a.cancel());
+  const [u,v]=coords[s.b],key=(x,y)=>({transform:'translate('+(x-6)+'px,'+(y-6)+'px)'}),end=key(u,v+nodes[s.b].offsetHeight/2-4);
+  dot.style.transform=end.transform;dot.dataset.kind=s.kind;
+  if(animate&&s.a!==s.b&&!reduced.matches){
+   const len=active.getTotalLength(),frames=[];
+   for(let j=0;j<=36;j++){const pt=active.getPointAtLength(j*len/36);frames.push(key(pt.x,pt.y))}
+   dot.animate([...frames,end],{duration:970/Number(q('[data-speed]').value),easing:'ease-in-out'});
+  }
+ }
+ function paint(animate=false){
+  clearTimeout(timer);
+  const end=pos===steps.length-1,s=steps[pos];if(end)playing=false;
+  nodes.forEach((b,k)=>{
+   const history=steps.slice(0,pos+1),last=history.filter(t=>t.b===k).at(-1);
+   const error=history.find(t=>t.kind==='error'&&(t.a===k));
+   b.classList.toggle('bc-focus',s.b===k);b.classList.toggle('bc-error',!!error);
+   b.querySelector('em').textContent=b.classList.contains('bc-idle')?'미도달':error?'× '+(error.title.match(/[0-9]{3}/)||['오류'])[0]:s.b===k?({req:'요청',res:'응답',copy:'수집',policy:'정책 적용',error:'오류 수신'})[s.kind]:last?'처리함':'';
+  });
+  play.textContent=end?'다시 재생':playing?'일시정지':'재생';
+  q('[data-prev]').disabled=!pos;q('[data-next]').disabled=end;
+  q('[data-progress]').textContent=(pos+1)+' / '+steps.length;
+  q('[data-stage]').textContent=s.title;q('[data-explain]').textContent=s.note;
+  root.dataset.phase=s.kind;draw(animate);
+  if(playing)timer=setTimeout(()=>{if(root.isConnected){pos++;paint(true)}},(s.kind==='error'?3550:2350)/Number(q('[data-speed]').value));
+ }
+ function jump(j){if(j<0||j>=steps.length)return;const next=j===pos+1;playing=false;pos=j;paint(next)}
+ q('[data-reset]').onclick=()=>jump(0);q('[data-prev]').onclick=()=>jump(pos-1);q('[data-next]').onclick=()=>jump(pos+1);
+ q('[data-summary]').onclick=q('[data-end]').onclick=()=>jump(steps.length-1);
+ play.onclick=()=>{if(pos===steps.length-1)pos=0;playing=!playing;paint(playing)};
+ q('[data-speed]').onchange=()=>paint();
+ const valid=/^[0-5][0-9]$/.test(choice);setup(valid?Number(choice[0]):5,valid?Number(choice[1]):0);
+ const observer=new ResizeObserver(()=>{if(!root.isConnected)return observer.disconnect();draw(false)});
+ observer.observe(map);
 }
 function bankLesson(root,chapter){
  const source="# bank.py\nimport sqlite3\nfrom contextlib import closing\nfrom fastapi import FastAPI, HTTPException\nfrom pydantic import BaseModel, ConfigDict, Field\n\napp = FastAPI()\nUSER = \"u1\"  # 로그인한 사용자로 가정 (로컬 실습 전용)\n\ndef connect():\n    return sqlite3.connect(\"demo-bank.sqlite3\", isolation_level=None)\n\nwith closing(connect()) as db:\n    db.executescript(\"\"\"\n    CREATE TABLE IF NOT EXISTS accounts (\n        id TEXT PRIMARY KEY, owner TEXT NOT NULL,\n        balance INTEGER NOT NULL CHECK(balance >= 0)\n    );\n    INSERT OR IGNORE INTO accounts VALUES\n        ('A','u1',100000), ('B','u2',30000);\n    \"\"\")\n\nclass Transfer(BaseModel):\n    model_config = ConfigDict(extra=\"forbid\")\n    to: str = Field(pattern=\"^[A-Z]$\")\n    amount: int = Field(strict=True, gt=0, le=1000000)\n\nclass Balance(BaseModel):\n    account: str\n    balance: int\n\ndef find(db, account, user):\n    return db.execute(\n        \"SELECT balance FROM accounts WHERE id=? AND owner=?\",\n        (account, user)\n    ).fetchone()\n\ndef require_account(db, account, user):\n    row = find(db, account, user)\n    if row is None:\n        raise HTTPException(404, \"계좌 확인 불가\")\n    return row[0]\n\n@app.get(\"/accounts/{account}\", response_model=Balance)\ndef read(account: str):\n    with closing(connect()) as db:\n        value = require_account(db, account, USER)\n        return Balance(account=account, balance=value)\n\ndef debit(db, account, user, amount):\n    return db.execute(\n        \"UPDATE accounts SET balance=balance-? \"\n        \"WHERE id=? AND owner=? AND balance>=?\",\n        (amount, account, user, amount)\n    ).rowcount\n\ndef credit(db, target, amount):\n    return db.execute(\n        \"UPDATE accounts SET balance=balance+? WHERE id=?\",\n        (amount, target)\n    ).rowcount\n\ndef move(db, account, user, body):\n    if account == body.to:\n        raise HTTPException(400, \"동일 계좌\")\n    db.execute(\"BEGIN IMMEDIATE\")\n    try:\n        before = require_account(db, account, user)\n        if debit(db, account, user, body.amount) != 1:\n            raise HTTPException(409, \"잔액 부족\")\n        if credit(db, body.to, body.amount) != 1:\n            raise HTTPException(404, \"입금 계좌 확인 불가\")\n        result = Balance(account=account, balance=before-body.amount)\n        db.execute(\"COMMIT\")\n        return result\n    except Exception:\n        if db.in_transaction:\n            db.execute(\"ROLLBACK\")\n        raise\n\n@app.post(\"/accounts/{account}/transfers\", response_model=Balance)\ndef transfer(account: str, body: Transfer):\n    with closing(connect()) as db:\n        return move(db, account, USER, body)\n";
@@ -10134,6 +10340,7 @@ const hubGroups=[
  ['bank-privacy','API 개인정보 탐지·암호화·마스킹','주민번호 · 계좌번호 · F5 탐지와 로그 보호','lock','privacy-nav','bank-privacy-template'],
  ['bank-paths','API 엔드포인트 식별과 Path 정규화','계좌번호별 요청 묶기 · F5 동적 경로','network','paths-nav','bank-paths-template'],
  ['bank-msa','MSA 환경의 API 수집과 가시성 한계','외부·내부 호출 비교와 분산 추적 실습','network','msa-nav','bank-msa-template'],
+ ['bank-capture','API 트래픽 수집 방식별 기술 비교','인라인 · 미러링 · iRule · 에이전트 · 로그','layers','capture-nav','bank-capture-template'],
  ['api-auth','API 인증과 인가','API Key · JWT · OAuth 2.0 · mTLS','lock','auth-nav','api-auth-template'],
  ['owasp','OWASP API Top 10','주요 위협과 방어 방법','shield','ow-nav','owasp-template'],
  ['api-ops','API 운영 가이드','Local Edition 자산 관리와 명세 갱신','file','ops-nav','ops-template'],
@@ -10178,7 +10385,7 @@ const hubDocs=[],hubNav=$('hubNav'),hubSmall=matchMedia('(max-width:1090px)');
 function hubGroup([id,label,cols]){
  return `<div class="hubGroup"><button type="button" aria-expanded="false" aria-controls="panel-${id}" id="open-${id}"><span class="hubLabel">${label}</span>${id==='comparisons'?'<span class="badge" id="compare-count" hidden></span>':''}${icon('down')}</button><div hidden class="hubPanel" id="panel-${id}" style="--cols:${cols.length}">${cols.map(([name,links])=>`<div><strong>${name}</strong>${links.map(([url,title,desc,img,cls='',tpl])=>{
  const out=url.startsWith('https:'),href=out?url:'#'+url;
- const badge=comparisonTags(url)||['bank-msa','bank-paths','bank-privacy','bank-access','api-layers','openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages'].includes(url)?'NEW':url==='api-compare'?'UPDATE':'';
+ const badge=comparisonTags(url)||['bank-capture','bank-msa','bank-paths','bank-privacy','bank-access','api-layers','openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages'].includes(url)?'NEW':url==='api-compare'?'UPDATE':'';
  const chapters=url==='xc-guide'?XcGuide.chapters():tpl?Array.from($(tpl).content.querySelectorAll('[data-chapter]'),(node,i)=>({
  href:href+(i?'/'+node.dataset.chapter:''),title:node.dataset.label,body:norm(node.innerText||node.textContent)
  })):[];
@@ -10339,7 +10546,7 @@ function route(){
  const aiPage=path==='ai-overview'||path==='ai-delivery';
  const designRoute=path==='ai-overview'&&params==='guide';
  const aiList=path==='explore'&&params==='ai';
- page=designRoute?'ai-overview/guide':aiPage?path:['bank-msa','bank-paths','bank-privacy','bank-access','api-layers','openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages','cases','saved','compare','hardware','re-ce','owasp','api-ops','api-intro','api-compare',...comparisonRoutes.keys()].includes(path)?path:'explore';
+ page=designRoute?'ai-overview/guide':aiPage?path:['bank-capture','bank-msa','bank-paths','bank-privacy','bank-access','api-layers','openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages','cases','saved','compare','hardware','re-ce','owasp','api-ops','api-intro','api-compare',...comparisonRoutes.keys()].includes(path)?path:'explore';
  if(page==='compare'&&params&&!closing){
    chosen=validIds(params.split(',')).slice(0,3);write('compare',chosen);
  }
@@ -10358,7 +10565,7 @@ function route(){
  }else if(page==='ai-overview'){
    if(!closing)expandAI(true);
    highlightAI(/^[1-4]$/.test(params)?params:'');
- }else if(page==='bank-msa'||page==='bank-paths'||page==='bank-privacy'||page==='bank-access'||page==='api-layers'||page==='openapi-guide'||page==='bank-api'||page==='discovery-ops'||page==='api-auth'||page==='f5os'){fieldReader(page,params,scenario)
+ }else if(page==='bank-capture'||page==='bank-msa'||page==='bank-paths'||page==='bank-privacy'||page==='bank-access'||page==='api-layers'||page==='openapi-guide'||page==='bank-api'||page==='discovery-ops'||page==='api-auth'||page==='f5os'){fieldReader(page,params,scenario)
  }else if(page==='xc-guide'){XcGuide.render(params,scenario)
  }else if(comparisonRoutes.has(page)){comparisonRoutes.get(page).render(page,params,scenario)
  }else if(page==='ssl-lab')sslLab();else if(page==='traffic')trafficLab(params==='lab'?sslContext?.params:params);else if(page==='cert'||page==='tmsh')engineeringTool(page);else if(page==='xc-packages')xcPackages();else if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else if(page==='api-intro'||page==='api-compare')edgeGuide(params,scenario,false,false,page);else if(page==='api-ops')edgeGuide(params,scenario,false,true);else if(page==='owasp')edgeGuide(params,scenario,true);else if(page==='re-ce')edgeGuide(params,scenario);else compare();

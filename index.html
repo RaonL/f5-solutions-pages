@@ -9,9 +9,9 @@
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="field.webp?v=adsp-1228" as="image">
-<link rel="stylesheet" href="style.css?v=bank-msa-1">
+<link rel="stylesheet" href="style.css?v=bank-capture-1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<script defer src="app.js?v=bank-msa-1"></script>
+<script defer src="app.js?v=bank-capture-1"></script>
 </head>
 <body>
 <a href="#main" class="skip">본문으로 이동</a>
@@ -1198,7 +1198,7 @@ POST /accounts/A/transfers → POST /accounts/{account}/transfers</pre>
 <details><summary>현재 단계의 실제 Python 코드</summary><pre data-code></pre></details>
 <p class="fg-note">요청과 응답 한 쌍을 호출 1건으로 셉니다. 진행 중인 요청도 건수에 포함합니다. 실선과 점선은 수집 가능 범위이며 호출 성공 여부와 무관합니다. 서비스 박스를 누르면 해당 장면에서 멈춥니다. 범위를 바꿔도 재생 위치는 유지됩니다.</p>
 <p>Python 실습에서 기록한 HTTP 순서를 재생합니다. 외부와 내부는 논리적 구분입니다. 암호문 관찰은 설명용이며 실제 TLS 연결이나 F5 제품의 수집을 실행하지 않습니다.</p>
-<a href="#bank-msa/quiz">예측 퀴즈 풀기 →</a>　<a href="#bank-msa/code">내 PC에서 서버 5개 실행하기 →</a>
+<a href="#bank-msa/quiz">예측 퀴즈 풀기 →</a>　<a href="#bank-msa/code">내 PC에서 서버 5개 실행하기 →</a>　<a href="#bank-capture">다음 수업 · 수집 방식별 기술 비교 →</a>
 </section>
 <section data-chapter="guide" data-label="가시성 한계와 F5">
 <h2>외부에서 보인 이체 한 건을 안쪽까지 따라가면</h2>
@@ -1248,6 +1248,81 @@ py -3.12 bank_msa.py</pre>
 <a href="#bank-msa/flow/43">알림 재시도 흐름 다시 보기 →</a>
 </section>
 <footer>공식 자료 <a href="https://docs.f5.com/distributed-cloud/how-to/app-security/apiep-discovery-control/">XC Discovery</a><a href="https://docs.f5.com/api-security-local-edition/1.3.0/admin_guide/architecture/">Local Edition 구조</a><a href="https://docs.f5.com/api-security-local-edition/1.3.0/admin_guide/big_ip_integration/">BIG-IP 연동</a><a href="https://istio.io/latest/docs/ops/configuration/traffic-management/protocol-selection/">Istio와 TLS</a><a href="https://opentelemetry.io/docs/concepts/context-propagation/">OpenTelemetry 추적</a></footer>
+</template>
+<template id="bank-capture-template">
+<section data-chapter="flow" data-label="5가지 수집 경로">
+<div class="fg-head"><h2>요청을 볼 수 있으면 바로 막을 수도 있을까요?</h2><code>인터넷뱅킹 · 외부와 내부 API</code></div>
+<p>먼저 0원 이체에서 수집 방식을 바꿔 보세요. 응답을 만든 위치가 달라집니다. 이어서 정상 이체를 선택하면 같은 거래를 몇 건까지 볼 수 있는지 비교할 수 있습니다.</p>
+<div class="fg-pick" data-methods role="group" aria-label="수집 방식"></div>
+<div class="bc-options"><div><label for="bc-scene">은행 업무</label><select id="bc-scene"></select></div><div><b>비교 설정</b><div data-modes></div></div><button data-summary>결과 바로 보기</button></div>
+<div class="bc-key"><b>→ 요청</b><strong>← 응답</strong><span>┄ 복사·수집</span><em>× 거절·오류</em><small>회색 박스는 이번 요청에서 미도달</small></div>
+<div class="bc-map">
+<svg width="100%" height="100%" aria-hidden="true"></svg>
+<div class="bc-zone">은행 내부 · 서비스 간 호출</div>
+<i data-packet hidden></i>
+</div>
+<div class="al-controls"><button data-reset>처음</button><button data-prev>이전</button><button data-play>재생</button><button data-next>다음</button><button data-end>결과</button><select data-speed aria-label="재생 속도"><option value="1">1×</option><option value="2">2×</option><option value="0.5">0.5×</option></select><b data-progress></b></div>
+<div class="al-now" role="status"><b data-stage></b><span data-explain></span></div>
+<div class="bc-results"><div>HTTP 수집 / 실제 호출<b data-count></b></div><div>은행 창구 도달<b data-reach></b></div><div>응답을 결정한 위치<b data-origin></b></div><div>최종 응답 · A 잔액<b data-status></b></div></div>
+<div class="fg-duo"><div><h3>실습 결과 · 수집된 HTTP 기록</h3><pre data-log></pre><p data-range></p></div><div><h3 data-capability></h3><p data-note></p><p data-compare></p></div></div>
+<p class="fg-note">위 결과표와 로그는 해당 장면의 최종 결과입니다. 구성도는 원본 요청과 분석용 복사본을 순서대로 강조합니다. 실제 비동기 수집은 원본 처리를 기다리게 하지 않습니다. 박스를 누르면 그 위치의 단계로 이동합니다.</p>
+<p>외부 프록시와 BFF가 전달한 한 요청을 중복 집계하지 않습니다. BFF는 앱을 대신해 내부 서비스를 부르는 은행 창구입니다. ‘수집’은 이 실습이 남긴 HTTP 기록 수입니다. 제품이 학습한 엔드포인트 수나 패킷 수와 다릅니다.</p>
+<a href="#bank-capture/compare">기술 비교와 F5 구성 →</a>　<a href="#bank-capture/quiz">예측 퀴즈 →</a>　<a href="#bank-capture/code">실제 코드 실행 →</a>
+</section>
+<section data-chapter="compare" data-label="기술 비교와 F5">
+<h2>원본이 지나가는 곳과 사본이 도착하는 곳</h2>
+<p>앱이 보낸 이체 요청을 은행에 전달하기 전에 멈추려면 그 요청을 처리하는 장비나 코드에서 전달 여부를 결정해야 합니다. 사본을 받은 분석 서버가 나중에 경보를 낼 때는 이미 거래가 끝났을 수 있습니다.</p>
+<div class="bc-table" data-table></div>
+<p class="fg-note">표의 범위는 이번 수업의 배치 조건입니다. 인라인은 트래픽 경로상의 위치이고, iRule은 BIG-IP에서 실행되는 코드입니다. 한 장비가 인라인에서 요청을 처리하면서 iRule로 메타데이터를 전송하고 접근 로그도 남길 수 있습니다.</p>
+<h3>같은 2만 원 이체를 한눈에 비교하기</h3>
+<p>A에서 B로 이체하면 외부 1건과 내부 4건이 발생합니다. 아래 행을 누르면 해당 구성으로 이동합니다.</p>
+<div data-matrix class="bc-table"></div>
+<h3>F5 Local Edition 1.3.0 · 데이터와 정책은 반대 방향으로 갑니다</h3>
+<div class="fg-grid"><article><h3>① 수집 · BIG-IP → Local Edition</h3><p>API Virtual Server에서 iRule이 HTTP 메타데이터를 복사합니다. Internal Logging Pool → Internal Logging Virtual Server → External Collector Pool을 거쳐 Collector로 전달합니다. 이 경로는 HSL over TLS, TCP 6514입니다.</p><p>외부 VS에서 본 메타데이터만으로 BFF에서 원장과 알림으로 나간 호출을 알 수는 없습니다. 복사 대상과 본문 수집 범위는 배포 설정을 확인하세요.</p></article>
+<article><h3>② 정책 · Local Edition → BIG-IP</h3><p>운영자가 도메인 Inventory에서 대상 엔드포인트에 Block API를 선택하면 Local Edition이 iControl REST를 통해 BIG-IP 정책 변경을 요청합니다. 관리 경로는 TCP 443입니다. 적용 후 대상 요청을 거절하는 곳은 BIG-IP입니다.</p><p>Block API는 URI와 메서드 단위의 차단입니다. 0원만 거절하려고 이체 전체를 차단하면 정상 이체도 실패합니다. 예제의 403은 실습 응답이며 실제 응답은 설정에 따라 확인하세요.</p></article></div>
+<p>OpenAPI Validation은 명세 위반을 판정합니다. Local Edition 1.3.0 공식 문서상 Advanced 모드, 해당 BIG-IP WAF 라이선스와 API Protection 정책, Inventory 등록 등 조건이 있습니다. API 수집 성공만으로 차단 설정까지 적용됐다고 판단하지 마세요.</p>
+<h3>어디에 설치하고 무엇을 확인할까요?</h3>
+<ol><li><b>인라인</b>　외부 HTTPS가 종료되는 프록시에서 요청을 읽을 수 있는지 확인합니다. XC에서 명세 위반을 보고만 하는 Report와 차단하는 Block을 구분합니다. 운영 반영 전 지연, 장애 시 처리 방식과 원복 절차를 확인합니다.</li>
+<li><b>미러링</b>　스위치 SPAN은 지정한 포트의 패킷을 복사합니다. TLS 암호문 상태라면 복호화 수단 없이 HTTP 본문을 읽을 수 없습니다. 이 수업의 복호화 후 복제는 요청과 응답을 모두 복사하는 가정입니다. 요청만 복제하는 구현에서는 원본 응답 코드도 별도로 확보해야 합니다.</li>
+<li><b>iRule</b>　수집 iRule과 실제 거절 정책을 구분합니다. 외부 VS, HTTP 처리 가능 여부, 수집 풀 상태와 관리 연결을 각각 확인합니다. iRule 자체로 직접 응답을 생성하는 별도 설계도 가능하지만 이 수업의 수집 iRule은 복사 역할만 합니다.</li>
+<li><b>에이전트</b>　프로그램 안에서 요청 처리 정보를 기록하는 도구입니다. 관찰용 에이전트는 자동으로 차단하지 않습니다. 정책을 동기적으로 검사하고 업무 함수를 실행하기 전에 거절하는 기능이 있어야 합니다. 실습에서는 다섯 서비스 모두에 관찰 코드가 있고 거절 코드는 BFF에만 있습니다.</li>
+<li><b>로그 수집</b>　애플리케이션이나 게이트웨이가 남긴 필드를 수집합니다. 상태 코드와 경로가 있어도 본문이나 추적 ID가 빠질 수 있습니다. XC의 타사 Gateway 연동 예시는 지정 형식의 로그를 이용합니다. 임의의 텍스트 로그를 보내면 자동으로 연동된다고 가정하지 마세요.</li></ol>
+<h3>고객 PoC에서 남길 증적</h3>
+<p>가상 업무를 한 번 실행하고 동일 시각의 클라이언트 응답, 프록시 전달 여부, BFF 수신, 원장 변경, 수집기 이벤트를 대조합니다. 차단 시험은 승인된 실습 환경에서만 진행하고 시험 전후 정책과 적용 시각을 기록하세요. 샘플링, 복제 손실, 지연, 중복 수집과 개인정보 마스킹도 확인합니다.</p>
+<a href="#bank-msa">7번 · MSA 수집 위치 복습 →</a>　<a href="#bank-privacy">로그 마스킹 복습 →</a>
+</section>
+<section data-chapter="quiz" data-label="예측 퀴즈">
+<h2>어디가 멈추고 무엇이 남을까요?</h2><p>답을 먼저 골라 보세요. 해설을 읽고 바로 아래 링크를 누르면 같은 상황을 구성도에서 확인할 수 있습니다.</p>
+<div class="fg-pick" data-questions></div>
+<div class="ms-quiz"><h3 data-ask></h3><pre data-hint></pre><div data-answers></div><div class="fg-out" data-feedback role="status"></div></div>
+<div class="fg-pick"><button data-more>다음 문제 →</button><button data-again>다시 풀기</button><b data-score></b></div>
+<a data-link>같은 장면 재생하기 →</a>
+</section>
+<section data-chapter="code" data-label="Python 실습">
+<h2>프록시가 거절한 요청은 어디까지 도착할까요?</h2>
+<p>7번 실습을 한 파일로 확장했습니다. Python 3.12 표준 라이브러리로 은행 서버 다섯 개와 필요할 때 외부 프록시 한 개를 띄웁니다. 앞 수업 파일은 필요 없습니다. 통신은 내 PC의 127.0.0.1에서만 이루어집니다.</p>
+<div class="fg-pick"><button data-save>bank_capture.py 저장</button></div>
+<p>파일을 새 폴더에 저장하고 그 폴더에서 Windows PowerShell을 열어 아래 명령을 실행하세요.</p>
+<pre>py -3.12 --version
+py -3.12 bank_capture.py</pre>
+<p>정상 이체, 0원 이체, 알림 재시도를 각 설정에서 실행합니다. 매번 A 10만 원, B 3만 원으로 초기화되며 실행 후 서버가 종료됩니다. 마지막에 ‘검사 통과’가 보이면 예상 응답과 잔액 검사를 통과한 것입니다.</p>
+<h3>0원 이체 출력부터 읽기</h3>
+<pre>inline HTTP 400 BFF False 관찰 1 / 1 A 100000
+irule HTTP 422 BFF True 관찰 1 / 1 A 100000
+guard HTTP 403 BFF True 관찰 1 / 1 A 100000</pre>
+<p>False는 BFF에 도달하지 않았다는 뜻입니다. True이면 도달했지만 거래가 확정됐다는 뜻은 아닙니다. 세 경우 모두 A 잔액은 그대로입니다. 관찰 건수가 같아도 거절 위치는 다릅니다.</p>
+<details><summary>전체 코드 펼치기</summary><pre data-source></pre></details>
+<div data-parts></div>
+<h3>직접 바꾸기 · 수집 범위 줄이기</h3>
+<p>파일 복사본에서 observe 함수의 첫 조건 바로 위에 아래 두 줄을 추가하세요. 들여쓰기를 앞의 name 줄과 맞춥니다.</p>
+<pre>        if mode == "agent" and name == "notify":
+            return</pre>
+<p>다시 실행하면 알림 재시도 장면의 agent 행은 어떻게 바뀔까요?</p>
+<details><summary>정답과 원복</summary><p>실제 호출은 6건이지만 관찰은 4건입니다. 두 알림 기록이 사라져도 거래는 한 번 처리되고 A는 8만 원입니다. 추가한 두 줄을 지운 뒤 다시 실행해 6 / 6을 확인하세요.</p></details>
+<p class="fg-note">실제 HTTP 요청, 전달 중단, 서버 응답과 메모리 잔액 변경은 구현했습니다. TLS 패킷 복제, BIG-IP iRule과 관리 연결, 제품 에이전트 및 로그 전송은 Python 조건과 메모리 기록으로 모사합니다. 실제 장비에 접속하지 않습니다. 인증과 원장 영속성은 생략한 가상 실습입니다.</p>
+<p>py를 찾지 못하면 python --version과 파일 위치를 확인하세요. 포트 사용이 제한된 경우 설정을 임의로 바꾸지 말고 로컬 실행이 허용된 실습 PC를 사용하세요. 중지하려면 Ctrl+C를 누릅니다.</p>
+</section>
+<footer>공식 자료 <a href="https://docs.f5.com/api-security-local-edition/1.3.0/admin_guide/architecture/">LE 수집 구조</a><a href="https://docs.f5.com/api-security-local-edition/1.3.0/user_guide/enforcement/">LE 차단 연동</a><a href="https://docs.f5.com/distributed-cloud/how-to/advanced-security/import-openapi-spec/">XC 명세 검증</a><a href="https://docs.f5.com/distributed-cloud/quick-start/oob-api-dis/">XC 로그 연동</a><a href="https://nginx.org/en/docs/http/ngx_http_mirror_module.html">요청 미러링</a><a href="https://opentelemetry.io/docs/zero-code/">계측 에이전트</a><a href="https://nginx.org/en/docs/http/ngx_http_log_module.html">접근 로그</a></footer>
 </template>
 <template id="bank-api-template">
 <section data-chapter="flow" data-label="조회와 이체 따라가기">
