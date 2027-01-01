@@ -7894,6 +7894,7 @@ function fieldReader(id,chapter,choice){
  root.querySelectorAll('footer a').forEach(a=>{a.target='_blank';a.rel='noopener'});
  document.getElementById('page').replaceChildren(root);
  const q=s=>root.querySelector(s);
+ if(id==='openapi-guide')return openapiLesson(root,section.dataset.chapter);
  if(id==='bank-api')return bankLesson(root,section.dataset.chapter);
  if(id==='discovery-ops')return discoveryOperations(root,section.dataset.chapter,choice);
  function paint(rows,end,fail=false){
@@ -7916,6 +7917,91 @@ function fieldReader(id,chapter,choice){
  if(id==='api-auth')apiIdentityGuide(view);else applianceGuide(view);
 }
 
+function openapiLesson(root,chapter){
+ const yaml="openapi: 3.1.0\ninfo:\n  title: 인터넷뱅킹 실습 API\n  version: '1.0.0'\n  description: 가상 사용자 u1로 고정된 로컬 실습입니다. 실제 인증과 정산은 생략합니다.\nservers:\n  - url: http://127.0.0.1:8000\n    description: 내 PC에서 실행한 bank.py\npaths:\n  /accounts/{account}:\n    get:\n      summary: 본인 계좌 잔액 조회\n      operationId: readBalance\n      parameters:\n        - $ref: '#/components/parameters/Account'\n      responses:\n        '200':\n          description: 조회 성공\n          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/Balance'\n              example: {account: A, balance: 100000}\n        '404':\n          description: 존재하지 않거나 본인 소유가 아닌 계좌\n          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/Error'\n              example: {detail: 계좌 확인 불가}\n  /accounts/{account}/transfers:\n    post:\n      summary: 본인 계좌에서 다른 계좌로 이체\n      operationId: transferMoney\n      parameters:\n        - $ref: '#/components/parameters/Account'\n      requestBody:\n        required: true\n        content:\n          application/json:\n            schema:\n              $ref: '#/components/schemas/Transfer'\n            example: {to: B, amount: 20000}\n      responses:\n        '200':\n          description: 이체 확정 후 출금 계좌 잔액\n          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/Balance'\n              example: {account: A, balance: 80000}\n        '400':\n          description: 출금 계좌와 입금 계좌가 같음\n          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/Error'\n              example: {detail: 동일 계좌}\n        '404':\n          description: 출금 계좌 확인 실패 또는 입금 계좌 없음\n          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/Error'\n              examples:\n                source:\n                  value: {detail: 계좌 확인 불가}\n                target:\n                  value: {detail: 입금 계좌 확인 불가}\n        '409':\n          description: 잔액 부족\n          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/Error'\n              example: {detail: 잔액 부족}\n        '422':\n          description: 본문 누락 또는 입력 형식 위반\n          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/ValidationError'\n              example:\n                detail:\n                  - loc: [body, amount]\n                    msg: Input should be greater than 0\n                    type: greater_than\n                    input: 0\n                    ctx: {gt: 0}\ncomponents:\n  parameters:\n    Account:\n      name: account\n      in: path\n      required: true\n      description: 조회 또는 출금 대상 계좌 ID\n      schema:\n        type: string\n      example: A\n  schemas:\n    Transfer:\n      type: object\n      additionalProperties: false\n      required: [to, amount]\n      properties:\n        to:\n          type: string\n          pattern: '^[A-Z]$'\n          description: 입금 계좌 ID\n        amount:\n          type: integer\n          exclusiveMinimum: 0\n          maximum: 1000000\n          description: 원 단위 금액. 서버는 소수점 표기와 문자열도 거부합니다.\n    Balance:\n      type: object\n      additionalProperties: false\n      required: [account, balance]\n      properties:\n        account:\n          type: string\n        balance:\n          type: integer\n          minimum: 0\n          description: 원 단위 잔액\n    Error:\n      type: object\n      required: [detail]\n      properties:\n        detail:\n          type: string\n    ValidationError:\n      type: object\n      required: [detail]\n      properties:\n        detail:\n          type: array\n          items:\n            type: object\n            required: [loc, msg, type]\n            properties:\n              loc:\n                type: array\n                items:\n                  oneOf:\n                    - type: string\n                    - type: integer\n              msg:\n                type: string\n              type:\n                type: string\n";
+ const lines=yaml.trimEnd().split('\n');
+ const part=(a,b)=>lines.slice(a-1,b).join('\n');
+ const q=s=>root.querySelector(s);
+ function pick(parent,labels,render,start=0){
+  const buttons=labels.map((name,i)=>{
+   const b=document.createElement('button');b.textContent=name;
+   b.onclick=()=>{buttons.forEach(t=>t.setAttribute('aria-pressed',String(t===b)));render(i)};
+   return b;
+  });
+  q(parent).replaceChildren(...buttons);buttons[start].click();
+ }
+ if(q('[data-save]'))q('[data-save]').onclick=()=>{
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([yaml],{type:'application/yaml;charset=utf-8'}));
+  a.download='bank-openapi.yaml';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+ };
+ if(chapter==='file'){q('[data-full]').textContent=yaml;return}
+ if(chapter==='intro'){
+  pick('.fg-pick',['계좌조회 · GET','이체 · POST'],i=>{
+   const path=i?'POST /accounts/A/transfers':'GET /accounts/A';
+   q('[data-route]').textContent=path+' →';
+   q('[data-reply]').textContent=i?'200 · 8만 원 →':'200 · 10만 원 →';
+   q('[data-wire]').textContent=path+' HTTP/1.1\nHost: 127.0.0.1:8000'+(i?'\nContent-Type: application/json\n\n{"to":"B","amount":20000}':'');
+   q('[data-note]').textContent=i?'주소의 A가 출금 계좌입니다. 빈 줄 아래 본문에 입금 계좌 B와 숫자 20000을 보냅니다.':'A는 주소에 들어갑니다. 조회에 필요한 정보가 주소에 있어서 이 GET에는 본문을 보내지 않습니다.';
+   q('[data-answer]').textContent='HTTP/1.1 200 OK\nContent-Type: application/json\n\n'+JSON.stringify({account:'A',balance:i?80000:100000});
+   q('[data-sample]').textContent='paths:\n'+(i?part(31,51):part(10,23));
+   q('[data-ref]').textContent=i?'requestBody는 앱이 보낼 내용, responses는 서버가 보낼 내용입니다. Transfer와 Balance의 규칙은 아래쪽 components에 따로 정의합니다.':'{account}에 A를 넣습니다. $ref는 문서 안의 다른 정의를 찾아보라는 표시입니다. Account는 주소 규칙이고 Balance는 응답 모양입니다.';
+  },1);return;
+ }
+ if(chapter==='write'){
+  const parts=[
+   [1,'기본 정보','무슨 문서이고 어디로 보낼까요?','openapi|명세 작성 규격입니다. 여기서는 3.1.0 문법을 씁니다.','info|문서 표지입니다. title은 제목, version은 우리가 관리하는 명세의 버전입니다. 작성 규격 버전과 별개입니다.','description|사람에게 알려 줄 조건을 씁니다. 설명을 적는 것만으로 검사 기능이 생기지는 않습니다.','servers → url|호출할 서버 목록입니다. 127.0.0.1은 내 PC, 8000은 서버가 기다리는 포트입니다. URL 뒤에 다음 단계의 경로를 붙입니다.'],
+   [9,'조회 주소','어떤 업무를 호출하나요?','paths|서버가 제공하는 경로를 모읍니다. /accounts/{account}의 중괄호는 실제 값이 들어갈 빈칸입니다.','get|이 경로의 조회 동작입니다. HTTP 메시지의 GET을 YAML에서는 소문자로 씁니다.','summary · operationId|앞은 사람이 읽는 짧은 제목, 뒤는 도구가 동작을 구별할 고유 이름입니다. readBalance는 이 문서에서 한 번만 사용합니다.','parameters|주소 등에 들어가는 입력 목록입니다. $ref의 #은 현재 문서, /는 한 단계 아래를 의미합니다. 92행의 Account 정의를 가져옵니다.'],
+   [16,'조회 결과','성공과 실패를 함께 적습니다','responses|가능한 HTTP 응답을 상태 코드별로 묶습니다. 코드 키는 문자열로 적습니다. 각 응답에는 description이 필요합니다.','content → application/json|응답 본문의 형식입니다. 실제 HTTP의 Content-Type과 연결됩니다.','schema · example|schema는 지켜야 할 구조이고 example은 그 구조에 맞는 예시 한 건입니다. 100000으로 고정한다는 뜻이 아닙니다.','404|계좌가 없거나 타인 소유일 때 detail 문자열을 돌려줍니다. 성공 응답과 모양이 달라 Error를 참조합니다.'],
+   [31,'이체 본문','주소와 본문을 구분합니다','post|이체를 신청하는 동작입니다. /accounts/{account}/transfers는 조회 경로와 같은 깊이로 씁니다.','parameters|출금 계좌 A에는 조회와 같은 주소 규칙을 재사용합니다.','requestBody.required|true이면 요청 본문 자체가 꼭 있어야 합니다. 빈 객체 {}에 어떤 값이 필요한지는 Transfer가 정합니다.','content → schema|JSON으로 보낼 내용은 101행 Transfer를 따릅니다. example의 B는 받는 계좌, 20000은 원 단위 금액입니다.'],
+   [44,'이체 결과','성공 외에 어떤 결과가 있나요?','200|이체가 확정된 뒤 A의 잔액이 100000 − 20000 = 80000이 됩니다. B의 잔액은 응답에 포함하지 않습니다.','400|A에서 A로 보내면 형식이 맞아도 업무 규칙에서 거절합니다.','404 · examples|같은 코드에 예시가 두 개입니다. source와 target은 예시 이름이고 value가 실제 본문입니다. 한 미디어 형식에 example과 examples를 동시에 쓰지 않습니다.','409|출금 가능한 금액을 넘긴 경우입니다. 지금 잔액이 얼마인지는 DB를 확인해야 알 수 있습니다.'],
+   [77,'입력 오류','0원을 보냈을 때 어디가 틀렸을까요?','422|요청이 입력 양식에 맞지 않으면 FastAPI가 상세 오류를 보냅니다. 검증 실패의 상태 코드는 서비스마다 다를 수 있습니다.','detail → loc|detail은 오류 목록입니다. 첫 항목의 loc가 [body, amount]이면 요청 본문의 amount를 확인합니다.','msg · type|msg는 사람이 읽는 문장, type은 오류 종류입니다. input은 보낸 값, ctx.gt는 이 예시에서 넘어야 하는 경계입니다. 오류별로 부가 정보가 달라집니다.'],
+   [90,'계좌 변수','재사용할 주소 변수를 정의합니다','components|여러 곳에서 재사용할 정의를 모읍니다. 여기 등록한 규칙은 해당 동작에서 참조해야 적용됩니다.','Account · name|Account는 문서 안에서 부르는 이름이고 name의 account는 경로의 {account}와 철자까지 같아야 합니다.','in · required|path는 주소 경로를 뜻하며 반드시 required: true입니다. ?page=1처럼 물음표 뒤에 붙는 변수는 query, 헤더 값은 header, 쿠키 값은 cookie입니다.','schema.type|bank.py가 account를 str로 받으므로 string으로 적습니다. A는 예시입니다. 한 글자 제한은 입금 계좌 to에만 있습니다.'],
+   [100,'이체 규칙','이체 입력의 허용 범위를 정합니다','schemas · type|schemas는 데이터 모양을 모아 둡니다. object는 이름과 값으로 이루어진 JSON 객체입니다.','properties · required|properties는 각 필드의 규칙입니다. required 목록에 넣은 to와 amount는 둘 다 필수입니다. additionalProperties: false는 memo 같은 미등록 키를 거절합니다.','pattern|^는 시작, [A-Z]는 대문자 하나, $는 끝입니다. B는 통과하고 b와 BB는 탈락합니다. 실제 계좌 존재 여부는 확인하지 않습니다.','integer · 범위|정수만 허용합니다. exclusiveMinimum은 경계 제외, maximum은 경계 포함입니다. 1과 1000000은 허용하고 0과 1000001은 거절합니다.'],
+   [115,'잔액 응답','앱에 공개할 필드를 고릅니다','Balance|조회와 이체가 함께 참조하는 성공 응답입니다. 두 곳에서 같은 모양을 따릅니다.','required|account와 balance는 응답에 모두 있어야 합니다. owner는 정의하지 않았고 추가 필드를 금지했으므로 들어오면 명세 위반입니다.','minimum|잔액은 0원도 가능합니다. minimum: 0은 0을 포함하므로 이체 금액의 exclusiveMinimum: 0과 다릅니다.'],
+   [126,'오류 구조','같은 detail도 자료형이 다릅니다','Error|400·404·409에서 detail은 문자열 하나입니다. 예를 들면 잔액 부족입니다.','ValidationError|422의 detail은 array, 즉 목록입니다. items는 목록의 각 항목이 따라야 할 규칙입니다.','loc · oneOf|오류 위치 목록의 각 값은 다음 두 조건 중 정확히 하나를 만족합니다. 필드 이름은 문자열이고 목록의 위치 번호는 정수입니다.','추가 정보|오류 객체에는 additionalProperties: false를 쓰지 않았습니다. input이나 ctx가 더 들어올 수 있습니다. 여기까지 작성한 파일을 저장하고 검증합니다.']
+  ];
+  let index=0;
+  pick('[data-parts]',parts.map((p,i)=>(i+1)+' '+p[1]),i=>{
+   index=i;const [start,label,title,...terms]=parts[i],end=parts[i+1]?parts[i+1][0]-1:lines.length;
+   q('[data-range]').textContent='bank-openapi.yaml · '+start+'–'+end+'행';
+   q('[data-yaml]').textContent=part(start,end);
+   q('[data-heading]').textContent=title;
+   q('[data-terms]').innerHTML=terms.map(t=>{const [k,v]=t.split('|');return '<p><b>'+k+'</b><br>'+v+'</p>'}).join('');
+   q('[data-prev]').disabled=!i;q('[data-next]').disabled=i===parts.length-1;
+  });
+  q('[data-prev]').onclick=()=>q('[data-parts]').children[index-1].click();
+  q('[data-next]').onclick=()=>q('[data-parts]').children[index+1].click();return;
+ }
+ const field=q('textarea');
+ function check(){
+  let body;
+  const list=q('[data-checks]'),out=q('[data-result]');
+  list.replaceChildren();
+  function step(s){const el=document.createElement('li');el.textContent=s;list.append(el)}
+  function finish(code,msg){out.dataset.ok=String(code===200);out.textContent='HTTP '+code+' · '+(code===422?msg:JSON.stringify(code===200?{account:'A',balance:100000-body.amount}:{detail:msg}))}
+  try{body=JSON.parse(field.value)}catch{step('JSON 해석 실패 · 따옴표, 쉼표, 괄호를 확인하세요.');return finish(422,'본문 해석 실패')}
+  step('JSON 문법 통과');
+  const errors=[];
+  if(!body||typeof body!=='object'||Array.isArray(body))errors.push('객체 {}가 필요합니다.');
+  else{
+   if(typeof body.to!=='string'||!/^[A-Z]$/.test(body.to))errors.push('to는 필수이며 대문자 한 글자입니다.');
+   if(!Number.isInteger(body.amount)||body.amount<1||body.amount>1000000)errors.push('amount는 필수이며 1~1000000 사이 정수입니다.');
+   if(Object.keys(body).some(k=>!['to','amount'].includes(k)))errors.push('to와 amount 외의 필드를 제거하세요.');
+  }
+  if(errors.length){step('Transfer 검사 실패 · DB에 도달하지 않음');return finish(422,errors.join('\n'))}
+  step('Transfer 형식 통과');
+  if(body.to==='A'){step('동일 계좌 거절 · 거래 시작 전');return finish(400,'동일 계좌')}
+  step('본인 계좌 확인 · A 잔액 100,000원');
+  if(body.amount>100000){step('출금 조건 불충족 · ROLLBACK');return finish(409,'잔액 부족')}
+  step('임시 출금 후 A 잔액 '+(100000-body.amount).toLocaleString('ko-KR')+'원');
+  if(body.to!=='B'){step('입금 계좌 없음 · ROLLBACK으로 A 100,000원 복원');return finish(404,'입금 계좌 확인 불가')}
+  step('입금 성공 · COMMIT 후 B 잔액 '+(30000+body.amount).toLocaleString('ko-KR')+'원');finish(200);
+ }
+ const tests=[['정상 이체','B',20000],['0원','B',0],['문자열 금액','B','20000'],['필드 누락','B'],['추가 필드','B',20000],['동일 계좌','A',20000],['없는 계좌','Z',20000],['잔액 부족','B',120000]];
+ pick('[data-tests]',tests.map(t=>t[0]),i=>{const [,to,amount]=tests[i];field.value=JSON.stringify({to,amount,...(i===4?{memo:'송금'}:{})},null,2);check()});
+ field.oninput=()=>{q('[data-checks]').replaceChildren();q('[data-result]').textContent='수정한 내용을 검사하세요.';q('[data-tests]').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'))};
+ q('[data-check]').onclick=check;
+}
 function bankLesson(root,chapter){
  const source="# bank.py\nimport sqlite3\nfrom contextlib import closing\nfrom fastapi import FastAPI, HTTPException\nfrom pydantic import BaseModel, ConfigDict, Field\n\napp = FastAPI()\nUSER = \"u1\"  # 로그인한 사용자로 가정 (로컬 실습 전용)\n\ndef connect():\n    return sqlite3.connect(\"demo-bank.sqlite3\", isolation_level=None)\n\nwith closing(connect()) as db:\n    db.executescript(\"\"\"\n    CREATE TABLE IF NOT EXISTS accounts (\n        id TEXT PRIMARY KEY, owner TEXT NOT NULL,\n        balance INTEGER NOT NULL CHECK(balance >= 0)\n    );\n    INSERT OR IGNORE INTO accounts VALUES\n        ('A','u1',100000), ('B','u2',30000);\n    \"\"\")\n\nclass Transfer(BaseModel):\n    model_config = ConfigDict(extra=\"forbid\")\n    to: str = Field(pattern=\"^[A-Z]$\")\n    amount: int = Field(strict=True, gt=0, le=1000000)\n\nclass Balance(BaseModel):\n    account: str\n    balance: int\n\ndef find(db, account, user):\n    return db.execute(\n        \"SELECT balance FROM accounts WHERE id=? AND owner=?\",\n        (account, user)\n    ).fetchone()\n\ndef require_account(db, account, user):\n    row = find(db, account, user)\n    if row is None:\n        raise HTTPException(404, \"계좌 확인 불가\")\n    return row[0]\n\n@app.get(\"/accounts/{account}\", response_model=Balance)\ndef read(account: str):\n    with closing(connect()) as db:\n        value = require_account(db, account, USER)\n        return Balance(account=account, balance=value)\n\ndef debit(db, account, user, amount):\n    return db.execute(\n        \"UPDATE accounts SET balance=balance-? \"\n        \"WHERE id=? AND owner=? AND balance>=?\",\n        (amount, account, user, amount)\n    ).rowcount\n\ndef credit(db, target, amount):\n    return db.execute(\n        \"UPDATE accounts SET balance=balance+? WHERE id=?\",\n        (amount, target)\n    ).rowcount\n\ndef move(db, account, user, body):\n    if account == body.to:\n        raise HTTPException(400, \"동일 계좌\")\n    db.execute(\"BEGIN IMMEDIATE\")\n    try:\n        before = require_account(db, account, user)\n        if debit(db, account, user, body.amount) != 1:\n            raise HTTPException(409, \"잔액 부족\")\n        if credit(db, body.to, body.amount) != 1:\n            raise HTTPException(404, \"입금 계좌 확인 불가\")\n        result = Balance(account=account, balance=before-body.amount)\n        db.execute(\"COMMIT\")\n        return result\n    except Exception:\n        if db.in_transaction:\n            db.execute(\"ROLLBACK\")\n        raise\n\n@app.post(\"/accounts/{account}/transfers\", response_model=Balance)\ndef transfer(account: str, body: Transfer):\n    with closing(connect()) as db:\n        return move(db, account, USER, body)\n";
  const q=s=>root.querySelector(s);
@@ -9353,6 +9439,7 @@ const hubGroups=[
  ['API 기초 및 운영',[
  ['api-intro','API란?','요청과 응답으로 이해하는 API','code','intro-nav','api-intro-template'],
  ['bank-api','API 개발 구조와 서버 내부 동작 원리','인터넷뱅킹 조회 · 이체 · DB 실습','layers','bank-nav','bank-api-template'],
+ ['openapi-guide','OpenAPI Specification 실무 완전정복','계좌조회 · 이체 YAML 작성과 검증','code','oas-nav','openapi-guide-template'],
  ['api-auth','API 인증과 인가','API Key · JWT · OAuth 2.0 · mTLS','lock','auth-nav','api-auth-template'],
  ['owasp','OWASP API Top 10','주요 위협과 방어 방법','shield','ow-nav','owasp-template'],
  ['api-ops','API 운영 가이드','Local Edition 자산 관리와 명세 갱신','file','ops-nav','ops-template'],
@@ -9397,7 +9484,7 @@ const hubDocs=[],hubNav=$('hubNav'),hubSmall=matchMedia('(max-width:1090px)');
 function hubGroup([id,label,cols]){
  return `<div class="hubGroup"><button type="button" aria-expanded="false" aria-controls="panel-${id}" id="open-${id}"><span class="hubLabel">${label}</span>${id==='comparisons'?'<span class="badge" id="compare-count" hidden></span>':''}${icon('down')}</button><div hidden class="hubPanel" id="panel-${id}" style="--cols:${cols.length}">${cols.map(([name,links])=>`<div><strong>${name}</strong>${links.map(([url,title,desc,img,cls='',tpl])=>{
  const out=url.startsWith('https:'),href=out?url:'#'+url;
- const badge=comparisonTags(url)||['bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages'].includes(url)?'NEW':url==='api-compare'?'UPDATE':'';
+ const badge=comparisonTags(url)||['openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages'].includes(url)?'NEW':url==='api-compare'?'UPDATE':'';
  const chapters=url==='xc-guide'?XcGuide.chapters():tpl?Array.from($(tpl).content.querySelectorAll('[data-chapter]'),(node,i)=>({
  href:href+(i?'/'+node.dataset.chapter:''),title:node.dataset.label,body:norm(node.innerText||node.textContent)
  })):[];
@@ -9558,7 +9645,7 @@ function route(){
  const aiPage=path==='ai-overview'||path==='ai-delivery';
  const designRoute=path==='ai-overview'&&params==='guide';
  const aiList=path==='explore'&&params==='ai';
- page=designRoute?'ai-overview/guide':aiPage?path:['bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages','cases','saved','compare','hardware','re-ce','owasp','api-ops','api-intro','api-compare',...comparisonRoutes.keys()].includes(path)?path:'explore';
+ page=designRoute?'ai-overview/guide':aiPage?path:['openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages','cases','saved','compare','hardware','re-ce','owasp','api-ops','api-intro','api-compare',...comparisonRoutes.keys()].includes(path)?path:'explore';
  if(page==='compare'&&params&&!closing){
    chosen=validIds(params.split(',')).slice(0,3);write('compare',chosen);
  }
@@ -9577,7 +9664,7 @@ function route(){
  }else if(page==='ai-overview'){
    if(!closing)expandAI(true);
    highlightAI(/^[1-4]$/.test(params)?params:'');
- }else if(page==='bank-api'||page==='discovery-ops'||page==='api-auth'||page==='f5os'){fieldReader(page,params,scenario)
+ }else if(page==='openapi-guide'||page==='bank-api'||page==='discovery-ops'||page==='api-auth'||page==='f5os'){fieldReader(page,params,scenario)
  }else if(page==='xc-guide'){XcGuide.render(params,scenario)
  }else if(comparisonRoutes.has(page)){comparisonRoutes.get(page).render(page,params,scenario)
  }else if(page==='ssl-lab')sslLab();else if(page==='traffic')trafficLab(params==='lab'?sslContext?.params:params);else if(page==='cert'||page==='tmsh')engineeringTool(page);else if(page==='xc-packages')xcPackages();else if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else if(page==='api-intro'||page==='api-compare')edgeGuide(params,scenario,false,false,page);else if(page==='api-ops')edgeGuide(params,scenario,false,true);else if(page==='owasp')edgeGuide(params,scenario,true);else if(page==='re-ce')edgeGuide(params,scenario);else compare();

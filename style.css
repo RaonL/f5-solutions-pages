@@ -4445,6 +4445,23 @@ html:has(.xf-focus[open]){overflow:hidden}
 @media screen and (max-width:480px){.xf-tools #xf-case{font-size:12px}.xf-options b{display:none}}
 @media screen and (min-width:960px) and (max-width:1120px){.xf-band small{font-size:.76em;white-space:normal;overflow-wrap:anywhere}}
 
+#openapi-guide .oa-pair{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:16px 0}
+#openapi-guide .oa-pair article{min-width:0;background:#f2f7fa;border:1px solid #d7e4ec;border-radius:12px;padding:16px}
+#openapi-guide .oa-pair h3{margin:4px 0 10px}
+#openapi-guide .oa-pair p+h3{margin-top:22px}
+#openapi-guide .oa-pair b,#openapi-guide small,#openapi-guide section a,#openapi-guide summary{font-weight:700;color:#076482}
+#openapi-guide summary,#openapi-guide button{cursor:pointer}
+#openapi-guide details{background:#f3f8fb;padding:12px 16px;border-radius:8px;margin:14px 0}
+#openapi-guide pre{word-break:break-word;overflow-wrap:anywhere;line-height:1.55}
+#openapi-guide .oa-route{display:flex;align-items:center;justify-content:space-between;background:#e8f4fa;gap:10px;border-radius:10px;padding:12px;color:#115484;font-size:14px;font-weight:650}
+#openapi-guide .oa-route b{background:#143554;color:white;border-radius:7px;padding:8px 14px}
+#openapi-guide .oa-route [data-reply]{color:#00735c}
+#openapi-guide textarea{display:block;width:100%;max-width:100%;box-sizing:border-box;resize:vertical;font:15px/1.6 monospace;background:white;color:#123552;border:1px solid #84a6be;border-radius:8px;padding:12px;margin-top:8px}
+#openapi-guide button:disabled{opacity:.5;cursor:default}
+#openapi-guide [data-check],#openapi-guide [data-save],#openapi-guide [data-ok=true]{background:#006d60;color:white}
+#openapi-guide [data-ok=false]{background:#8c2340;color:white}
+#openapi-guide [data-parts] button{padding:6px 10px}
+@media(max-width:850px){#openapi-guide .oa-pair{grid-template-columns:1fr}#openapi-guide .oa-route{flex-wrap:wrap;justify-content:center}#openapi-guide .oa-pair article{padding:10px}#openapi-guide .oa-route b{padding:4px 8px}}
 #bank-api{--flow:#1166ab}
 #bank-api[data-tone=back]{--flow:#007868}
 #bank-api[data-tone=bad]{--flow:#b51f40}
