@@ -7901,6 +7901,7 @@ function fieldReader(id,chapter,choice){
  if(id==='bank-paths')return bankPaths(root,section.dataset.chapter,choice);
  if(id==='bank-msa')return bankMsa(root,section.dataset.chapter,choice);
  if(id==='bank-capture')return bankCapture(root,section.dataset.chapter,choice);
+ if(id==='bank-security')return bankSecurityLesson(root,choice);
  if(id==='bank-postman')return bankPostman(root);
  if(id==='bank-api')return bankLesson(root,section.dataset.chapter);
  if(id==='discovery-ops')return discoveryOperations(root,section.dataset.chapter,choice);
@@ -8912,6 +8913,18 @@ function bankPostman(root){
  buttons.forEach((b,i)=>b.onclick=()=>{
   buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
   root.querySelector('[data-feedback]').textContent=i?'정답입니다. 404와 오류 본문만 돌아왔고 B의 잔액은 노출되지 않았습니다.':'서버가 꺼져 있다면 HTTP 상태 자체를 받지 못합니다. 03의 기대 상태를 다시 확인하세요.';
+ });
+}
+function bankSecurityLesson(root,choice){
+ const n=/^(?:[1-9]|10)$/.test(choice)?Number(choice):1;
+ root.querySelectorAll('[data-case]').forEach(a=>a.hidden=Number(a.dataset.case)!==n);
+ const menu=root.querySelectorAll('.s10-menu a');
+ if(menu.length)menu[n-1].setAttribute('aria-current','step');
+ bankPostman(root);
+ const quiz=root.querySelectorAll('[data-s10quiz] button');
+ quiz.forEach((btn,i)=>btn.onclick=()=>{
+  quiz.forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+  root.querySelector('[data-s10answer]').textContent=i===1?'정답입니다. 거절 후 거래가 기록됐으므로 응답 검사는 통과해도 업무 검증은 실패입니다.':'거절된 거래는 writes가 0이어야 합니다. 응답 코드만으로는 출금 여부를 알 수 없습니다.';
  });
 }
 function bankLesson(root,chapter){
@@ -10359,6 +10372,7 @@ const hubGroups=[
  ['bank-msa','MSA 환경의 API 수집과 가시성 한계','외부·내부 호출 비교와 분산 추적 실습','network','msa-nav','bank-msa-template'],
  ['bank-capture','API 트래픽 수집 방식별 기술 비교','인라인 · 미러링 · iRule · 에이전트 · 로그','layers','capture-nav','bank-capture-template'],
  ['bank-postman','API 테스트 자동화와 Postman','설치 · 조회 · 이체 · Collection 실행','code','pm-nav','bank-postman-template'],
+ ['bank-security','API 보안 테스트 실습','OWASP API Top 10 · Postman 실습','shield','banksec-nav','bank-security-template'],
  ['api-auth','API 인증과 인가','API Key · JWT · OAuth 2.0 · mTLS','lock','auth-nav','api-auth-template'],
  ['owasp','OWASP API Top 10','주요 위협과 방어 방법','shield','ow-nav','owasp-template'],
  ['api-ops','API 운영 가이드','Local Edition 자산 관리와 명세 갱신','file','ops-nav','ops-template'],
@@ -10403,7 +10417,7 @@ const hubDocs=[],hubNav=$('hubNav'),hubSmall=matchMedia('(max-width:1090px)');
 function hubGroup([id,label,cols]){
  return `<div class="hubGroup"><button type="button" aria-expanded="false" aria-controls="panel-${id}" id="open-${id}"><span class="hubLabel">${label}</span>${id==='comparisons'?'<span class="badge" id="compare-count" hidden></span>':''}${icon('down')}</button><div hidden class="hubPanel" id="panel-${id}" style="--cols:${cols.length}">${cols.map(([name,links])=>`<div><strong>${name}</strong>${links.map(([url,title,desc,img,cls='',tpl])=>{
  const out=url.startsWith('https:'),href=out?url:'#'+url;
- const badge=comparisonTags(url)||['bank-postman','bank-capture','bank-msa','bank-paths','bank-privacy','bank-access','api-layers','openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages'].includes(url)?'NEW':url==='api-compare'?'UPDATE':'';
+ const badge=comparisonTags(url)||['bank-security','bank-postman','bank-capture','bank-msa','bank-paths','bank-privacy','bank-access','api-layers','openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages'].includes(url)?'NEW':url==='api-compare'?'UPDATE':'';
  const chapters=url==='xc-guide'?XcGuide.chapters():tpl?Array.from($(tpl).content.querySelectorAll('[data-chapter]'),(node,i)=>({
  href:href+(i?'/'+node.dataset.chapter:''),title:node.dataset.label,body:norm(node.innerText||node.textContent)
  })):[];
@@ -10564,7 +10578,7 @@ function route(){
  const aiPage=path==='ai-overview'||path==='ai-delivery';
  const designRoute=path==='ai-overview'&&params==='guide';
  const aiList=path==='explore'&&params==='ai';
- page=designRoute?'ai-overview/guide':aiPage?path:['bank-postman','bank-capture','bank-msa','bank-paths','bank-privacy','bank-access','api-layers','openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages','cases','saved','compare','hardware','re-ce','owasp','api-ops','api-intro','api-compare',...comparisonRoutes.keys()].includes(path)?path:'explore';
+ page=designRoute?'ai-overview/guide':aiPage?path:['bank-security','bank-postman','bank-capture','bank-msa','bank-paths','bank-privacy','bank-access','api-layers','openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages','cases','saved','compare','hardware','re-ce','owasp','api-ops','api-intro','api-compare',...comparisonRoutes.keys()].includes(path)?path:'explore';
  if(page==='compare'&&params&&!closing){
    chosen=validIds(params.split(',')).slice(0,3);write('compare',chosen);
  }
@@ -10583,7 +10597,7 @@ function route(){
  }else if(page==='ai-overview'){
    if(!closing)expandAI(true);
    highlightAI(/^[1-4]$/.test(params)?params:'');
- }else if(page==='bank-postman'||page==='bank-capture'||page==='bank-msa'||page==='bank-paths'||page==='bank-privacy'||page==='bank-access'||page==='api-layers'||page==='openapi-guide'||page==='bank-api'||page==='discovery-ops'||page==='api-auth'||page==='f5os'){fieldReader(page,params,scenario)
+ }else if(page==='bank-security'||page==='bank-postman'||page==='bank-capture'||page==='bank-msa'||page==='bank-paths'||page==='bank-privacy'||page==='bank-access'||page==='api-layers'||page==='openapi-guide'||page==='bank-api'||page==='discovery-ops'||page==='api-auth'||page==='f5os'){fieldReader(page,params,scenario)
  }else if(page==='xc-guide'){XcGuide.render(params,scenario)
  }else if(comparisonRoutes.has(page)){comparisonRoutes.get(page).render(page,params,scenario)
  }else if(page==='ssl-lab')sslLab();else if(page==='traffic')trafficLab(params==='lab'?sslContext?.params:params);else if(page==='cert'||page==='tmsh')engineeringTool(page);else if(page==='xc-packages')xcPackages();else if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else if(page==='api-intro'||page==='api-compare')edgeGuide(params,scenario,false,false,page);else if(page==='api-ops')edgeGuide(params,scenario,false,true);else if(page==='owasp')edgeGuide(params,scenario,true);else if(page==='re-ce')edgeGuide(params,scenario);else compare();
