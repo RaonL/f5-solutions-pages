@@ -4519,6 +4519,39 @@ html:has(.xf-focus[open]){overflow:hidden}
 .al-bar{font-size:12px}.al-key{gap:6px}.al-now{gap:5px}
 }
 @media print{.al-controls,.al-track{display:none}}
+#bank-access{--al:#1367ad}
+#bank-access[data-phase=res]{--al:#007665}
+#bank-access[data-phase=stop]{--al:#b62240}
+#bank-access .al-row{grid-template-columns:repeat(5,minmax(0,1fr))}
+#bank-access .al-row button[aria-current=true]{background:var(--al);color:white}
+#bank-access button,#bank-access summary{cursor:pointer}
+#bank-access button:disabled{cursor:default}
+#bank-access .al-controls button:disabled{opacity:.45}
+#bank-access section a,#bank-access summary{color:#076283;font-weight:700}
+#bank-access .fg-pick{gap:6px;margin:14px 0}
+#bank-access .fg-pick button{padding:6px 11px}
+#bank-access pre{overflow-wrap:anywhere;word-break:break-word}
+#bank-access p+h3,#bank-access .fg-grid+h3{margin-top:16px}
+#bank-access details{padding:12px 15px;background:#f2f7fb;border:1px solid #d9e7ef;border-radius:9px;margin:10px 0}
+.ba-zones{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px;font-size:13px;text-align:center;font-weight:700;color:white}
+.ba-zones span{background:#183957;padding:4px;border-radius:6px}
+.ba-zones span+span{grid-column:span 2;background:#165f90}
+.ba-zones span:last-child{background:#087369}
+.ba-bal{display:flex;padding:9px 14px;justify-content:space-around;flex-wrap:wrap;gap:6px;background:#ecf6f4;color:#175f57;border-radius:8px;margin-bottom:13px;font-size:14px}
+.ba-matrix{margin:16px 0}
+.ba-matrix a{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;border-bottom:1px solid #d1e2ed;font-size:14px;padding:10px}
+.ba-matrix a:nth-child(odd){background:#f0f6fb}
+.ba-matrix a:hover{background:#dfefef}
+.ba-matrix span{font-weight:500;color:#344f69}
+.ba-matrix strong{color:#ab2640}
+.ba-matrix [data-ok=true]{color:#00745b}
+@media(max-width:880px){.ba-zones{display:none}.ba-matrix a{grid-template-columns:1fr 1fr;font-size:13px}
+#bank-access .al-row button{flex-wrap:wrap}
+#bank-access .al-row button:nth-child(2) b:before,#bank-access .al-row button:nth-child(3) b:before{content:"GW · "}
+#bank-access .al-row button small{font-size:11px}
+#bank-access .al-row button em{font-size:11px}
+#bank-access .al-bar{overflow-wrap:anywhere}}
+
 #bank-api{--flow:#1166ab}
 #bank-api[data-tone=back]{--flow:#007868}
 #bank-api[data-tone=bad]{--flow:#b51f40}
