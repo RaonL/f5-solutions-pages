@@ -4552,6 +4552,27 @@ html:has(.xf-focus[open]){overflow:hidden}
 #bank-access .al-row button em{font-size:11px}
 #bank-access .al-bar{overflow-wrap:anywhere}}
 
+#bank-privacy{--al:#1367ad}
+#bank-privacy[data-phase=res]{--al:#007665}
+#bank-privacy[data-phase=warn]{--al:#b62240}
+#bank-privacy button,#bank-privacy summary{cursor:pointer}
+#bank-privacy button:disabled{cursor:default;opacity:.45}
+#bank-privacy section a,#bank-privacy summary{color:#076283;font-weight:700}
+#bank-privacy .fg-pick{gap:6px;margin:14px 0}
+#bank-privacy .fg-pick button{padding:6px 11px}
+#bank-privacy pre{overflow-wrap:anywhere;word-break:break-word}
+#bank-privacy p+h3,#bank-privacy .fg-grid+h3,#bank-privacy div+h3{margin-top:16px}
+#bank-privacy details{padding:12px 15px;background:#f2f7fb;border:1px solid #d9e7ef;border-radius:9px;margin:10px 0}
+#bank-privacy .al-row button:nth-child(2){background:#e6f2ff;color:#135495}
+#bank-privacy .al-row button:nth-child(4){background:#fff2db;color:#935215}
+#bank-privacy .al-row button[aria-current=true]{background:var(--al);color:white}
+.pr-views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.pr-views>div{background:#eaf2f9;border-radius:10px;padding:10px 12px;font-size:14px}
+.pr-views>div:nth-child(2){background:#f3effb;color:#604285}
+.pr-views>div:last-child{background:#e6f7f1;color:#046655}
+#bank-privacy .pr-views pre{background:none;color:inherit;margin:4px 0 0;padding:0;font-size:13px;line-height:1.4;white-space:pre-wrap}
+#bank-privacy .pr-views [data-exposed=true]{color:#a30e33;font-weight:bold}
+@media(max-width:880px){.pr-views{grid-template-columns:1fr;gap:5px}.pr-views>div{padding:7px 10px;font-size:13px}#bank-privacy .al-row button{flex-wrap:wrap}#bank-privacy .al-row button small{font-size:11px}#bank-privacy .al-bar{overflow-wrap:anywhere}}
 #bank-api{--flow:#1166ab}
 #bank-api[data-tone=back]{--flow:#007868}
 #bank-api[data-tone=bad]{--flow:#b51f40}

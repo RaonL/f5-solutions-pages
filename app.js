@@ -7897,6 +7897,7 @@ function fieldReader(id,chapter,choice){
  if(id==='openapi-guide')return openapiLesson(root,section.dataset.chapter);
  if(id==='api-layers')return bankingLayers(root,section.dataset.chapter);
  if(id==='bank-access')return bankAccess(root,section.dataset.chapter,choice);
+ if(id==='bank-privacy')return bankPrivacy(root,section.dataset.chapter,choice);
  if(id==='bank-api')return bankLesson(root,section.dataset.chapter);
  if(id==='discovery-ops')return discoveryOperations(root,section.dataset.chapter,choice);
  function paint(rows,end,fail=false){
@@ -8287,6 +8288,139 @@ function bankAccess(root,chapter,choice){
  });
  opts[/^[0-8]$/.test(choice)?Number(choice):1].click();
  const observer=new ResizeObserver(()=>{if(!root.isConnected)return observer.disconnect();move.style.transform=point(steps[pos].at)});
+ observer.observe(map);
+}
+function bankPrivacy(root,chapter,choice){
+ const source="# bank_privacy.py — 가상 데이터만 사용하는 로컬 실습\nimport os\nimport re\nimport sqlite3\nfrom base64 import b64encode\nfrom contextlib import closing\nfrom cryptography.hazmat.primitives.ciphers.aead import AESGCM\n\n# 실행할 때마다 새 키와 메모리 DB를 사용합니다.\ncipher = AESGCM(AESGCM.generate_key(bit_length=256))\n\ndef seal(text, label):\n    nonce = os.urandom(12)\n    data = cipher.encrypt(nonce, text.encode(), label.encode())\n    return nonce + data\n\ndef reveal(blob, label):\n    return cipher.decrypt(blob[:12], blob[12:], label.encode()).decode()\n\ndef mask_account(value):\n    if not re.fullmatch(r\"[0-9]{3}-[0-9]{2}-[0-9]{7}\", value):\n        return \"[숨김]\"\n    return \"***-**-***\" + value[-4:]\n\nrules = {\n    \"rrn\": r\"[0-9]{6}-[0-9]{7}\",\n    \"account_no\": r\"[0-9]{3}-[0-9]{2}-[0-9]{7}\",\n}\n\ndef detect(payload):\n    return [key for key, pattern in rules.items()\n            if re.fullmatch(pattern, str(payload.get(key, \"\")))]\n\ndef safe_event(payload):\n    # 값은 복사하지 않고 허용한 정보만 기록합니다.\n    return {\"matched_fields\": detect(payload), \"body\": \"[생략]\"}\n\ndef prepare(db):\n    db.execute(\"CREATE TABLE accounts (id TEXT PRIMARY KEY, owner TEXT,\"\n               \" balance INTEGER CHECK(balance >= 0), rrn BLOB, num BLOB)\")\n    db.execute(\"INSERT INTO accounts VALUES (?,?,?,?,?)\",\n               (\"A\", \"u1\", 100000, seal(\"000000-0000000\", \"A:rrn\"),\n                seal(\"000-00-0001234\", \"A:num\")))\n    db.execute(\"INSERT INTO accounts VALUES (?,?,?,?,?)\",\n               (\"B\", \"u2\", 30000, None, None))\n    db.commit()\n\ndef run(mode):\n    with closing(sqlite3.connect(\":memory:\")) as db:\n        prepare(db)\n        uid = \"u1\"  # 가상 로그인 사용자\n        balance, = db.execute(\n            \"SELECT balance FROM accounts WHERE id=? AND owner=?\",\n            (\"A\", uid)).fetchone()\n        if mode in (\"masked\", \"encrypted\"):\n            num, = db.execute(\"SELECT num FROM accounts WHERE id=? AND owner=?\",\n                              (\"A\", uid)).fetchone()\n        if mode == \"transfer\":\n            with db:\n                n = db.execute(\"UPDATE accounts SET balance=balance-20000 \"\n                               \"WHERE id='A' AND owner=? AND balance>=20000\",\n                               (uid,)).rowcount\n                m = db.execute(\"UPDATE accounts SET balance=balance+20000 \"\n                               \"WHERE id='B'\").rowcount\n                if n != 1 or m != 1:\n                    raise ValueError(\"이체 취소\")\n            response = {\"account\": \"A\", \"balance\": balance - 20000}\n        elif mode == \"masked\":\n            value = reveal(num, \"A:num\")\n            response = {\"account\": \"A\", \"balance\": balance,\n                        \"account_no\": mask_account(value)}\n        elif mode == \"encrypted\":\n            token = seal(reveal(num, \"A:num\"), \"response:A:num\")\n            response = {\"account_no\": b64encode(token).decode()}\n        elif mode == \"fixture\":\n            # 형식 검사 전용 가상 응답입니다. DB에서 주민번호를 꺼내지 않습니다.\n            response = {\"rrn\": \"000000-0000000\", \"account_no\": \"000-00-0001234\"}\n        else:\n            response = {\"account\": \"A\", \"balance\": balance}\n        return response, safe_event(response)\n\nif __name__ == \"__main__\":\n    for mode in [\"normal\", \"masked\", \"fixture\", \"encrypted\", \"transfer\"]:\n        response, event = run(mode)\n        print(mode, event)  # 응답 원문을 출력하지 않습니다.\n        if mode == \"fixture\":\n            assert event[\"matched_fields\"] == [\"rrn\", \"account_no\"]\n        else:\n            assert not event[\"matched_fields\"]\n        if mode == \"masked\":\n            assert response[\"account_no\"] == \"***-**-***1234\"\n        if mode == \"transfer\":\n            assert response == {\"account\": \"A\", \"balance\": 80000}\n    assert reveal(seal(\"테스트\", \"A:num\"), \"A:num\") == \"테스트\"\n    assert mask_account(\"알 수 없는 형식\") == \"[숨김]\"\n    print(\"모든 검사 통과\")\n";
+ const samples=[[{"rrn":"000000-0000000","account_no":"000-00-0001234"},{"matched_fields":["rrn","account_no"],"body":"[생략]"}],[{"account":"A","balance":100000,"account_no":"***-**-***1234"},{"matched_fields":[],"body":"[생략]"}],[{"account":"A","balance":100000},{"matched_fields":[],"body":"[생략]"}],[{"account_no":"CmUpx1h3kuCL5qPc1xh3/ZpOfT10/tXKvU1u2Y8hWOE1UMjMNCDGyaU1"},{"matched_fields":[],"body":"[생략]"}],[{"account":"A","balance":80000},{"matched_fields":[],"body":"[생략]"}]];
+ const q=s=>root.querySelector(s),snippet=(a,b)=>source.split('\n').slice(a-1,b).join('\n');
+ function picks(sel,names,fn,index=0){
+  const list=names.map((name,i)=>{
+   const el=document.createElement('button');el.textContent=name;
+   el.onclick=()=>{list.forEach(t=>t.setAttribute('aria-pressed',String(el===t)));fn(i)};
+   q(sel).append(el);return el;
+  });list[index].click();
+ }
+ if(chapter==='f5')return;
+ if(chapter==='code'){
+  q('[data-source]').textContent=source;
+  q('[data-save]').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([source],{type:'text/plain;charset=utf-8'}));a.download='bank_privacy.py';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
+  const lessons=[
+   [9,18,'저장 전 암호화와 복호화','AESGCM은 암호화와 변조 확인을 함께 제공하는 라이브러리 도구입니다. seal은 문자열을 바이트로 바꿔 암호화합니다. nonce는 같은 키로 재사용하면 안 되는 값입니다. 여기서는 매번 12바이트를 새로 뽑고 결과 앞에 붙입니다. label은 계좌와 필드를 구별하는 추가 인증 정보로, 복호화할 때도 같아야 합니다. reveal은 앞 12바이트와 나머지를 나눠 원문을 복원합니다.'],
+   [38,46,'두 필드만 암호문으로 저장','seal을 먼저 호출하므로 SQLite의 rrn과 num에는 바이너리 값인 BLOB이 들어갑니다. A:rrn과 A:num은 서로 다른 항목을 뜻합니다. 계좌 별칭과 잔액은 이 실습에서 암호화하지 않습니다. 실데이터를 보관할 필요가 없다면 처음부터 수집하지 않는 것이 우선입니다.'],
+   [51,57,'권한과 필요한 열 확인','?는 값이 들어갈 자리입니다. 계좌와 사용자 두 조건을 함께 확인합니다. balance, 는 한 칸짜리 조회 결과를 풀어서 받는 표현입니다. 주민번호는 어떤 조회에서도 읽지 않습니다. 계좌번호는 표시 또는 별도 암호화에 필요한 두 장면에서만 읽습니다.'],
+   [20,23,'계좌번호 끝 네 자리만 남기기','fullmatch로 값 전체가 예시 형식에 맞는지 검사합니다. 다르면 전부 숨깁니다. value[-4:]는 끝에서 네 글자를 가져옵니다. 별표를 붙인 새 문자열을 만들어도 DB의 암호문은 바뀌지 않습니다. 끝 네 자리 공개는 실습 정책일 뿐입니다.'],
+   [25,36,'탐지와 로그 보호 분리','rules는 필드 이름과 규칙을 연결한 표입니다. items()로 하나씩 꺼내 payload.get으로 값을 찾습니다. detect는 일치한 이름만 모읍니다. safe_event는 원문 전체를 생략하므로 탐지에 실패해도 본문이 로그에 남지 않습니다. F5 내부 구현을 재현한 코드는 아닙니다.'],
+   [58,67,'2만 원 이체','고정된 A와 B의 별칭으로 잔액만 변경합니다. 두 변경이 모두 한 행씩 처리돼야 확정됩니다. 하나라도 실패하면 with db를 빠져나갈 때 예외로 거래가 취소됩니다. 응답에는 A와 8만 원만 있습니다.'],
+   [68,80,'서버가 결정하는 공개 범위','masked는 DB 암호문을 풀고 가린 뒤 응답합니다. encrypted는 별도 용도로 다시 암호화하고 Base64로 텍스트에 담습니다. Base64 자체에는 비밀 보호 기능이 없습니다. fixture는 과다 노출을 설명하는 가상 값입니다. 반환값의 첫 항목은 응답, 둘째는 독립된 로그입니다.'],
+   [82,96,'직접 확인하는 테스트','for는 다섯 장면을 반복합니다. assert는 결과가 기대와 맞지 않으면 실행을 중단합니다. 암호문을 다시 풀 수 있는지, 잘 모르는 형식을 가리는지도 확인합니다.']
+  ];
+  lessons.forEach(([a,b,title,note],i)=>{const el=document.createElement('details');el.open=!i;el.innerHTML='<summary>'+(i+1)+'. '+title+' · '+a+'–'+b+'행</summary><pre></pre><p>'+note+'</p>';el.querySelector('pre').textContent=snippet(a,b);q('[data-sections]').append(el)});return;
+ }
+ if(chapter==='rules'){
+  const rows=[
+   ['주민번호 형식','rrn','000000-0000000','유효하지 않은 가상 값도 숫자 모양만 맞으면 후보가 됩니다.'],
+   ['계좌번호','account_no','000-00-0001234','필드명과 예시 계좌 형식이 모두 일치합니다.'],
+   ['주문번호 오탐','order_id','000-00-0001234','값만 보면 계좌로 잘못 분류할 수 있습니다. 실제 의미는 업무 데이터 사전에서 확인합니다.'],
+   ['다른 필드명','acctNo','000-00-0001234','값은 일치해도 등록한 키가 달라 놓칠 수 있습니다. 별칭을 확인하세요.'],
+   ['구분 기호 없음','account_no','000000001234','하이픈이 없는 형식입니다. 허용 형식을 추가하기 전 정상 데이터와 오탐을 같이 비교합니다.'],
+   ['일부 마스킹','account_no','***-**-***1234','필드명은 보이지만 원문 전체 형식은 일치하지 않습니다.'],
+   ['필드 암호화','account_no',samples[3][0].account_no,'계좌라는 이름은 보입니다. 복호화하지 않으면 암호문에서 원래 번호 형식은 찾을 수 없습니다.']
+  ];
+  picks('[data-examples]',rows.map(r=>r[0]),i=>{
+   const [,k,v,note]=rows[i],rules={rrn:/^[0-9]{6}-[0-9]{7}$/,account_no:/^[0-9]{3}-[0-9]{2}-[0-9]{7}$/};
+   const hit=Object.keys(rules).find(t=>rules[t].test(v));
+   q('[data-input]').textContent=JSON.stringify({[k]:v},null,2);
+   q('[data-info]').textContent='필드명 '+k+' · 값 길이 '+v.length+'자';
+   q('[data-key]').textContent='① 키만 검사 · '+(rules[k]?k+' 후보':'등록된 이름 없음');
+   q('[data-value]').textContent='② 값만 검사 · '+(hit?hit+' 형식 일치':'형식 불일치');
+   q('[data-both]').textContent='③ 키와 값 모두 검사 · '+(hit===k?'탐지 후보':'일치 없음');
+   q('[data-rule-note]').textContent=note;
+  });return;
+ }
+ const roles=[['은행 앱','사용자 화면','user'],['TLS ①','앱 ⇄ XC','lock'],['XC · API 보안','복호화 후 검사','shield'],['TLS ②','XC ⇄ 서버','lock'],['은행 서버','응답 필드 선택','code'],['계좌 DB','번호 암호화 저장','server']];
+ const names=['원문 노출 · 로그만 보호','서버에서 마스킹','정상 계좌조회','필드 암호화','2만 원 이체'];
+ const lessons=[
+ '로그에서 본문을 생략해도 앱은 원래 응답을 받습니다. 정상 조회에 필요 없는 두 필드는 서버에서 제외해야 합니다.',
+ '서버가 먼저 계좌번호를 가렸습니다. API Security와 앱 모두 별표와 끝 네 자리만 봅니다. 주민번호는 보내지 않습니다.',
+ '필요한 별칭 A와 잔액만 반환합니다. 주민번호와 계좌번호 원문을 DB에서 읽을 필요가 없습니다.',
+ 'TLS를 풀어도 JSON 안의 계좌번호는 별도 암호문입니다. 실습은 키를 앱에 전달하지 않으므로 앱도 암호문만 받습니다.',
+ '계좌 별칭으로 거래를 처리합니다. 받는 계좌의 잔액과 두 고객의 번호는 응답에서 제외합니다.'
+ ];
+ const map=q('.al-map'),dot=q('[data-dot]'),play=q('[data-play]'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ let timer,playing,steps,pos,track,mode,response,event;
+ const nodes=roles.map(([name,job,img],i)=>{
+  const b=document.createElement('button');b.innerHTML=icon(img)+'<b>'+name+'</b><small>'+job+'</small><em></em>';
+  b.onclick=()=>{const next=steps.findIndex((s,j)=>j>pos&&s.at===i);jump(next<0?steps.findIndex(s=>s.at===i):next)};
+  q('.al-row').append(b);return b;
+ });
+ function setup(i){
+  mode=i;steps=[];
+  const transfer=i===4,need=i===1||i===3;
+  const url=transfer?'POST /accounts/A/transfers':'GET /accounts/A',body=transfer?'{"to":"B","amount":20000}':'요청 본문 없음';
+  response=JSON.stringify(samples[i][0],null,2);event=JSON.stringify(samples[i][1],null,2);
+  q('[data-url]').textContent=url;q('[data-context]').textContent=body;
+  q('[data-title]').textContent=names[i];q('[data-lesson]').textContent=lessons[i];
+  const add=(at,label,desc,detail,tone='req',view=0)=>steps.push({at,label,desc,detail,tone,view});
+  add(4,'사전 암호화','계좌 등록 시점입니다. 은행 서버가 가상 주민번호와 계좌번호를 서로 다른 nonce로 암호화합니다. 조회 때마다 다시 등록하지 않습니다.',[9,15]);
+  add(5,'암호문 저장','두 번호는 서버에서 이미 암호화된 상태로 DB에 저장됩니다. 지금부터 별도의 조회 또는 이체 요청이 시작됩니다.',[38,46]);
+  add(0,'요청 준비','u1이 계좌 별칭 A로 업무를 요청합니다. 번호 원문을 주소에 넣지 않습니다.',url+'\n'+body);
+  add(1,'요청 암호화','앱에서 TLS ①로 요청을 암호화합니다. 전송 중인 본문을 이 구간의 수동 관찰자는 읽을 수 없습니다.','앱 → XC  ·  암호화된 TLS 레코드');
+  add(2,'① 복호화','XC가 TLS ①을 종료하고 HTTP 요청을 읽습니다. 이 요청에는 두 번호가 없습니다.',url+'\n'+body);
+  add(3,'요청 재암호화','XC가 은행 서버에 별도의 TLS ② 연결로 요청을 보냅니다.','XC → 은행 서버  ·  암호화된 TLS 레코드');
+  add(4,'② 복호화','서버가 TLS ②에서 요청을 복호화합니다. 실습은 검증된 u1과 A를 조건으로 필요한 열만 읽습니다.',[51,57]);
+  add(5,'저장 상태','계좌 생성 시 은행 서버가 두 번호를 각각 암호화해 저장했습니다. 지금은 저장된 데이터를 읽는 시점입니다.',[38,46]);
+  add(5,transfer?'거래 처리':'조회 결과',transfer?'A에서 B로 2만 원을 이체합니다. 번호 원문은 읽지 않습니다.':need?'잔액과 암호화된 계좌번호만 서버로 반환합니다. 주민번호는 읽지 않습니다.':'잔액만 반환합니다. 두 번호 모두 조회하지 않습니다.',transfer?[58,67]:[51,57],'res');
+  if(need)add(4,'필드 복호화','은행 서버가 계좌번호 암호문을 키로 복호화합니다. 서버 메모리에서만 원문을 처리합니다.',[17,18],'res');
+  add(4,['가상 노출','끝 4자리','최소 응답','필드 재암호화','잔액 반환'][i],i===0?'노출 상황을 재현하려고 테스트용 JSON에 가상 번호 두 개를 넣습니다. 실제 고객 DB에서 가져온 값은 없습니다.':lessons[i],[[75,77],[68,71],[78,79],[72,74],[67,67]][i],i===0?'warn':'res');
+  add(3,'응답 암호화','서버가 응답 본문을 TLS ②로 암호화해 XC에 보냅니다.','은행 서버 → XC  ·  암호화된 TLS 레코드','res');
+  add(2,'② 복호화','XC가 응답을 복호화하면 서버가 구성한 본문이 보입니다. 필드 단위로 따로 암호화한 값은 그대로입니다.',response,'res',1);
+  add(2,i===0?'두 필드 탐지':'원문 형식 없음',i===0?'실습의 키와 값 규칙에서 rrn과 account_no가 모두 일치합니다. 관찰만 하며 차단하지 않습니다.':'등록한 두 번호의 전체 형식과 일치하는 값이 없습니다. 다른 민감정보까지 안전하다는 뜻은 아닙니다.',[25,32],i===0?'warn':'res',1);
+  add(2,'로그 분리','실습 로그에는 탐지한 필드명만 기록하고 본문은 생략합니다. 고객에게 전달하는 응답은 바꾸지 않습니다.',[34,36],'res',2);
+  add(1,'응답 재암호화','XC가 기존 TLS ① 연결로 응답을 암호화해 보냅니다. 로그 사본은 앱으로 보내지 않습니다.','XC → 앱  ·  암호화된 TLS 레코드','res',2);
+  add(0,'① 복호화',i===0?'앱은 두 번호를 원문으로 받았습니다. 로그 보호만으로 이 노출을 막을 수 없습니다.':lessons[i],response,i===0?'warn':'res',3);
+  track=steps.map((s,n)=>{const b=document.createElement('button');b.textContent=(n+1)+' '+s.label;b.onclick=()=>jump(n);return b});
+  q('.al-track').replaceChildren(...track);pos=0;playing=!reduced.matches;paint();
+ }
+ function point(k){
+  const r=nodes[k].getBoundingClientRect(),m=map.getBoundingClientRect();
+  return 'translate('+(r.left-m.left+r.width/2-6)+'px,'+(r.top-m.top+r.height-12)+'px)';
+ }
+ function paint(old){
+  clearTimeout(timer);
+  const s=steps[pos],end=pos===steps.length-1,speed=Number(q('select').value);
+  if(end)playing=false;
+  root.dataset.phase=s.tone;
+  nodes.forEach((b,k)=>{
+   const visited=steps.slice(0,pos+1).filter(t=>t.at===k);
+   b.setAttribute('aria-current',String(k===s.at));
+   b.querySelector('em').textContent=visited.at(-1)?.label||'대기';
+  });
+  track.forEach((b,j)=>b.setAttribute('aria-current',String(j===pos)));
+  q('[data-progress]').textContent=(pos+1)+' / '+steps.length;
+  q('[data-stage]').textContent=roles[s.at][0]+' · '+s.label;
+  q('[data-desc]').textContent=s.desc;
+  q('[data-inspect]').textContent=s.view?response:'응답 검사 전';
+  q('[data-event]').textContent=s.view>=2?event:'로그 생성 전';
+  q('[data-app]').textContent=end?response:'응답 수신 전';
+  q('[data-app]').dataset.exposed=String(end&&mode===0);
+  const py=Array.isArray(s.detail);
+  q('[data-file]').textContent=py?'bank_privacy.py · '+s.detail.join('–')+'행':'현재 위치의 데이터 · 개념 예시';
+  q('[data-detail]').textContent=py?snippet(...s.detail):s.detail;
+  q('[data-note]').textContent=py?'Python 실습 탭에서 전체 파일과 줄별 설명을 볼 수 있습니다.':'TLS는 이동 중인 데이터를 보호합니다. 저장된 값과 응답 필드는 각 단계에서 별도로 보호합니다.';
+  play.textContent=end?'다시 재생':playing?'일시정지':'재생';
+  q('[data-prev]').disabled=!pos;q('[data-next]').disabled=end;
+  dot.getAnimations().forEach(a=>a.cancel());dot.style.transform=point(s.at);
+  if(old!=null&&Math.abs(steps[old].at-s.at)<=1&&!reduced.matches&&Math.abs(pos-old)===1)dot.animate([{transform:point(steps[old].at)},{transform:point(s.at)}],{duration:700/speed,easing:'ease-in-out'});
+  if(playing)timer=setTimeout(()=>{if(root.isConnected){pos++;paint(pos-1)}},(s.tone==='warn'?3800:2350)/speed);
+ }
+ function jump(n){const old=pos;playing=false;pos=n;paint(old)}
+ q('[data-start]').onclick=()=>jump(0);q('[data-end]').onclick=()=>jump(steps.length-1);
+ q('[data-prev]').onclick=()=>jump(pos-1);q('[data-next]').onclick=()=>jump(pos+1);
+ play.onclick=()=>{if(pos===steps.length-1)pos=0;playing=!playing;paint()};
+ q('select').onchange=()=>paint();
+ picks('[data-modes]',names,setup,/^[0-4]$/.test(choice)?Number(choice):0);
+ const observer=new ResizeObserver(()=>{if(!root.isConnected)return observer.disconnect();dot.style.transform=point(steps[pos].at)});
  observer.observe(map);
 }
 function bankLesson(root,chapter){
@@ -9729,6 +9863,7 @@ const hubGroups=[
  ['openapi-guide','OpenAPI Specification 실무 완전정복','계좌조회 · 이체 YAML 작성과 검증','code','oas-nav','openapi-guide-template'],
  ['api-layers','API Gateway vs WAF vs API Security','인터넷뱅킹 요청 경로와 차단 위치','shield','layers-nav','api-layers-template'],
  ['bank-access','API 비즈니스 로직과 권한 설계','계좌 소유권 · 이체 권한 · SQL 실습','lock','access-nav','bank-access-template'],
+ ['bank-privacy','API 개인정보 탐지·암호화·마스킹','주민번호 · 계좌번호 · F5 탐지와 로그 보호','lock','privacy-nav','bank-privacy-template'],
  ['api-auth','API 인증과 인가','API Key · JWT · OAuth 2.0 · mTLS','lock','auth-nav','api-auth-template'],
  ['owasp','OWASP API Top 10','주요 위협과 방어 방법','shield','ow-nav','owasp-template'],
  ['api-ops','API 운영 가이드','Local Edition 자산 관리와 명세 갱신','file','ops-nav','ops-template'],
@@ -9773,7 +9908,7 @@ const hubDocs=[],hubNav=$('hubNav'),hubSmall=matchMedia('(max-width:1090px)');
 function hubGroup([id,label,cols]){
  return `<div class="hubGroup"><button type="button" aria-expanded="false" aria-controls="panel-${id}" id="open-${id}"><span class="hubLabel">${label}</span>${id==='comparisons'?'<span class="badge" id="compare-count" hidden></span>':''}${icon('down')}</button><div hidden class="hubPanel" id="panel-${id}" style="--cols:${cols.length}">${cols.map(([name,links])=>`<div><strong>${name}</strong>${links.map(([url,title,desc,img,cls='',tpl])=>{
  const out=url.startsWith('https:'),href=out?url:'#'+url;
- const badge=comparisonTags(url)||['bank-access','api-layers','openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages'].includes(url)?'NEW':url==='api-compare'?'UPDATE':'';
+ const badge=comparisonTags(url)||['bank-privacy','bank-access','api-layers','openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages'].includes(url)?'NEW':url==='api-compare'?'UPDATE':'';
  const chapters=url==='xc-guide'?XcGuide.chapters():tpl?Array.from($(tpl).content.querySelectorAll('[data-chapter]'),(node,i)=>({
  href:href+(i?'/'+node.dataset.chapter:''),title:node.dataset.label,body:norm(node.innerText||node.textContent)
  })):[];
@@ -9934,7 +10069,7 @@ function route(){
  const aiPage=path==='ai-overview'||path==='ai-delivery';
  const designRoute=path==='ai-overview'&&params==='guide';
  const aiList=path==='explore'&&params==='ai';
- page=designRoute?'ai-overview/guide':aiPage?path:['bank-access','api-layers','openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages','cases','saved','compare','hardware','re-ce','owasp','api-ops','api-intro','api-compare',...comparisonRoutes.keys()].includes(path)?path:'explore';
+ page=designRoute?'ai-overview/guide':aiPage?path:['bank-privacy','bank-access','api-layers','openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages','cases','saved','compare','hardware','re-ce','owasp','api-ops','api-intro','api-compare',...comparisonRoutes.keys()].includes(path)?path:'explore';
  if(page==='compare'&&params&&!closing){
    chosen=validIds(params.split(',')).slice(0,3);write('compare',chosen);
  }
@@ -9953,7 +10088,7 @@ function route(){
  }else if(page==='ai-overview'){
    if(!closing)expandAI(true);
    highlightAI(/^[1-4]$/.test(params)?params:'');
- }else if(page==='bank-access'||page==='api-layers'||page==='openapi-guide'||page==='bank-api'||page==='discovery-ops'||page==='api-auth'||page==='f5os'){fieldReader(page,params,scenario)
+ }else if(page==='bank-privacy'||page==='bank-access'||page==='api-layers'||page==='openapi-guide'||page==='bank-api'||page==='discovery-ops'||page==='api-auth'||page==='f5os'){fieldReader(page,params,scenario)
  }else if(page==='xc-guide'){XcGuide.render(params,scenario)
  }else if(comparisonRoutes.has(page)){comparisonRoutes.get(page).render(page,params,scenario)
  }else if(page==='ssl-lab')sslLab();else if(page==='traffic')trafficLab(params==='lab'?sslContext?.params:params);else if(page==='cert'||page==='tmsh')engineeringTool(page);else if(page==='xc-packages')xcPackages();else if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else if(page==='api-intro'||page==='api-compare')edgeGuide(params,scenario,false,false,page);else if(page==='api-ops')edgeGuide(params,scenario,false,true);else if(page==='owasp')edgeGuide(params,scenario,true);else if(page==='re-ce')edgeGuide(params,scenario);else compare();
