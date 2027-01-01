@@ -3456,6 +3456,42 @@ body:has(#traffic-lab.tl-full){overflow:hidden}
 @container (max-width:760px){.nc-dns .dt-map{height:490px}}
 @media print{.dt-map{break-inside:avoid}.dt-node{outline:none}.dt-map *{print-color-adjust:exact}}
 
+.nc-modes [data-net-mode=failover]{background:#126458;color:white;font-weight:750}
+.nc-modes [data-net-mode=failover][aria-pressed=true]{background:#103853;color:white}
+.nc-modes [data-net-mode=failover][hidden]{display:none}
+.hc-progress,.hc-key{display:flex;align-items:center;margin:9px 0;gap:5px}
+.hc-progress button{flex:1;background:#eaf1f8;border-radius:5px;padding:7px 2px;color:#24486c;font-size:14px;font-weight:680;line-height:1.4}
+.hc-progress button[aria-pressed=true]{background:#153d61;color:white}
+.hc-key{flex-wrap:wrap;gap:4px 18px;font-size:13px}
+.hc-key b:before{content:'● ';font-size:12px}
+.hc-key b{color:#6549b5}.hc-key b:nth-child(2){color:#995304}.hc-key b:nth-child(3){color:#1169b1}.hc-key b:last-child{color:#007763}
+.hc-map{height:338px;isolation:isolate;background:#f5f8fc}
+.hc-band{position:absolute;inset:1% 1% auto 37%;height:36%;padding:4px 12px;background:#e6effb;border-radius:12px;color:#285584;font-weight:700;font-size:13px}
+.hc-dr{top:41%;color:#006a60;background:#ddf4ef}
+.hc-xc .hc-band{left:68%;text-align:center}
+.hc-node{position:absolute;z-index:2;transform:translate(-50%,-50%);width:25%;min-height:65px;padding:6px 3px;display:flex;align-items:center;justify-content:center;gap:8px;color:#143f6b;background:white;border:1px solid #aac3dd;border-radius:9px;font-size:clamp(13px,1.34cqw,16px);line-height:1.4;text-align:center;overflow-wrap:anywhere}
+.hc-node .nc-draw{width:30px}
+.hc-node small{display:block;font-size:.9em}
+.hc-node:is([data-df=dns],[data-df=probe]){background:#143b5b;color:white}
+.hc-node.is-ok{color:#006d53;background:#f1fff7;border-color:#17a287}
+.hc-node.is-bad{color:#a51334;background:#fff0f2;border-color:#cb334a}
+.hc-result{position:absolute;bottom:2%;left:39%;color:#234865;font-size:14px;line-height:1.3}
+.hc-info{font-size:14px;color:#3c586d;line-height:1.55}
+.hc-demo .df-play .df-stage{min-height:44px}
+@container(max-width:760px){
+ .hc-demo .hc-map{height:416px}
+ .hc-node{gap:2px;font-size:12px;padding:4px 2px;width:27%;min-height:72px;word-break:keep-all;letter-spacing:-.03em}
+ .hc-node small{font-size:11px;word-break:normal}
+ .hc-node .nc-draw{display:none}
+ .hc-band{font-size:11px;padding:5px 2px;text-align:center}
+ .hc-result{font-size:12px;bottom:1%;left:33%}
+ .hc-progress button{font-size:12px;min-height:46px;word-break:keep-all}
+ .hc-key{font-size:11px;gap:4px 10px}
+}
+@media(max-width:800px){.nc-modes [data-net-mode=failover]{grid-column:1/-1}}
+@media print{.hc-progress{display:none}.hc-map{break-inside:avoid}}
+.nc-modes button[data-net-mode=failover]:hover{background:#095449;color:white}
+
 /* F5 XC. The topology stays in the document in both screen and print layouts. */
 .xcg{--mist:#f3f7fb;--line2:#cfdeeb;--act:#125d9c;--panel:clamp(18px,2vw,29px)}
 .xcg .xg-tabs{height:auto;display:flex;gap:clamp(22px,3vw,45px);border-bottom:1px solid #cedbe7;margin:4px 0 22px}

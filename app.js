@@ -6311,6 +6311,8 @@ const SecurityCompare = (() => {
 // Decision examples for the Solution Hub. All scenarios are illustrative and run locally.
 const NetworkCompare=(()=>{
  const sources={
+  iq:'https://techdocs.f5.com/en-us/bigip-16-0-0/big-ip-dns-implementations/integrating-big-ip-dns-into-a-network-with-big-ip-ltm-systems.html',
+  probe:'https://docs.f5.com/distributed-cloud/reference/dns-hc-failure-reference/',
   gtm:'https://techdocs.f5.com/en-us/bigip-15-0-0/big-ip-dns-load-balancing/global-server-load-balancing.html',
   service:'https://www.f5.com/products/distributed-cloud-services/dns-load-balancer',
   "portal": "https://techdocs.f5.com/en-us/bigip-17-1-0/big-ip-access-policy-manager-portal-access/overview-of-portal-access.html",
@@ -6456,7 +6458,7 @@ const NetworkCompare=(()=>{
    ['TTL과 전환 시간','TTL은 DNS 응답을 캐시에 보관할 수 있는 시간입니다. 장애 판정 시간과 클라이언트의 재조회 시점도 확인하세요. 이미 연결된 세션은 DNS가 이전하지 않습니다.'],
    ['Kubernetes 환경','컨테이너 환경에서 DNS를 직접 운영한다면 BIG-IP Next DNS CNF도 검토할 수 있습니다. 사용 중인 플랫폼과 버전의 지원 기능을 확인합니다.']],
   links:[['product/dns','BIG-IP DNS(구 GTM)'],['product/xc-dns','XC DNS'],['product/xc-dns-lb','XC DNS LB(GSLB)'],['xc-packages','XC 패키지 비교']],
-  refs:[['dnsprod','DNS 제품군'],['big','Wide IP와 기존 DNS'],['auth','주·보조 DNS'],['zone','영역 설정'],['gslb','DNS LB 설정'],['ttl','풀의 TTL'],['gtm','GTM 분산 방식'],['service','XC GSLB'],['adv','HTTP LB']]
+  refs:[['iq','iQuery와 big3d'],['probe','XC 검사 실패 원인'],['dnsprod','DNS 제품군'],['big','Wide IP와 기존 DNS'],['auth','주·보조 DNS'],['zone','영역 설정'],['gslb','DNS LB 설정'],['ttl','풀의 TTL'],['gtm','GTM 분산 방식'],['service','XC GSLB'],['adv','HTTP LB']]
  };
  // Line drawings share a 48-unit grid. Text stays in HTML for zoom, printing and narrow screens.
  const art={
@@ -6614,12 +6616,113 @@ const NetworkCompare=(()=>{
   return steps.map(s=>`<polyline points="${points(route(s.from,s.to))}" stroke="${s.color}" fill="none" stroke-linejoin="round"/>`).join('')+
    '<defs><marker id="dt-end" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="#147674"/></marker></defs><g class="dt-guides">'+guides.join('')+'</g>';
  }
+ function healthScene(c){
+  const big=c.id==='bigip';
+  const box=(k,art,label,sub,x,y)=>`<div class="hc-node" data-df="${k}" style="left:${x}%;top:${y}%">${drawing(art)}<div><b>${label}</b><small>${sub}</small></div></div>`;
+  const kind=big?'LTM · big3d':'공인 VIP';
+  const row=(key,city,y,ip)=>box(key,'appliance',city+' '+kind,big?'VS · 정상':ip,big?51:84,y)+(big?box(key+'App','server',city+' 웹 서버 풀','정상',84,y):'');
+  const detail=big?'각 LTM이 서버 풀을 검사합니다. BIG-IP DNS는 iQuery로 가상 서버(VS) 상태를 받습니다.':'XC 외부 검사 지점이 두 공인 VIP에 HTTPS 요청을 보냅니다. 응답 본문에 READY가 있어야 정상입니다.';
+  return {
+   title:big?'BIG-IP DNS · iQuery 상태 수집':'XC DNS LB · 외부 VIP 검사',
+   diagram:`<div class="nc-dns hc-demo"><p class="dt-hint">${detail}</p>
+    <div class="hc-progress">${['정상 확인','서울 장애','부산 선택','캐시 만료','부산 접속'].map((v,i)=>`<button data-phase="${i}">${i+1} ${v}</button>`).join('')}</div>
+    <div class="hc-key"><b>${big?'iQuery · TCP 4353':'검사 결과'}</b><b>${big?'LTM → 서버 모니터':'HTTPS · 443 /health'}</b><b>DNS 질의·응답</b><b>사용자 HTTPS</b></div>
+    <div class="df-map dt-map hc-map ${big?'hc-big':'hc-xc'}" data-layout="${c.id}">
+     <svg class="df-lines" aria-hidden="true"></svg>
+     <div class="hc-band">서울 IDC · ${big?'주 센터':'우선순위 10'}</div><div class="hc-band hc-dr">부산 IDC · ${big?'대체 센터':'우선순위 20'}</div>
+     ${box('dns',big?'appliance':'cloud',big?'BIG-IP DNS':'XC DNS LB',big?'gtmd · Wide IP':'Priority Pool',15,22)}
+     ${big?'':box('probe','globe','XC 외부 검사','GET /health',48,40)}
+     ${row('seoul','서울',22,'192.0.2.10')}${row('busan','부산',62,'198.51.100.20')}
+     ${box('resolver','cache','재귀 DNS','서울 캐시',15,56)}${box('user','laptop','사용자','www.example.com',15,86)}
+     <strong class="hc-result"></strong>
+    </div>
+    ${flowControls()}
+    <div class="hc-info">${big?'서울 LTM이 서버 풀 전체 장애로 VS를 Down 처리하는 예시입니다. iQuery 연결은 유지되며, 상태 수집용 연결과 사용자 VIP 접속은 별개입니다.':'서울 VIP가 503을 반환하고 정상 문자열이 사라지는 예시입니다. 방화벽에서 검사 출발지를 허용하고 Host와 SNI를 서비스 이름에 맞춥니다.'}</div></div>`,
+   result:'전환 조건',summary:'서울을 응답 대상에서 제외해도 기존 캐시는 유지됩니다. TTL이 만료되어 다시 조회한 사용자의 새 연결부터 부산으로 향합니다. 기존 세션은 이전되지 않습니다.',
+   caption:'검사와 DNS 질의는 독립적으로 동작합니다. 병렬 검사는 순서대로 표시했습니다. TTL 60초와 장애 판정 시점은 설명용이며 실제 전환 시간은 검사 설정과 캐시에 따라 달라집니다.',
+   steps:c.steps
+  };
+ }
+ function healthSteps(c){
+  const big=c.id==='bigip',steps=[],status='#6549b5',check='#ad6109',dns='#1169b1',web='#007763',fail='#b52144';
+  const add=(phase,from,to,color,text,state=phase)=>steps.push({phase,from,to,color,text,state});
+  if(big){
+   add(0,'seoul','seoulApp',check,'서울 LTM의 모니터가 웹 서버 풀의 상태를 확인합니다.');
+   add(0,'seoul','dns',status,'서울 LTM의 big3d가 정상 VS 상태를 BIG-IP DNS의 gtmd에 전달합니다. iQuery · TCP 4353');
+   add(0,'busan','busanApp',check,'부산 LTM도 자체 모니터로 서버 풀을 검사합니다.');
+   add(0,'busan','dns',status,'부산 VS도 정상입니다. Wide IP는 서울을 우선하며 재귀 DNS에는 서울 주소가 저장되어 있습니다.');
+   add(1,'seoul','seoulApp',fail,'서울의 모든 풀 멤버가 모니터 실패 조건을 충족합니다. 서울 LTM 자체는 동작 중입니다.');
+   add(1,'seoulApp','seoul',fail,'사용 가능한 멤버가 없어 서울 VS가 Down으로 바뀝니다.',1.2);
+   add(1,'seoul','dns',status,'big3d가 iQuery로 서울 VS의 Down 상태를 전달합니다. iQuery 연결 장애와 구분하세요.',1.5);
+   add(2,'busan','dns',status,'정상인 부산 VS를 사용합니다. Wide IP 풀에서 서울을 제외하고 부산을 새 응답으로 선택합니다.');
+  }else{
+   for(const [key,name] of [['seoul','서울'],['busan','부산']]){
+    add(0,'probe',key,check,'XC 검사 지점이 '+name+' 공인 VIP의 443 포트로 HTTPS GET /health를 전송합니다.');
+    add(0,key,'probe',check,name+' VIP가 200과 READY를 반환해 정상으로 판정됩니다.');
+   }
+   add(0,'probe','dns',status,'두 VIP 모두 정상입니다. 우선순위 10인 서울을 먼저 사용하며 재귀 DNS에는 서울 주소가 남아 있습니다.');
+   add(1,'probe','seoul',check,'서울 서비스 장애 후 다음 주기에도 같은 VIP와 경로를 검사합니다.');
+   add(1,'seoul','probe',fail,'503 응답에 READY가 없습니다. 설정된 실패 판정 조건을 충족하는 시점까지의 검사를 요약했습니다.',1.2);
+   add(1,'probe','dns',status,'서울 VIP의 비정상 판정이 DNS LB에 반영됩니다. 기존 사용자 캐시는 바뀌지 않습니다.',1.5);
+   add(2,'probe','busan',check,'부산 VIP의 HTTPS 검사 결과를 확인합니다. 서울은 이미 선택 대상에서 제외됐습니다.',1.6);
+   add(2,'busan','probe',check,'부산은 200과 READY를 반환합니다.',1.6);
+   add(2,'probe','dns',status,'Priority Pool에서 정상인 부산(20)을 새 권한 응답으로 선택합니다.');
+  }
+  add(2,'resolver','user',dns,'장애 판정 시점에 서울 주소의 TTL이 40초 남은 예시입니다. 재귀 DNS는 아직 서울을 반환합니다.');
+  add(2,'user','seoul',fail,'서울 VIP 192.0.2.10으로 접속하면 서비스가 실패합니다. DNS 정책은 캐시를 강제로 갱신하지 않습니다.');
+  add(3,'user','resolver',dns,'남은 40초 경과를 생략합니다. TTL 만료 후 사용자가 다시 www.example.com을 조회합니다.');
+  add(3,'resolver','dns',dns,'재귀 DNS가 권한 DNS에 A 레코드를 다시 질의합니다.');
+  add(3,'dns','resolver',dns,'권한 DNS가 부산 VIP 198.51.100.20을 반환합니다. 재귀 DNS가 새 응답을 저장합니다.',3.5);
+  add(3,'resolver','user',dns,'사용자가 부산 주소를 받습니다. 브라우저의 서비스 이름은 그대로입니다.',3.5);
+  add(4,'user','busan',web,'사용자가 부산 LTM VIP 198.51.100.20에 새 HTTPS 연결을 맺습니다.');
+  add(4,'busan','user',web,'부산에서 서비스 응답이 돌아옵니다. 실제 웹 트래픽은 권한 DNS를 경유하지 않습니다.');
+  return steps;
+ }
+ function healthPaths(box,nodes,steps,big){
+  const w=box.clientWidth;
+  function route(a,b){
+   if(b==='user'||b==='probe'&&a!=='dns'||b==='dns'&&a!=='user'||a.endsWith('App'))return route(b,a).reverse();
+   const pt=k=>[nodes[k].offsetLeft,nodes[k].offsetTop];
+   const [x,y]=pt(a),[u,v]=pt(b);
+   const p=[[x,y]];
+   if(a==='user'&&b==='busan')p.push([u,y]);
+   else if(a==='user'&&b==='seoul')p.push([w*(big?.347:.665),y],[w*(big?.347:.665),v]);
+   else if(a==='dns'&&b==='busan')p.push([w*.32,y],[w*.32,v]);
+   else if(a==='dns'&&b==='probe')p.push([w*.315,y],[w*.315,v]);
+   else if(a==='probe')p.push([w*.645,y],[w*.645,v]);
+   p.push([u,v]);
+   function trim(o,t,k){
+    const i=o[0]===t[0]?1:0;
+    o[i]+=Math.sign(t[i]-o[i])*(i?nodes[k].offsetHeight:nodes[k].offsetWidth)/2;
+   }
+   trim(p[0],p[1],a);trim(p.at(-1),p.at(-2),b);
+   return p.map(v=>v.join(','));
+  }
+  return steps.map(s=>`<polyline points="${route(s.from,s.to).join(" ")}" stroke="${s.color}" fill="none" stroke-linejoin="round"/>`).join('');
+ }
+ function healthPaint(box,nodes,s){
+  const big=!!nodes.seoulApp,n=s.state;
+  const set=(k,detail,bad=false,ok=false)=>{
+   nodes[k].querySelector('small').textContent=detail;
+   nodes[k].classList.toggle('is-bad',bad);
+   nodes[k].classList.toggle('is-ok',ok);
+  };
+  if(big)set('seoulApp',n>=1?'모두 Down':'정상',n>=1);
+  set('seoul',n>=1.2?(big?'VS Down':'503 · 오류'):n>=1?'검사 중':big?'VS Up':'192.0.2.10',n>=1.2);
+  set('busan',big?'VS Up':'198.51.100.20',false,n>=2);
+  set('dns',(big?'gtmd':'Pool')+' · '+(n>=2?'부산 선택':n>=1.5?'서울 제외':'서울 우선'));
+  set('resolver',n>=3.5?'부산 · 60초':n>=3?'TTL 만료':n>=1.5?'서울 · 40초':'서울 · 캐시',false,n>=3.5);
+  box.querySelector('.hc-result').textContent=n>=4?'부산 접속 · HTTPS':n>=3.5?'부산 VIP 응답':n>=3?'캐시 만료 · 재조회':n>=2?'권한 응답 부산 · 캐시 서울':n>=1.5?'서울 제외':n>=1?'서울 장애 감지':'서울 우선 · 부산 대기';
+  for(const b of box.parentElement.querySelectorAll('[data-phase]'))b.setAttribute('aria-pressed',String(Number(b.dataset.phase)===s.phase));
+ }
+ function flowControls(){return `<div class="df-play"><div class="df-stage" aria-live="polite"></div><div>${[['restart','↻','처음부터'],['prev','‹','이전 단계'],['play','▶ 재생','재생 또는 정지'],['next','›','다음 단계']].map(([k,v,t])=>`<button type="button" data-flow-btn="${k}" title="${t}" aria-label="${t}">${v}</button>`).join('')}</div></div>`;}
  function dnsFlow(root,c,mode){
   const box=root.querySelector('.df-map'),svg=box.querySelector('svg.df-lines'),nsFail=mode==='ns',cached=mode==='cached';
   const outage=cached||mode==='expired',dr=mode==='expired'&&c.dynamic,bad=outage&&!dr;
   const server=nsFail?'b':mode==='expired'&&c.id==='secondary'?'b':'a',target=dr?'busan':'seoul';
   const blue='#1267b3',purple='#7543ab',green='#007765',red='#b22340';
-  const steps=[];
+  const health=mode==='failover',steps=health?healthSteps(c):[];
+  if(!health){
   function add(from,to,color,text){steps.push({from,to,color,text})}
   add('user','resolver',blue,'사용자가 재귀 DNS에 www.example.com의 A 레코드를 질의합니다.');
   if(c.delegated){
@@ -6653,6 +6756,7 @@ const NetworkCompare=(()=>{
   add('resolver','user',purple,cached?'남은 TTL 40초 동안 기존 서울 주소를 반환합니다. 권한 NS로 재질의하지 않습니다.':'재귀 DNS가 '+(dr?'부산':'서울')+' 주소를 저장하고 사용자에게 응답합니다.');
   add('user',target,bad?red:green,bad?'사용자가 서울 VIP로 직접 접속을 시도하지만 연결에 실패합니다.':'사용자가 DNS 경로와 별개로 '+(dr?'부산':'서울')+' VIP에 HTTPS로 연결합니다.');
   if(!bad)add(target,'user',green,'선택된 센터에서 처리한 HTTPS 응답이 사용자에게 돌아옵니다.');
+  }
   const nodes=Object.fromEntries([...box.querySelectorAll('[data-df]')].map(n=>[n.dataset.df,n]));
   const btn=k=>root.querySelector('[data-flow-btn="'+k+'"]'),label=root.querySelector('.df-stage');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -6679,7 +6783,7 @@ const NetworkCompare=(()=>{
     };
     trim(p[0],p[1],s.from);trim(p.at(-1),p.at(-2),s.to);
     return `<polyline points="${p.map(([x,y])=>[x,y+off].join(',')).join(' ')}" stroke="${s.color}" fill="none" stroke-linejoin="round"/>`;
-   }).join(''):topologyPaths(box,nodes,c,mode,steps))+'<circle r="7" stroke="white" stroke-width="2"/>';
+   }).join(''):health?healthPaths(box,nodes,steps,c.id==='bigip'):topologyPaths(box,nodes,c,mode,steps))+'<circle r="7" stroke="white" stroke-width="2"/>';
    steps.forEach((s,i)=>{s.path=svg.children[i];s.length=s.path.getTotalLength()});
    paint();
   }
@@ -6694,13 +6798,15 @@ const NetworkCompare=(()=>{
   function paint(){
    const s=steps[current];
    if(!s.path)return;
+   if(health)healthPaint(box,nodes,s);
    for(const n of Object.values(nodes)){n.classList.remove('df-hit');n.style.setProperty('--route',s.color)}
    nodes[s.from].classList.add('df-hit');
    steps.forEach((t,i)=>{
-    t.path.style.opacity=i===current?'1':i<current?'.44':'.19';
+    t.path.style.opacity=i===current?'1':health?(t.phase===s.phase?'.23':'.07'):i<current?'.44':'.19';
     t.path.setAttribute('stroke-width',i===current?4:2);
     t.path.setAttribute('stroke-dasharray',i>current||t.color===red?'6 4':'none');
    });
+   if(health)svg.insertBefore(s.path,svg.lastElementChild);
    label.style.setProperty('--route',s.color);
    label.innerHTML=`<b>${current+1} / ${steps.length}</b><span>${s.text}</span>`;
    btn('play').textContent=playing?'일시정지':time>=2300?'↻ 다시 보기':'▶ 재생';
@@ -6722,6 +6828,7 @@ const NetworkCompare=(()=>{
    cancelAnimationFrame(frame);last=0;current=i;time=0;playing=run;paint();
    if(run)frame=requestAnimationFrame(tick);
   }
+  if(health)for(const b of root.querySelectorAll('[data-phase]'))b.onclick=()=>seek(steps.findIndex(s=>s.phase===Number(b.dataset.phase)),!reduce);
   btn('prev').onclick=()=>seek(current-1,false);
   btn('next').onclick=()=>seek(current+1,false);
   btn('restart').onclick=()=>seek(0,true);
@@ -6750,7 +6857,7 @@ const NetworkCompare=(()=>{
     ${card('seoul','appliance','서울 LTM'+(down?' × 장애':''),'192.0.2.10',down?'df-down':'df-vip')}
     ${card('busan','appliance','부산 LTM','198.51.100.20','df-vip')}
    </div>`:topology(c,mode)}
-   <div class="df-play"><div class="df-stage" aria-live="polite"></div><div>${[['restart','↻','처음부터'],['prev','‹','이전 단계'],['play','▶ 재생','재생 또는 정지'],['next','›','다음 단계']].map(([k,v,t])=>`<button type="button" data-flow-btn="${k}" title="${t}" aria-label="${t}">${v}</button>`).join('')}</div></div>`;
+   ${flowControls()}`;
  }
 
  function delegationView(host,option){
@@ -6917,7 +7024,8 @@ curl -I https://www.example.com/</pre>
    ['일관된 선택','Static Persist','Static-Persist · 동일성 판단과 장애 시 재선택 검증'],
    ['지역별 정책','Topology','GEO·ASN·IP Prefix 조건과 Pool 선택 규칙'],
    ['캐시','Pool TTL','RRSet TTL 사용 또는 풀별 TTL 지정'],
-   ['장비 간 연동','iQuery로 BIG-IP 상태 정보 교환','iQuery와 직접 대응하는 설정은 없음. 외부 상태 검사가 포착할 수 있는 장애 범위 확인'],
+   ['상태 수집 예시','LTM 모니터 → 풀·VS 상태 → big3d ↔ gtmd (iQuery TCP 4353)','XC 검사 지점 → 공인 VIP 443 → GET /health → READY 확인'],
+   ['장애 판단의 차이','내부 VS가 정상이어도 외부 방화벽 차단은 놓칠 수 있습니다. 별도 외부 모니터도 구성할 수 있습니다.','VIP까지의 경로, TLS, 응답 조건을 함께 검사합니다. 이 결과만으로 개별 서버 장애 원인을 구분할 수 없습니다.'],
    ['DNS 요청 수신','DNS Listener','F5가 운영하는 권한 NS 인프라']
   ])+table('XC DNS LB와 XC HTTP LB','DNS LB의 응답 주소가 기존 LTM VIP라면 사용자 HTTPS는 해당 LTM으로 갑니다. XC에서 웹 트래픽도 검사하려면 XC HTTP LB를 경유하도록 설계합니다.',
    ['비교 항목','XC DNS LB · GSLB','XC HTTP LB · 리버스 프록시'],[
@@ -6947,6 +7055,7 @@ curl -I https://www.example.com/</pre></div></div>`;
  }
 
  function dnsScene(c,mode){
+  if(c.dynamic&&mode==='failover')return healthScene(c);
   const down=mode==='cached'||mode==='expired',cached=mode==='cached';
   const answer=down&&c.dynamic,client=answer&&!cached,failed=down&&!client;
   const center=dr=>dr?'부산':'서울',ip=dr=>dr?'198.51.100.20':'192.0.2.10';
@@ -6996,6 +7105,8 @@ curl -I https://www.example.com/</pre></div></div>`;
   const g=directory.get(id);
   const scene=g===remote?remoteScene:g===xc?xcScene:dnsScene;
   let active=g.cases.find(c=>c.id===key)||g.cases[0],mode=g.modes.find(m=>m[0]===option)||g.modes[0];
+  const failover=['failover','장애 감지 → 부산 전환'];
+  if(g===dns&&active.dynamic&&option==='failover')mode=failover;
   const host=$('page');
   document.title=g.title+' | F5 Solution Hub';
   if(g===dns&&key==='delegate'){
@@ -7017,7 +7128,7 @@ curl -I https://www.example.com/</pre></div></div>`;
     </div>
     <div class="nc-body">
      <div class="nc-top"><h2></h2>
-      <div class="nc-modes" role="group" aria-label="${g.conditions}">${g.modes.map(([k,v])=>`<button type="button" data-net-mode="${k}">${v}</button>`).join('')}</div>
+      <div class="nc-modes" role="group" aria-label="${g.conditions}">${g.modes.map(([k,v])=>`<button type="button" data-net-mode="${k}">${v}</button>`).join('')}${g===dns?'<button type="button" data-net-mode="failover">장애 감지 → 부산 전환</button>':''}</div>
      </div>
      <div class="nc-scene"></div>
     </div>
@@ -7040,6 +7151,7 @@ curl -I https://www.example.com/</pre></div></div>`;
   if(g===dns)window.addEventListener('hashchange',()=>dispose?.(),{once:true});
   function show(){
    dispose?.();
+   if(g===dns)root.querySelector('[data-net-mode=failover]').hidden=!active.dynamic;
    const out=scene(active,mode[0]);
    for(const b of root.querySelectorAll('[data-net-case]'))b.setAttribute('aria-pressed',String(active.id===b.dataset.netCase));
    for(const b of root.querySelectorAll('[data-net-mode]'))b.setAttribute('aria-pressed',String(mode[0]===b.dataset.netMode));
@@ -7059,7 +7171,8 @@ curl -I https://www.example.com/</pre></div></div>`;
    const b=e.target.closest('[data-net-case],[data-net-mode]');
    if(!b)return;
    if(b.dataset.netCase)active=g.cases.find(c=>c.id===b.dataset.netCase);
-   else mode=g.modes.find(m=>m[0]===b.dataset.netMode);
+   else mode=b.dataset.netMode==='failover'?failover:g.modes.find(m=>m[0]===b.dataset.netMode);
+   if(g===dns&&!active.dynamic&&mode===failover)mode=g.modes.find(m=>m[0]==='expired');
    history.replaceState(null,'',`#${id}/${active.id}/${mode[0]}`);
    show();
   });
