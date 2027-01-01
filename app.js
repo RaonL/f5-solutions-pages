@@ -9949,6 +9949,113 @@ const XcGuide=(()=>{
 })();
 
 
+// The catalog remains the source for original guide titles and deep links.
+const academyStages=['API 기초','보안 설계','수집과 분석','테스트와 실습'];
+const academyShort=['API란?','서버와 DB 동작 원리','OpenAPI 명세 작성','Gateway · WAF · API 보안','비즈니스 로직과 권한','개인정보 보호와 마스킹','엔드포인트와 경로 정규화','MSA 수집과 가시성','트래픽 수집 방식 비교','Postman 테스트 자동화','OWASP API 보안 테스트'];
+const academyNo=n=>String(n).padStart(2,'0');
+const academyKey='academy-v1';
+let academyList=[],academyState={done:[],seen:{},last:''},academyLocal=true;
+function academyLoad(){
+ const data=read(academyKey,{});
+ const seen={};
+ for(const [key] of academyList){
+   const url=data?.seen?.[key];
+   if(typeof url==='string'&&url.length<180&&url.split('/')[0]===key&&/^[a-z0-9-]+(?:\/[a-z0-9_-]+){0,2}$/i.test(url))seen[key]=url;
+ }
+ academyState={seen,last:Object.hasOwn(seen,data?.last)?data.last:'',done:academyList.map(x=>x[0]).filter(k=>Array.isArray(data?.done)&&data.done.includes(k))};
+}
+function academySave(){
+ academyLocal=write(academyKey,academyState);
+ if(!academyLocal)notify('브라우저 저장이 제한되어 현재 탭에서만 진도가 유지됩니다.');
+}
+function academyMenu(){
+ const group=hubGroup(['academy','API!!',academyStages.map((s,i)=>['STEP 0'+(i+1)+'　'+s,academyList.slice(i*3,i*3+3)])]);
+ hubDocs.push({id:'academy',label:'API!!',url:'academy',href:'#academy',title:'API 학습 로드맵',desc:'API 아카데미 진도 관리 이어서 학습',chapters:[]});
+ return group;
+}
+function academyInit(){
+ academyLoad();
+ const toggle=$('open-academy'),panel=$('panel-academy');
+ toggle.parentElement.classList.add('ac-group');
+ toggle.querySelector('.hubLabel').remove();
+ toggle.setAttribute('aria-label','API!! 강의 목록');
+ toggle.insertAdjacentHTML('beforebegin','<a href="#academy" class="ac-brand"><span class="hubLabel">API!!</span></a>');
+ panel.querySelectorAll('a').forEach((a,i)=>{
+   a.title=academyList[i][1];
+   a.innerHTML='<span class="ac-num">'+academyNo(i)+'</span><b>'+academyShort[i]+'</b><span class="ac-tick"></span>';
+ });
+ panel.insertAdjacentHTML('afterbegin','<a class="ac-maplink" href="#academy"><b>학습 로드맵 →</b><span data-ac-count></span></a>');
+ academySync();
+ window.addEventListener('storage',event=>{
+   if(event.key!=='f5hub:'+academyKey)return;
+   academyLoad();academySync();
+   if(page==='academy')academyRoad();
+   else academyBars(false);
+ });
+}
+function academySync(){
+ const done=academyState.done;
+ $('panel-academy').querySelector('[data-ac-count]').textContent=done.length+' / '+academyList.length+'강 완료';
+ $('panel-academy').querySelectorAll('.ac-tick').forEach((el,i)=>{
+   const ok=done.includes(academyList[i][0]);
+   el.textContent=ok?'✓':'';
+   el.setAttribute('aria-label',ok?'완료':'');
+ });
+}
+function academyToggle(i){
+ const key=academyList[i][0],done=academyState.done;
+ if(done.includes(key))done.splice(done.indexOf(key),1);
+ else done.push(key);
+ academySave();academySync();
+ if(page==='academy'){
+   academyRoad();
+   $('academy-road').querySelector('[data-complete="'+i+'"]').focus({preventScroll:true});
+ }else academyBars(false);
+}
+function academyRoad(){
+ document.title='API!! 학습 로드맵 | F5 Solution Hub';
+ const {seen,done,last}=academyState;
+ const next=academyList.findIndex(([k])=>!done.includes(k));
+ const active=academyList.findIndex(([k])=>k===last&&!done.includes(k));
+ const pick=active>=0?active:next;
+ const total=academyList.length,percent=Math.round(done.length/total*100);
+ const key=academyList[pick]?.[0];
+ const intro=pick<0?'모든 강의를 완료했습니다':seen[key]?'이어서 학습하기':done.length?'다음 강의 시작':'첫 강의 시작';
+ $('page').innerHTML=`<div id="academy-road">
+ <div class="ac-head"><div><small>API!!　/　인터넷뱅킹 실습 과정</small><h1>API 학습 로드맵</h1><p>계좌조회와 이체로 서버 동작부터 보안 테스트까지 익혀 보세요.</p></div>
+ <div class="ac-stats"><div><b>전체 진도　${percent}%</b><span>${done.length} / ${total}강 완료</span></div><progress max="${total}" value="${done.length}" aria-label="강의 완료 수"></progress>
+ ${pick<0?'<strong>모든 강의를 완료했습니다. 아래에서 복습할 강의를 골라 보세요.</strong>':`<a data-resume href="#${seen[key]||key}">${intro}　·　${academyNo(pick)} ${academyShort[pick]} →</a>`}</div></div>
+ <p class="ac-help">강의 제목을 누르면 수업이 열립니다. 학습을 마치면 오른쪽 원을 눌러 완료하거나 취소하세요. ${academyLocal?'진도와 마지막 학습 탭은 이 브라우저에 저장됩니다.':'현재 탭에서만 진도가 유지됩니다.'}</p>
+ <div class="ac-grid">${academyStages.map((stage,t)=>{
+ const start=t*3,group=academyList.slice(start,start+3);
+ return `<section><h2><small>STEP 0${t+1}</small>${stage}<span>${group.filter(([k])=>done.includes(k)).length} / ${group.length}</span></h2>${group.map(([k,title,desc],j)=>{
+ const i=start+j,ok=done.includes(k);
+ return `<div class="ac-row ${ok?'finished':seen[k]?'started':''}"><a href="#${seen[k]||k}"><span class="ac-num">${academyNo(i)}</span><span><b>${title}</b><small>${desc}</small></span></a><button data-complete="${i}" aria-label="${academyNo(i)}강 완료" aria-pressed="${ok}"><span>${ok?'✓':''}</span>${ok?'완료':seen[k]?'학습 중':'미시작'}</button></div>`;
+ }).join('')}</section>`;
+ }).join('')}</div><div class="ac-extra"><b>함께 보는 기술 가이드</b><a href="#api-auth">API 인증과 인가</a><a href="#owasp">OWASP API Top 10</a><a href="#api-ops">API 운영 가이드</a><a href="#discovery-ops">Discovery 이후 운영</a></div></div>`;
+ $('academy-road').querySelectorAll('[data-complete]').forEach(b=>b.onclick=()=>academyToggle(Number(b.dataset.complete)));
+}
+function academyBars(visit=true){
+ const i=academyList.findIndex(([k])=>k===page);
+ const top=$('acTop'),bottom=$('acBottom');
+ top.hidden=bottom.hidden=i<0;
+ $('open-academy').parentElement.classList.toggle('ac-current',page==='academy'||i>=0);
+ if(i<0){top.replaceChildren();bottom.replaceChildren();return}
+ if(visit){
+   const path=location.hash.slice(1);
+   academyState.last=page;
+   academyState.seen[page]=path.length<180&&/^[a-z0-9-]+(?:\/[a-z0-9_-]+){0,2}$/i.test(path)&&path.split('/')[0]===page?path:page;
+   academySave();
+ }
+ const ok=academyState.done.includes(page);
+ const controls=`<a href="#academy">로드맵 · ${academyState.done.length}/${academyList.length}</a><span>${academyNo(i)}강　${academyStages[Math.floor(i/3)]}</span><button aria-pressed="${ok}" aria-label="${academyNo(i)}강 완료">${ok?'✓ 완료 취소':'○ 학습 완료'}</button>`;
+ const prev=academyList[i-1],next=academyList[i+1];
+ const links=(full)=>`${prev?`<a href="#${prev[0]}">← 이전${full?' · '+academyShort[i-1]:' 강의'}</a>`:''}${next?`<a href="#${next[0]}">다음${full?' · '+academyShort[i+1]:' 강의'} →</a>`:'<a href="#academy">전체 진도 →</a>'}`;
+ top.innerHTML=controls+links(false);
+ bottom.innerHTML=links(true);
+ top.querySelector('button').onclick=()=>{academyToggle(i);top.querySelector('button').focus({preventScroll:true})};
+}
+
 'use strict';
 const $ = id => document.getElementById(id);
 const all = selector => Array.from(document.querySelectorAll(selector));
@@ -10359,9 +10466,7 @@ const comparisonRoutes=new Map([SecurityCompare,NetworkCompare].flatMap(module=>
  module.links.map(([route])=>[route,module])
 ));
 const comparisonTags=route=>comparisonRoutes.get(route)?.tags(route)||'';
-const hubGroups=[
- ['guides','기술 가이드',[
- ['API 기초 및 운영',[
+academyList=[
  ['api-intro','API란?','요청과 응답으로 이해하는 API','code','intro-nav','api-intro-template'],
  ['bank-api','API 개발 구조와 서버 내부 동작 원리','인터넷뱅킹 조회 · 이체 · DB 실습','layers','bank-nav','bank-api-template'],
  ['openapi-guide','OpenAPI Specification 실무 완전정복','계좌조회 · 이체 YAML 작성과 검증','code','oas-nav','openapi-guide-template'],
@@ -10373,6 +10478,11 @@ const hubGroups=[
  ['bank-capture','API 트래픽 수집 방식별 기술 비교','인라인 · 미러링 · iRule · 에이전트 · 로그','layers','capture-nav','bank-capture-template'],
  ['bank-postman','API 테스트 자동화와 Postman','설치 · 조회 · 이체 · Collection 실행','code','pm-nav','bank-postman-template'],
  ['bank-security','API 보안 테스트 실습','OWASP API Top 10 · Postman 실습','shield','banksec-nav','bank-security-template'],
+];
+const hubGroups=[
+ ['guides','기술 가이드',[
+ ['API 보안 및 운영',[
+
  ['api-auth','API 인증과 인가','API Key · JWT · OAuth 2.0 · mTLS','lock','auth-nav','api-auth-template'],
  ['owasp','OWASP API Top 10','주요 위협과 방어 방법','shield','ow-nav','owasp-template'],
  ['api-ops','API 운영 가이드','Local Edition 자산 관리와 명세 갱신','file','ops-nav','ops-template'],
@@ -10425,7 +10535,8 @@ function hubGroup([id,label,cols]){
  return `<a class="${cls}" href="${href}" ${out?'target="_blank" rel="noopener"':''}>${icon(img)}<span><b>${title}${out?icon('outside'):''}${badge&&Date.now()<Date.UTC(2027,0,31)?'<em>'+badge+'</em>':''}</b><small>${desc}</small></span></a>`;
  }).join('')}</div>`).join('')}</div></div>`;
 }
-hubNav.innerHTML='<a data-page="explore" href="#explore"><span class="hubLabel">솔루션 탐색</span></a>'+hubGroup(hubGroups[0])+hubGroup(hubGroups[1])+'<a data-page="cases" href="#cases"><span class="hubLabel">도입 시나리오</span></a>'+hubGroup(hubGroups[2]);
+hubNav.innerHTML='<a data-page="explore" href="#explore"><span class="hubLabel">솔루션 탐색</span></a>'+academyMenu()+hubGroup(hubGroups[0])+hubGroup(hubGroups[1])+'<a data-page="cases" href="#cases"><span class="hubLabel">도입 시나리오</span></a>'+hubGroup(hubGroups[2]);
+academyInit();
 const hubStored=read('guides',[]);
 let hubSaved=Array.isArray(hubStored)?[...new Set(hubStored.filter(k=>hubDocs.some(d=>!d.out&&d.url===k)))]:[];
 let hubTimer,hubClicked;
@@ -10434,7 +10545,7 @@ function hubPanel(group){
  if(group!==hubClicked)hubClicked=null;
  for(const g of hubNav.querySelectorAll('.hubGroup')){
    const open=g===group;
-   g.firstElementChild.setAttribute('aria-expanded',String(open));
+   g.querySelector('button').setAttribute('aria-expanded',String(open));
    g.lastElementChild.hidden=!open;
  }
 }
@@ -10446,11 +10557,11 @@ $('hubToggle').onclick=()=>{
  else{hubNav.classList.add('shown');$('hubToggle').setAttribute('aria-expanded','true');hubNav.querySelector('a').focus({preventScroll:true})}
 };
 for(const g of hubNav.querySelectorAll('.hubGroup')){
- const button=g.firstElementChild;
+ const button=g.querySelector('button');
  g.onpointerenter=e=>{if(!hubSmall.matches&&e.pointerType==='mouse'){clearTimeout(hubTimer);hubTimer=setTimeout(()=>hubPanel(g),140)}};
  g.onpointerleave=()=>{if(!hubSmall.matches){clearTimeout(hubTimer);hubTimer=setTimeout(()=>hubPanel(null),260)}};
  button.onclick=e=>{const hide=!g.lastElementChild.hidden&&(hubClicked===g||hubSmall.matches||!e.detail);hubPanel(hide?null:g);hubClicked=hide?null:g};
- button.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();hubPanel(g);g.querySelector('a').focus()}};
+ button.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();hubPanel(g);g.lastElementChild.querySelector('a').focus()}};
 }
 hubNav.addEventListener('click',e=>{if(e.target.closest('a'))hubClose()});
 hubNav.addEventListener('focusout',e=>{if(e.relatedTarget&&!hubNav.contains(e.relatedTarget)&&e.relatedTarget!==$('hubToggle'))hubClose()});
@@ -10578,7 +10689,7 @@ function route(){
  const aiPage=path==='ai-overview'||path==='ai-delivery';
  const designRoute=path==='ai-overview'&&params==='guide';
  const aiList=path==='explore'&&params==='ai';
- page=designRoute?'ai-overview/guide':aiPage?path:['bank-security','bank-postman','bank-capture','bank-msa','bank-paths','bank-privacy','bank-access','api-layers','openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages','cases','saved','compare','hardware','re-ce','owasp','api-ops','api-intro','api-compare',...comparisonRoutes.keys()].includes(path)?path:'explore';
+ page=designRoute?'ai-overview/guide':aiPage?path:['academy','bank-security','bank-postman','bank-capture','bank-msa','bank-paths','bank-privacy','bank-access','api-layers','openapi-guide','bank-api','discovery-ops','api-auth','f5os','xc-guide','ssl-lab','traffic','cert','tmsh','xc-packages','cases','saved','compare','hardware','re-ce','owasp','api-ops','api-intro','api-compare',...comparisonRoutes.keys()].includes(path)?path:'explore';
  if(page==='compare'&&params&&!closing){
    chosen=validIds(params.split(',')).slice(0,3);write('compare',chosen);
  }
@@ -10597,12 +10708,14 @@ function route(){
  }else if(page==='ai-overview'){
    if(!closing)expandAI(true);
    highlightAI(/^[1-4]$/.test(params)?params:'');
+ }else if(page==='academy'){academyRoad()
  }else if(page==='bank-security'||page==='bank-postman'||page==='bank-capture'||page==='bank-msa'||page==='bank-paths'||page==='bank-privacy'||page==='bank-access'||page==='api-layers'||page==='openapi-guide'||page==='bank-api'||page==='discovery-ops'||page==='api-auth'||page==='f5os'){fieldReader(page,params,scenario)
  }else if(page==='xc-guide'){XcGuide.render(params,scenario)
  }else if(comparisonRoutes.has(page)){comparisonRoutes.get(page).render(page,params,scenario)
  }else if(page==='ssl-lab')sslLab();else if(page==='traffic')trafficLab(params==='lab'?sslContext?.params:params);else if(page==='cert'||page==='tmsh')engineeringTool(page);else if(page==='xc-packages')xcPackages();else if(browsing)catalog();else if(page==='cases')cases();else if(page==='hardware')equipment(params,scenario);else if(page==='api-intro'||page==='api-compare')edgeGuide(params,scenario,false,false,page);else if(page==='api-ops')edgeGuide(params,scenario,false,true);else if(page==='owasp')edgeGuide(params,scenario,true);else if(page==='re-ce')edgeGuide(params,scenario);else compare();
  updateCounts();
  hubTrail();
+ academyBars();
  if(!closing){
    if(aiList){
      jump();
