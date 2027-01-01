@@ -3407,6 +3407,55 @@ body:has(#traffic-lab.tl-full){overflow:hidden}
 @media(max-width:720px){.dns-billing dl{grid-template-columns:1fr}}
 @media print{.dns-billing{font-size:10pt}.dns-billing dl{display:block}}
 
+/* DNS authority diagrams */
+.dt-hint{color:#284e6b;font-size:14px;margin:5px 0 9px;line-height:1.5}
+.dt-map{height:320px;background:#f5f8fb;isolation:isolate;container-type:inline-size}
+.dt-map .df-lines{z-index:1;pointer-events:none}
+.dt-guides{opacity:.62}
+.dt-node,.dt-zone,.dt-copy{position:absolute;left:var(--x);top:var(--y);width:var(--w)}
+.dt-zone{color:#285784;font-weight:750;text-align:center;font-size:13px;padding-top:6px}
+.dt-zone i{position:absolute;inset:0;height:var(--h);background:#e7f0fb;border:1px solid #c6dbea;border-radius:14px;z-index:-1}
+.dt-bigip .dt-zone:nth-child(2) i,.dt-secondary .dt-zone:nth-child(2) i{background:#e2f5f0;border-color:#b4ded3}
+.dt-secondary .dt-zone,.dt-bigip .dt-zone{padding-left:12px;text-align:left}
+.dt-node,.dt-copy{transform:translate(-50%,-50%);z-index:2;text-align:center;line-height:1.38;font-size:clamp(12px,1.35cqw,16px)}
+.dt-node{display:flex;align-items:center;justify-content:center;gap:7px;min-height:60px;padding:6px 3px;border-radius:9px;background:white;border:1.5px solid #b8cfdf;color:#17486c;overflow-wrap:anywhere}
+.dt-node .nc-draw{width:clamp(19px,2.5cqw,32px);flex:none}
+.dt-node small,.dt-node b{display:block}
+.dt-node small{font-size:clamp(11px,1.17cqw,14px);font-weight:500}
+.dt-node.df-vip,.dt-node.dt-pick{background:#f2fffa;color:#006654;border-color:#64b9a4}
+.dt-node.dt-muted{color:#66788b;border-style:dashed}
+.dt-node.dt-dark{background:#163954;color:white;border-color:#163954}
+.dt-node.dt-ledger{border-top:6px solid #167ba0;border-radius:4px;min-height:116px}
+.dt-ledger small{font-family:monospace;border-block:1px solid #c6d8e6;padding:7px 0;margin-top:6px}
+.dt-node.dt-cached{background:#fff8e5;border-color:#d5a14e;color:#805000}
+.dt-node.df-down{color:#a11b36;border-color:#db6a7a;background:#fff1f2}
+.dt-copy{color:#12675c;font-size:13px;line-height:1.55;pointer-events:none}
+.dt-copy b{display:block;margin-top:13px}
+.dt-copy:after{content:'→';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#f5f8fb;line-height:1}
+.dt-copy{font-weight:650}
+.dt-map:has([data-df=a].df-down) .dt-copy:after{content:'×';color:#a11b36}
+.dt-https,.dt-note{position:absolute;left:16%;font-size:13px;font-weight:680;z-index:2;color:#006753}
+.dt-https{top:83%}
+.dt-note{left:13%;top:53%;color:#516b83;max-width:25%;line-height:1.45}
+.dt-hit .dt-note{color:#855103}
+.dt-hit .dt-guides{opacity:.38}
+.dt-map .df-hit{outline-offset:2px}
+@container (max-width:760px){
+ .dt-map .dt-node,.dt-map .dt-zone,.dt-map .dt-copy{left:var(--mx);top:var(--my);width:var(--mw)}
+ .dt-zone i{height:var(--mh)}
+ .dt-map .dt-zone{font-size:12px;padding:4px 4px 0;text-align:center}
+ .dt-map .dt-node{min-height:54px;letter-spacing:-.03em;gap:3px;font-size:12px}
+ .dt-map .dt-node small{font-size:11px}
+ .dt-map .dt-https,.dt-map .dt-note,.dt-map .dt-node .nc-draw{display:none}
+ .dt-map .dt-copy{background:#f5f8fb;font-size:11px;width:auto;white-space:nowrap}
+ .dt-map .dt-copy b{display:inline;margin-left:6px}
+ .dt-map .dt-copy:after{position:static;display:inline;content:' ↓'}
+ .dt-map .dt-ledger{min-height:74px}
+}
+.nc-dns{container-type:inline-size}
+@container (max-width:760px){.nc-dns .dt-map{height:490px}}
+@media print{.dt-map{break-inside:avoid}.dt-node{outline:none}.dt-map *{print-color-adjust:exact}}
+
 /* F5 XC. The topology stays in the document in both screen and print layouts. */
 .xcg{--mist:#f3f7fb;--line2:#cfdeeb;--act:#125d9c;--panel:clamp(18px,2vw,29px)}
 .xcg .xg-tabs{height:auto;display:flex;gap:clamp(22px,3vw,45px);border-bottom:1px solid #cedbe7;margin:4px 0 22px}

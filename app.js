@@ -6522,10 +6522,102 @@ const NetworkCompare=(()=>{
    steps:[['VIP Advertisement',c.vip],['Origin Pool',c.origin],['검증 항목',c.check]]
   };
  }
+ // Authority layout and the client path are independent. A cache hit skips the authority.
+ function topology(c,mode){
+  const big=c.id==='bigip',pri=c.id==='primary',sec=c.id==='secondary',lb=c.id==='gslb';
+  const down=['cached','expired'].includes(mode),fail=mode==='ns',hit=mode==='cached';
+  const selected=down&&c.dynamic?'부산':'서울';
+  const pos=([x,y,w],[mx,my,mw])=>'style="--x:'+x+'%;--y:'+y+'%;--w:'+w+'%;--mx:'+mx+'%;--my:'+my+'%;--mw:'+mw+'%"';
+  const node=(key,pic,name,detail,pc,mob,cl='')=>`<div class="dt-node ${cl}" data-df="${key}" ${pos(pc,mob)}>${pic?drawing(pic):""}<div><b>${name}</b><small>${detail}</small></div></div>`;
+  const zone=(label,pc,mob,h,mh)=>`<div class="dt-zone" ${pos(pc,mob)}><span>${label}</span><i style="--h:${h}px;--mh:${mh}px"></i></div>`;
+  const auth=(key,name,detail,pc,mob,pic)=>node(key,pic,name,fail&&key==='a'?'× 응답 없음':detail,pc,mob,fail&&key==='a'?'df-down':'');
+  let inside='';
+  if(big){
+   inside=zone('서울 IDC',[39,9,28],[8,25,44],268,348)+zone('부산 IDC',[70,9,28],[54,25,44],268,348)
+    +auth('a','BIG-IP DNS 1','Wide IP',[53,32,22],[30,41,39],'appliance')
+    +auth('b','BIG-IP DNS 2','Wide IP',[84,32,22],[76,41,39],'appliance')
+    +node('policy','balance','GSLB Pool · '+selected+' 선택',down?'서울 VIP 제외':'서울 우선 / 부산 대기',[68.5,56,28],[53,60,56],'dt-dark');
+  }else if(pri){
+   inside=zone('F5 XC  /  Primary Zone',[39,3,59],[8,24,90],192,212)
+    +node('policy','edit','example.com','www　 A　 192.0.2.10',[80,32,31],[53,56,80],'dt-ledger')
+    +auth('a','XC NS 1','권한 응답',[50,21,17],[30,38,38],'cloud')
+    +auth('b','XC NS 2','권한 응답',[50,48,17],[76,38,38],'cloud');
+  }else if(sec){
+   inside=zone('고객 DNS',[39,8,25],[8,25,90],150,92)+zone('F5 XC',[74,8,24],[8,54,90],150,92)
+    +auth('a','기존 Primary','원본 · 서울 A',[51.5,34,21],[53,36,74],'server')
+    +auth('b','XC Secondary','사본 · 서울 A',[86,34,21],[53,65,74],'sync')
+    +`<div class="dt-copy" ${pos([68.75,34,13],[53,50,60])}>${fail?'사본 유지':'영역 전송'}<b>${fail?'만료 전':'AXFR'}</b></div>`;
+  }else{
+   inside=zone('F5 XC  /  DNS LB',[39,3,59],[8,24,90],196,245)
+    +auth('a','XC NS 1','LB 레코드',[49,21,16],[30,37,38],'cloud')
+    +auth('b','XC NS 2','LB 레코드',[49,48,16],[76,37,38],'cloud')
+    +node('policy','balance','Priority Pool',selected+' VIP 선택',[68,34,18],[53,54,48],'dt-dark')
+    +node('p1','', '10　서울',down?'제외':'선택',[90,21,13],[30,70,37],down?'df-down':'dt-pick')
+    +node('p2','', '20　부산',down?'선택':'대기',[90,48,13],[76,70,37],down?'dt-pick':'');
+  }
+  const hint=big?'각 센터의 BIG-IP DNS가 Wide IP에 연결된 풀에서 정상 VIP를 선택합니다.':pri?'XC에서 www의 A 레코드를 편집합니다. 서울 장애가 발생해도 저장된 주소는 그대로입니다.':sec?'고객 DNS에서 편집하고 XC가 사본을 받습니다. 두 서버 모두 같은 주소로 응답합니다.':'XC가 상태 검사에 실패한 VIP를 제외하고 우선순위 숫자가 가장 작은 정상 VIP를 선택합니다.';
+  return `<div class="dt-hint">${hint}</div>
+   <div class="df-map dt-map dt-${c.id} ${hit?'dt-hit':''}" data-layout="${c.id}">
+   ${inside}<svg class="df-lines" aria-hidden="true"></svg>
+   ${node('user','laptop','사용자','브라우저',[9,32,15],[24,10,36])}
+   ${node('resolver','cache','재귀 DNS',hit?'서울 · 40초':'캐시 없음',[28,32,16],[76,10,40],hit?'dt-cached':'')}
+   ${node('seoul','appliance','서울 LTM'+(down?' × 장애':''),'192.0.2.10',[53,81,22],[30,89,39],down?'df-down':'df-vip')}
+   ${node('busan','appliance','부산 LTM','198.51.100.20',[84,81,22],[76,89,39],!c.dynamic?'dt-muted':'df-vip')}
+   <span class="dt-https">HTTPS · 443</span>
+   <span class="dt-note">${hit?'캐시 적중 · 권한 질의 생략':fail?'NS 1 실패 → 다른 NS 조회':c.dynamic?'상태 기반 응답':'고정 A · 자동 전환 없음'}</span>
+   </div>`;
+ }
+ function topologyPaths(box,nodes,c,mode,steps){
+  const w=box.clientWidth,h=box.clientHeight,small=box.querySelector('.dt-https').offsetWidth===0;
+  const big=c.id==='bigip',sec=c.id==='secondary',lb=c.id==='gslb';
+  const pt=k=>[nodes[k].offsetLeft,nodes[k].offsetTop];
+  const line=(a,b,via=[])=>{
+   const points=[pt(a),...via,pt(b)].filter((p,i,arr)=>!i||p[0]!==arr[i-1][0]||p[1]!==arr[i-1][1]);
+   function edge(p,q,k){
+    const dx=q[0]-p[0],dy=q[1]-p[1];
+    const t=Math.min(nodes[k].offsetWidth/2/Math.abs(dx),nodes[k].offsetHeight/2/Math.abs(dy));
+    return [p[0]+dx*t,p[1]+dy*t];
+   }
+   points[0]=edge(points[0],points[1],a);
+   points[points.length-1]=edge(points.at(-1),points.at(-2),b);
+   return points;
+  };
+  function route(a,b){
+   if(b==='user'||b==='resolver'&&a!=='user'||a==='policy'&&['a','b'].includes(b)||a==='p1'||a==='p2')return route(b,a).reverse();
+   const [x,y]=pt(a),[u,v]=pt(b);
+   if(a==='user'&&b!=='resolver'){
+    if(small)return line(a,b,[[x,h*.207],[w*.036,h*.207],[w*.036,h*.984],[u,h*.984]]);
+    return line(a,b,b==='seoul'?[[x,v]]:[[x,h*.968],[u,h*.968]]);
+   }
+   if(a==='resolver'){
+    if(small&&sec&&b==='b')return line(a,b,[[x,h*.21],[w*.966,h*.21],[w*.966,v]]);
+    if(small)return line(a,b,[[x,h*.21],[u,h*.21]]);
+    if((big||sec)&&b==='b')return line(a,b,[[x,h*.045],[u,h*.045]]);
+    if(big||sec)return line(a,b);
+    return line(a,b,[[w*.385,y],[w*.385,v]]);
+   }
+   return line(a,b);
+  }
+  const points=p=>p.map(v=>v.join(',')).join(' ');
+  const guides=[];
+  function guide(a,b,color='#7895af',arrow=false){
+   const p=route(a,b);
+   guides.push(`<path d="M${points(p).split(' ').join(' L')}" fill="none" stroke="${color}" stroke-width="1.7" stroke-dasharray="5 4" ${arrow?'marker-end="url(#dt-end)"':''}/>`);
+  }
+  guide('resolver','a');guide('resolver','b');
+  if(sec){if(mode!=='ns')guide('a','b','#147674',true)}
+  else{
+   guide('a','policy');guide('b','policy');
+   if(big){guide('policy','seoul');guide('policy','busan')}
+   if(lb){guide('policy','p1');guide('policy','p2')}
+  }
+  return steps.map(s=>`<polyline points="${points(route(s.from,s.to))}" stroke="${s.color}" fill="none" stroke-linejoin="round"/>`).join('')+
+   '<defs><marker id="dt-end" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="#147674"/></marker></defs><g class="dt-guides">'+guides.join('')+'</g>';
+ }
  function dnsFlow(root,c,mode){
   const box=root.querySelector('.df-map'),svg=box.querySelector('svg.df-lines'),nsFail=mode==='ns',cached=mode==='cached';
   const outage=cached||mode==='expired',dr=mode==='expired'&&c.dynamic,bad=outage&&!dr;
-  const server=nsFail?'b':'a',target=dr?'busan':'seoul';
+  const server=nsFail?'b':mode==='expired'&&c.id==='secondary'?'b':'a',target=dr?'busan':'seoul';
   const blue='#1267b3',purple='#7543ab',green='#007765',red='#b22340';
   const steps=[];
   function add(from,to,color,text){steps.push({from,to,color,text})}
@@ -6546,7 +6638,17 @@ const NetworkCompare=(()=>{
   }else if(!cached){
    if(nsFail)add('resolver','a',red,'첫 번째 권한 NS가 응답하지 않습니다. 재귀 DNS가 다른 NS를 시도합니다.');
    add('resolver',server,blue,nsFail?'두 번째 권한 NS에 같은 이름을 다시 질의합니다.':'캐시가 없어 재귀 DNS가 권한 NS에 질의합니다.');
-   add(server,'resolver',purple,(c.dynamic?'상태와 정책으로 선택한 ':'고정 레코드의 ')+(dr?'부산 VIP':'서울 VIP')+'를 권한 NS가 응답합니다.');
+   if(c.id!=='secondary'){
+    const msg=c.id==='bigip'?'Wide IP에 연결된 풀에서 정상인 서비스 VIP를 확인합니다.':c.id==='primary'?'XC 주 영역에서 www에 저장된 고정 A 레코드를 읽습니다.':'권한 영역의 DNS LB 레코드에 연결된 Priority Pool을 평가합니다.';
+    add(server,'policy',blue,msg);
+    if(c.id==='gslb'){
+     add('policy','p1',dr?red:blue,dr?'서울 VIP가 상태 검사에 실패해 우선순위 10을 제외합니다.':'우선순위 10인 서울 VIP가 정상입니다.');
+     if(dr)add('policy','p2',blue,'다음 순위인 부산 VIP가 정상입니다.');
+     add(dr?'p2':'p1','policy',purple,(dr?'부산':'서울')+' VIP를 응답 대상으로 선택합니다.');
+    }
+    add('policy',server,purple,c.dynamic?(dr?'부산':'서울')+' VIP로 권한 응답을 구성합니다.':'고정 A 레코드는 서울 VIP입니다. 웹 서비스 상태는 반영되지 않습니다.');
+   }
+   add(server,'resolver',purple,c.id==='secondary'&&server==='b'?'XC 보조 DNS가 유효한 영역 사본에서 서울 VIP를 응답합니다.':(c.dynamic?'상태와 정책으로 선택한 ':'고정 레코드의 ')+(dr?'부산 VIP':'서울 VIP')+'를 권한 NS가 응답합니다.');
   }
   add('resolver','user',purple,cached?'남은 TTL 40초 동안 기존 서울 주소를 반환합니다. 권한 NS로 재질의하지 않습니다.':'재귀 DNS가 '+(dr?'부산':'서울')+' 주소를 저장하고 사용자에게 응답합니다.');
   add('user',target,bad?red:green,bad?'사용자가 서울 VIP로 직접 접속을 시도하지만 연결에 실패합니다.':'사용자가 DNS 경로와 별개로 '+(dr?'부산':'서울')+' VIP에 HTTPS로 연결합니다.');
@@ -6568,7 +6670,7 @@ const NetworkCompare=(()=>{
     if(a==='resolver'&&b!=='user')return [[x,y],[(x+u)/2,y],[(x+u)/2,v],[u,v]];
     return [[x,y],[u,v]];
    };
-   svg.innerHTML=steps.map((s,i)=>{
+   svg.innerHTML=(c.delegated?steps.map((s,i)=>{
     const p=route(s.from,s.to),off=i===steps.length-1&&!bad?3:0;
     // Keep the moving marker visible between card edges, including on narrow screens.
     const trim=(a,b,key)=>{
@@ -6577,7 +6679,7 @@ const NetworkCompare=(()=>{
     };
     trim(p[0],p[1],s.from);trim(p.at(-1),p.at(-2),s.to);
     return `<polyline points="${p.map(([x,y])=>[x,y+off].join(',')).join(' ')}" stroke="${s.color}" fill="none" stroke-linejoin="round"/>`;
-   }).join('')+'<circle r="7" stroke="white" stroke-width="2"/>';
+   }).join(''):topologyPaths(box,nodes,c,mode,steps))+'<circle r="7" stroke="white" stroke-width="2"/>';
    steps.forEach((s,i)=>{s.path=svg.children[i];s.length=s.path.getTotalLength()});
    paint();
   }
@@ -6634,10 +6736,10 @@ const NetworkCompare=(()=>{
  }
  function dnsMap(c,mode){
   const fail=mode==='ns',down=mode==='cached'||mode==='expired';
-  const ns=c.delegated?['고객 DNS','XC DNS LB']:c.id==='secondary'?['기존 Primary','XC Secondary']:c.id==='bigip'?['BIG-IP DNS 1','BIG-IP DNS 2']:['XC 권한 NS 1','XC 권한 NS 2'];
+  const ns=['고객 DNS','XC DNS LB'];
   const card=(key,pic,title,detail,state='')=>`<div data-df="${key}" class="df-card ${state}">${drawing(pic)}<div><b>${title}</b><small>${detail}</small></div></div>`;
   return `<div class="df-legend"><b>● DNS 질의</b><b>● DNS 응답</b><b>● HTTPS 왕복</b><b>× 장애</b></div>
-   <div class="df-map${c.provider?' dx-dedicated':''}">
+   ${c.delegated?`<div class="df-map${c.provider?' dx-dedicated':''}">
     <svg class="df-lines" aria-hidden="true"></svg>
     ${card('user','laptop','사용자','웹 브라우저')}
     ${card('resolver','cache','재귀 DNS',mode==='cached'?'서울 · 40초 남음':'캐시 없음 → 조회')}
@@ -6647,7 +6749,7 @@ const NetworkCompare=(()=>{
     <div class="df-band">HTTPS · 443</div>
     ${card('seoul','appliance','서울 LTM'+(down?' × 장애':''),'192.0.2.10',down?'df-down':'df-vip')}
     ${card('busan','appliance','부산 LTM','198.51.100.20','df-vip')}
-   </div>
+   </div>`:topology(c,mode)}
    <div class="df-play"><div class="df-stage" aria-live="polite"></div><div>${[['restart','↻','처음부터'],['prev','‹','이전 단계'],['play','▶ 재생','재생 또는 정지'],['next','›','다음 단계']].map(([k,v,t])=>`<button type="button" data-flow-btn="${k}" title="${t}" aria-label="${t}">${v}</button>`).join('')}</div></div>`;
  }
 
@@ -6869,7 +6971,7 @@ curl -I https://www.example.com/</pre></div></div>`;
      ${panel('cache','재귀 DNS 캐시',client,cached?'기존 응답 · 40초 남음':down?'다시 조회 · TTL 60초':'첫 응답 저장 · TTL 60초',cached?'nc-amber':'')}
      ${panel('server','새 HTTPS 연결',client,failed?'서울 VIP 연결 실패':center(client)+' VIP 연결 성공',failed?'nc-red':'nc-green')}
     </div></div>`,
-   title:mode==='ns'?'DNS 서버 이중화 · 다른 NS로 재질의':down?'IDC 이중화 · '+(c.dynamic?'정상 VIP 선택':'고정 주소 유지'):c.title,summary,warning:failed,result:failed?'서울 접속 실패':client?'부산 접속 성공':'서울 접속 성공',
+   title:({bigip:'장비형 GSLB · Wide IP와 두 IDC',primary:'XC Primary · 고정 A 레코드 관리',secondary:'XC Secondary · 기존 DNS의 영역 복제',gslb:'XC DNS LB · 상태 검사와 우선순위'})[c.id],summary,warning:failed,result:failed?'서울 접속 실패':client?'부산 접속 성공':'서울 접속 성공',
    caption:mode==='ns'||!down?'공개 NS 두 개 중 첫 번째를 먼저 선택한 예입니다. 두 서버는 평소에도 응답할 수 있습니다. XC의 NS는 논리적 응답 경로를 나타내며 상태 검사는 별도입니다.':'설명용 시간입니다. 첫 조회 20초 뒤 서울 장애를 확인하고 60초에 재조회합니다. 클라이언트의 별도 캐시와 재시도는 제외했습니다.',
    steps:c.steps
   };
