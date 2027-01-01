@@ -3397,6 +3397,16 @@ body:has(#traffic-lab.tl-full){overflow:hidden}
  .dx .dx-tabs a:not(:first-child){flex:auto;text-align:center}
 }
 
+.dns-billing{margin:16px 0;line-height:1.7;color:#243d54;font-size:15px;word-break:keep-all;overflow-wrap:anywhere}
+.dns-billing>p:first-child{padding:14px 16px;background:#e9f7f5;border-left:4px solid #08796c}
+.dns-billing dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;margin:18px 0}
+.dns-billing dl>div{border-top:1px solid #ccdbe7;padding-top:10px;break-inside:avoid}
+.dns-billing dt{font-weight:750;color:#153754}
+.dns-billing dd{margin:4px 0 0}
+.dns-billing a{color:#075d93;text-decoration:underline}
+@media(max-width:720px){.dns-billing dl{grid-template-columns:1fr}}
+@media print{.dns-billing{font-size:10pt}.dns-billing dl{display:block}}
+
 /* F5 XC. The topology stays in the document in both screen and print layouts. */
 .xcg{--mist:#f3f7fb;--line2:#cfdeeb;--act:#125d9c;--panel:clamp(18px,2vw,29px)}
 .xcg .xg-tabs{height:auto;display:flex;gap:clamp(22px,3vw,45px);border-bottom:1px solid #cedbe7;margin:4px 0 22px}
